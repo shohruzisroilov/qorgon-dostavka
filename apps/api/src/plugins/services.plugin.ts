@@ -1,0 +1,174 @@
+import fp from 'fastify-plugin';
+import type { FastifyInstance } from 'fastify';
+import { PrismaClient } from '@prisma/client';
+import Redis from 'ioredis';
+import { loadEnv } from '../config/env';
+import { TelegramVerifyService } from '../modules/auth/telegram-verify.service';
+import { TokenService } from '../modules/auth/token.service';
+import { IdentityService } from '../modules/auth/identity.service';
+import { PasswordService } from '@qorgon/crypto';
+import { AuthService } from '../modules/auth/auth.service';
+import { RoleSwitchService } from '../modules/roles/role-switch.service';
+import { AuditService } from '../shared/services/audit.service';
+import { InviteCodeRepository } from '../modules/invite-codes/invite-code.repository';
+import { InviteCodeService } from '../modules/invite-codes/invite-code.service';
+import { SettingsService } from '../modules/settings/settings.service';
+import { NeighborhoodService } from '../modules/neighborhoods/neighborhood.service';
+import { UserService } from '../modules/users/user.service';
+import { StoreService } from '../modules/stores/store.service';
+import { OrderService } from '../modules/orders/order.service';
+import { OrderExpiryJob } from '../modules/orders/order-expiry.job';
+import { BalanceService } from '../modules/balances/balance.service';
+import { CourierService } from '../modules/couriers/courier.service';
+import { WebSocketService } from '../modules/websocket/websocket.service';
+import { RealtimePublisher } from '../modules/websocket/realtime.publisher';
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    prisma: PrismaClient;
+    redis: Redis;
+    tokenService: TokenService;
+    identityService: IdentityService;
+    authService: AuthService;
+    passwordService: PasswordService;
+    roleSwitchService: RoleSwitchService;
+    auditService: AuditService;
+    inviteCodeService: InviteCodeService;
+    settingsService: SettingsService;
+    neighborhoodService: NeighborhoodService;
+    userService: UserService;
+    storeService: StoreService;
+    orderService: OrderService;
+    orderExpiryJob: OrderExpiryJob;
+    balanceService: BalanceService;
+    courierService: CourierService;
+    webSocketService: WebSocketService;
+    realtimePublisher: RealtimePublisher;
+  }
+}
+
+/**
+ * Dependency injection kompozitsiya nuqtasi.
+ *
+ * Servislar konstruktor orqali bog'lanadi (import qilib global singleton
+ * yaratish o'rniga) — bu testda har birini soxta (mock) bilan almashtirish
+ * imkonini beradi. Masalan TelegramVerifyService'ga `now: () => fakeDate`
+ * berib, `auth_date` freshness mantiqini vaqtga bog'liq bo'lmagan holda
+ * test qilish mumkin.
+ */
+async function servicesPlugin(fastify: FastifyInstance): Promise<void> {
+  const env = loadEnv();
+
+  const prisma = new PrismaClient({
+    log: env.NODE_ENV === 'development' ? ['query', 'warn', 'error'] : ['warn', 'error'],
+  });
+  await prisma.$connect();
+
+  const redis = new Redis(env.REDIS_URL, {
+    maxRetriesPerRequest: 3,
+    // Redis o'chsa, so'rovlar cheksiz kutib qolmasin — tez fail bo'lib,
+    // IdentityService DB'ga tushib ketsin.
+    enableOfflineQueue: false,
+  });
+
+  redis.on('error', (err) => fastify.log.error({ err }, 'Redis xatosi'));
+
+  const telegramVerify = new TelegramVerifyService({
+    botToken: env.TELEGRAM_BOT_TOKEN,
+    maxAgeSeconds: env.TELEGRAM_INITDATA_MAX_AGE_SECONDS,
+  });
+
+  const tokenService = new TokenService(prisma, {
+    secret: env.JWT_SECRET,
+    issuer: env.JWT_ISSUER,
+    audience: env.JWT_AUDIENCE,
+    accessTtlSeconds: env.ACCESS_TOKEN_TTL_SECONDS,
+    refreshTtlDays: env.REFRESH_TOKEN_TTL_DAYS,
+  });
+
+  const identityService = new IdentityService(prisma, redis, env.AUTH_CACHE_TTL_SECONDS);
+  const passwordService = new PasswordService();
+
+  fastify.decorate('prisma', prisma);
+  fastify.decorate('redis', redis);
+  fastify.decorate('tokenService', tokenService);
+  fastify.decorate('identityService', identityService);
+  fastify.decorate(
+    'authService',
+    new AuthService(prisma, telegramVerify, tokenService, identityService, passwordService),
+  );
+  fastify.decorate('passwordService', passwordService);
+  fastify.decorate('roleSwitchService', new RoleSwitchService(prisma, identityService));
+
+  const auditService = new AuditService(prisma);
+  fastify.decorate('auditService', auditService);
+
+  fastify.decorate(
+    'inviteCodeService',
+    new InviteCodeService(
+      prisma,
+      new InviteCodeRepository(prisma),
+      identityService,
+      auditService,
+      {
+        botUsername: env.TELEGRAM_BOT_USERNAME,
+        miniAppShortName: env.TELEGRAM_MINI_APP_SHORT_NAME,
+      },
+    ),
+  );
+
+  // ── Customer oqimi servislari ────────────────────────────────────
+  // Bog'liqlik zanjiri: Neighborhood → User → Store → Order
+  const settingsService = new SettingsService(prisma, redis);
+  const webSocketService = new WebSocketService(fastify.log);
+  const realtimePublisher = new RealtimePublisher(webSocketService);
+  const balanceService = new BalanceService(
+    prisma,
+    settingsService,
+    auditService,
+    realtimePublisher,
+  );
+  const courierService = new CourierService(prisma);
+  const neighborhoodService = new NeighborhoodService(prisma);
+  const userService = new UserService(prisma, identityService, neighborhoodService);
+  const storeService = new StoreService(prisma, userService);
+  const orderService = new OrderService(
+    prisma,
+    userService,
+    storeService,
+    settingsService,
+    balanceService,
+    realtimePublisher,
+  );
+
+  fastify.decorate('settingsService', settingsService);
+  fastify.decorate('balanceService', balanceService);
+  fastify.decorate('courierService', courierService);
+  fastify.decorate('webSocketService', webSocketService);
+  fastify.decorate('realtimePublisher', realtimePublisher);
+  fastify.decorate('neighborhoodService', neighborhoodService);
+  fastify.decorate('userService', userService);
+  fastify.decorate('storeService', storeService);
+  fastify.decorate('orderService', orderService);
+
+  const orderExpiryJob = new OrderExpiryJob(prisma, redis, fastify.log, realtimePublisher);
+  fastify.decorate('orderExpiryJob', orderExpiryJob);
+
+  // Job serverga ulanish tayyor bo'lgach ishga tushadi.
+  fastify.addHook('onReady', async () => {
+    orderExpiryJob.start();
+    // Heartbeat sikli — o'lik ulanishlarni tozalaydi va token
+    // muddati o'tganlarini yopadi.
+    webSocketService.start();
+  });
+
+  fastify.addHook('onClose', async () => {
+    orderExpiryJob.stop();
+    // Clientlarga "server ketdi" kodini beradi — ular darhol qayta ulanadi.
+    webSocketService.stop();
+    await prisma.$disconnect();
+    redis.disconnect();
+  });
+}
+
+export default fp(servicesPlugin, { name: 'services-plugin' });

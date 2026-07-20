@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Bu paket app'lar tomonidan MANBA (.ts) sifatida iste'mol qilinadi
+    // (package.json: "main": "./src/index.ts"), shuning uchun o'zi build
+    // qilinmaydi — bundling app darajasida (tsup/vite) bajariladi.
+    // `rootDir`siz typecheck workspace chegaralaridan o'ta oladi.
+    "noEmit": true,
+    "declaration": false,
+    "baseUrl": ".",
+    "paths": { "@qorgon/types": ["../types/src/index.ts"] }
+  },
+  "include": ["src/**/*.ts"]
+}

@@ -1,0 +1,147 @@
+import { Prisma } from '@prisma/client';
+import { ACTIVE_ORDER_STATUSES, OrderStatus, RoleName, type AuthContext } from '@qorgon/types';
+import type { ListOrdersQuery } from '@qorgon/shared';
+import { AppError, ErrorCode } from '../../shared/errors/app-error';
+
+/**
+ * Buyurtmalarga kirish qamrovi — kim nimani ko'ra oladi.
+ *
+ * ══════════════════════════════════════════════════════════════════════
+ *  Nega alohida modulda
+ *
+ *  Bu fayldagi ikki funksiya butun modulning ENG XAVFLI joyi: ular
+ *  buzilsa, mijoz boshqa mijozning buyurtmalarini ro'yxatlab oladi
+ *  yoki begona buyurtmani ochadi.
+ *
+ *  1000 qatorli servis ichida ular boshqa mantiq orasida ko'zdan
+ *  yashirinardi. Alohida faylda ular ko'rinadi, alohida o'qiladi va
+ *  alohida test qilinadi.
+ *
+ *  Ikkalasi ham SOF funksiya — hech qanday bog'liqlik, DB yoki holat
+ *  yo'q. Shuning uchun ularni ko'chirish servisning tashqi
+ *  interfeysiga umuman tegmaydi.
+ * ══════════════════════════════════════════════════════════════════════
+ */
+
+/**
+ * Rolga qarab majburiy filtr.
+ *
+ * Filtr SERVERDA qo'yiladi — client `customerId` yuborsa ham
+ * e'tiborsiz qoldiriladi. Busiz mijoz boshqa mijozning buyurtmalarini
+ * ro'yxatlab olishi mumkin edi.
+ */
+export function buildScopedWhere(
+  auth: AuthContext,
+  query: ListOrdersQuery,
+): Prisma.OrderWhereInput {
+  const where: Prisma.OrderWhereInput = {};
+  const role = auth.activeRole.role;
+
+  switch (role) {
+    case RoleName.CUSTOMER:
+      where.customerId = auth.userId;
+      break;
+
+    case RoleName.STORE_OWNER: {
+      const storeId = auth.activeRole.storeId;
+      if (!storeId) {
+        throw AppError.forbidden(
+          ErrorCode.OUT_OF_SCOPE,
+          'Rolingiz do\'konga bog\'lanmagan',
+          `user=${auth.userId}`,
+        );
+      }
+      where.storeId = storeId;
+      break;
+    }
+
+    case RoleName.COURIER: {
+      const courierId = auth.activeRole.courierId;
+      if (!courierId) {
+        throw AppError.forbidden(
+          ErrorCode.OUT_OF_SCOPE,
+          'Rolingiz kuryerga bog\'lanmagan',
+          `user=${auth.userId}`,
+        );
+      }
+      where.courierId = courierId;
+      break;
+    }
+
+    case RoleName.SUPER_ADMIN: {
+      const nb = auth.activeRole.neighborhoodId;
+      if (!nb) {
+        throw AppError.forbidden(ErrorCode.OUT_OF_SCOPE, 'Rolingiz mahallaga bog\'lanmagan');
+      }
+      where.neighborhoodId = nb;
+      if (query.storeId) where.storeId = query.storeId;
+      if (query.courierId) where.courierId = query.courierId;
+      break;
+    }
+
+    case RoleName.ADMIN:
+      if (query.neighborhoodId) where.neighborhoodId = query.neighborhoodId;
+      if (query.storeId) where.storeId = query.storeId;
+      if (query.courierId) where.courierId = query.courierId;
+      break;
+  }
+
+  if (query.active === true) {
+    where.status = { in: ACTIVE_ORDER_STATUSES as OrderStatus[] };
+  } else if (query.status) {
+    where.status = query.status as OrderStatus;
+  }
+
+  if (query.from || query.to) {
+    where.createdAt = {
+      ...(query.from ? { gte: query.from } : {}),
+      ...(query.to ? { lte: query.to } : {}),
+    };
+  }
+
+  /**
+   * Qidiruv — buyurtma kodi yoki mijoz ismi bo'yicha.
+   *
+   * DIQQAT: `where` ga QO'SHILADI, uni almashtirmaydi. Qamrov
+   * shartlari (`customerId`, `storeId`, `neighborhoodId`) yuqorida
+   * o'rnatilgan va ular saqlanishi SHART — aks holda qidiruv orqali
+   * begona mahalladagi buyurtmani topib olish mumkin bo'lardi.
+   */
+  if (query.search) {
+    where.OR = [
+      { orderCode: { startsWith: query.search } },
+      { customer: { firstName: { contains: query.search, mode: 'insensitive' } } },
+      { customer: { phoneNumber: { contains: query.search } } },
+    ];
+  }
+
+  return where;
+}
+
+/** Bitta buyurtmani ID bo'yicha so'rashda egalik tekshiruvi (IDOR himoyasi). */
+export function assertCanView(
+  auth: AuthContext,
+  order: {
+    customerId: string;
+    storeId: string;
+    courierId: string | null;
+    neighborhoodId: string;
+  },
+): void {
+  const role = auth.activeRole.role;
+
+  const allowed =
+    (role === RoleName.CUSTOMER && order.customerId === auth.userId) ||
+    (role === RoleName.STORE_OWNER && order.storeId === auth.activeRole.storeId) ||
+    (role === RoleName.COURIER && order.courierId === auth.activeRole.courierId) ||
+    (role === RoleName.SUPER_ADMIN &&
+      order.neighborhoodId === auth.activeRole.neighborhoodId) ||
+    role === RoleName.ADMIN;
+
+  if (!allowed) {
+    // 404 — buyurtma MAVJUDLIGINI ham tasdiqlamaymiz. 403 qaytarilsa,
+    // hujumchi ID'larni sinab ko'rib qaysi buyurtmalar borligini
+    // aniqlab olardi.
+    throw AppError.notFound('Buyurtma topilmadi');
+  }
+}

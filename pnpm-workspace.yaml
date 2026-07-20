@@ -1,0 +1,10 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# Zod bitta nusxada bo'lishi SHART.
+# Turli versiyalar turli `ZodError` klasslarini yaratadi va paketlar
+# orasida `instanceof` buziladi — validatsiya xatosi 400 o'rniga 500
+# bo'lib chiqadi. Bu amalda sodir bo'lgan xato edi.
+overrides:
+  zod: 3.23.8

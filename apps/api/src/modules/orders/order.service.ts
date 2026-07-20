@@ -1,0 +1,945 @@
+import { Prisma, type PrismaClient } from '@prisma/client';
+import {
+  ACTIVE_ORDER_STATUSES,
+  OrderStatus,
+  RoleName,
+  type AuthContext,
+  type OrderDetailDto,
+  type OrderDto,
+  type PaginatedResult,
+} from '@qorgon/types';
+import type { CreateOrderInput, ListOrdersQuery } from '@qorgon/shared';
+import { ORDER_SORT_FIELDS } from '@qorgon/shared';
+import { SettingKey } from '@qorgon/database';
+import { AppError, ErrorCode } from '../../shared/errors/app-error';
+import { paginated, parseSort, toPrismaPagination } from '../../shared/utils/pagination';
+import { UserService } from '../users/user.service';
+import { StoreService } from '../stores/store.service';
+import { SettingsService } from '../settings/settings.service';
+import { BalanceService } from '../balances/balance.service';
+import { RealtimePublisher } from '../websocket/realtime.publisher';
+import {
+  ORDER_INCLUDE,
+  toOrderDto,
+  toOrderSnapshot,
+  type OrderWithRelations,
+} from './order.mapper';
+import { assertCanView, buildScopedWhere } from './order.scope';
+import { allocateOrderCode } from './order-code-generator';
+import { assertTransition, canCustomerCancel } from './order-state-machine';
+
+export class OrderService {
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly userService: UserService,
+    private readonly storeService: StoreService,
+    private readonly settingsService: SettingsService,
+    private readonly balanceService: BalanceService,
+    private readonly realtime: RealtimePublisher,
+  ) {}
+
+  // ═══════════════════════════════════════════════════════════════════
+  // REAL-TIME
+  // ═══════════════════════════════════════════════════════════════════
+
+  /**
+   * Buyurtmani real-time payload'iga aylantiradi.
+   *
+   * `toDto` dan FARQI: bu yerda hech qanday `auth` yo'q va hech narsa
+   * yashirilmaydi — to'liq holat beriladi. Kim nimani ko'rishini
+   * `RealtimePublisher` qabul qiluvchiga qarab hal qiladi. Ilgari bu
+   * qaror chiqaruvchi tomonda qilinib, amalni bajargan odamning
+   * huquqlari begona qabul qiluvchiga tatbiq etilardi.
+   */
+  // ═══════════════════════════════════════════════════════════════════
+  // YARATISH
+  // ═══════════════════════════════════════════════════════════════════
+
+  /**
+   * Mijoz buyurtma yaratadi.
+   *
+   * Client YUBORMAYDIGAN, lekin server belgilaydigan maydonlar:
+   *   customerId     ← auth kontekstidan
+   *   neighborhoodId ← mijoz rolidan
+   *   orderCode      ← generatsiya
+   *   status         ← PENDING_STORE_CONFIRMATION
+   *   expiresAt      ← now + sozlamadagi timeout
+   *
+   * Bu ro'yxat muhim: agar `customerId` client'dan olinsa, istalgan
+   * mijoz boshqa birov nomidan buyurtma bera olardi.
+   */
+  async create(auth: AuthContext, input: CreateOrderInput): Promise<OrderDto> {
+    // 1. Mijozning mahallasi (onboarding tugallanmagan bo'lsa xato beradi)
+    const neighborhoodId = this.userService.requireCustomerNeighborhood(auth);
+
+    // 2. Do'kon shu mahallada va ochiqmi
+    await this.storeService.assertOrderable(neighborhoodId, input.storeId);
+
+    // 2.1 Do'kon balansi yetarlimi?
+    const balance = await this.balanceService.isSufficient({ storeId: input.storeId });
+    if (!balance.sufficient) {
+      throw new AppError({
+        statusCode: 409,
+        code: ErrorCode.INSUFFICIENT_BALANCE,
+        message: 'Do\'kon balansi yetarli bo\'lmaganligi sababli yangi buyurtma qabul qila olmaydi',
+        internalDetail: `storeId=${input.storeId} balans=${balance.amount} chegara=${balance.threshold}`,
+      });
+    }
+
+    // 3. Timer muddati sozlamadan — MIJOZNING MAHALLASI bo'yicha.
+    //    Har mahalla o'z timerini belgilaydi; mahalla qiymat bermagan
+    //    bo'lsa global standartga tushadi.
+    const timeoutMinutes = await this.settingsService.getInt(
+      SettingKey.ORDER_CONFIRM_TIMEOUT_MINUTES,
+      neighborhoodId,
+    );
+
+    // 4. Bitta faol buyurtma cheklovi.
+    //    Mijoz bir vaqtda bir nechta ochiq buyurtma bersa, do'konchi va
+    //    kuryer chalkashadi. MVP uchun bitta faol buyurtma yetarli.
+    const activeCount = await this.prisma.order.count({
+      where: {
+        customerId: auth.userId,
+        status: { in: ACTIVE_ORDER_STATUSES as OrderStatus[] },
+      },
+    });
+
+    if (activeCount > 0) {
+      throw new AppError({
+        statusCode: 409,
+        code: ErrorCode.CONFLICT,
+        message: 'Sizda tugallanmagan buyurtma bor. Avval uni yakunlang.',
+        internalDetail: `user=${auth.userId} da ${activeCount} ta faol buyurtma`,
+      });
+    }
+
+    const order = await this.createWithCodeRetry({
+      customerId: auth.userId,
+      storeId: input.storeId,
+      neighborhoodId,
+      deliveryAddress: input.deliveryAddress,
+      customerNote: input.customerNote,
+      timeoutMinutes,
+    });
+
+    // Event'lar tranzaksiya YAKUNLANGANDAN keyin — ichida chiqarilsa,
+    // keyinchalik rollback bo'lganda mavjud bo'lmagan buyurtma haqida
+    // xabar allaqachon yuborilgan bo'lardi va uni qaytarib bo'lmasdi.
+    const snapshot = toOrderSnapshot(order);
+    this.realtime.orderCreated(snapshot);
+    this.realtime.statusChanged({
+      order: snapshot,
+      fromStatus: null,
+    });
+
+    return toOrderDto(order, auth);
+  }
+
+  /**
+   * Kod to'qnashuvida qayta urinish.
+   *
+   * `allocateOrderCode` oldindan tekshiradi, lekin parallel so'rovlar
+   * orasida poyga bo'lishi mumkin: ikkalasi ham "bo'sh" deb topib, biri
+   * yozadi, ikkinchisi `P2002` oladi. Shu holatda butun tranzaksiyani
+   * yangi kod bilan qaytadan bajaramiz.
+   */
+  private async createWithCodeRetry(params: {
+    customerId: string;
+    storeId: string;
+    neighborhoodId: string;
+    deliveryAddress: string;
+    /**
+     * Ixtiyoriy: mijoz nima olishini do'kon bilan telefonda kelishadi,
+     * shuning uchun izohsiz buyurtma normal holat.
+     */
+    customerNote?: string;
+    timeoutMinutes: number;
+  }): Promise<OrderWithRelations> {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        return await this.prisma.$transaction(async (tx) => {
+          const orderCode = await allocateOrderCode(tx);
+          const now = new Date();
+          const expiresAt = new Date(now.getTime() + params.timeoutMinutes * 60_000);
+
+          const created = await tx.order.create({
+            data: {
+              orderCode,
+              customerId: params.customerId,
+              storeId: params.storeId,
+              neighborhoodId: params.neighborhoodId,
+              status: OrderStatus.WAITING_FOR_STORE,
+              // Katalogsiz model: summa 0 dan boshlanadi, do'konchi
+              // tasdiqlashda belgilaydi. DB CHECK constraint
+              // `totalAmount = subtotal + fee` shu yerda ham bajariladi.
+              subtotalAmount: 0,
+              deliveryFee: 0,
+              totalAmount: 0,
+              deliveryAddress: params.deliveryAddress,
+              customerNote: params.customerNote,
+              expiresAt,
+            },
+            include: ORDER_INCLUDE,
+          });
+
+          await tx.orderStatusHistory.create({
+            data: {
+              orderId: created.id,
+              fromStatus: null,
+              toStatus: OrderStatus.NEW,
+              changedByUserId: params.customerId,
+              note: 'Buyurtma yaratildi (NEW)',
+            },
+          });
+
+          await tx.orderStatusHistory.create({
+            data: {
+              orderId: created.id,
+              fromStatus: OrderStatus.NEW,
+              toStatus: OrderStatus.WAITING_FOR_STORE,
+              changedByUserId: params.customerId,
+              note: 'Do\'kon tasdiqlashi kutilmoqda (WAITING_FOR_STORE)',
+            },
+          });
+
+          return created;
+        });
+      } catch (error) {
+        const isCodeCollision =
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === 'P2002' &&
+          (error.meta?.target as string[] | undefined)?.includes('orderCode');
+
+        if (isCodeCollision && attempt < 2) continue;
+        throw error;
+      }
+    }
+
+    throw new AppError({
+      statusCode: 500,
+      code: ErrorCode.INTERNAL_ERROR,
+      message: 'Buyurtma yaratib bo\'lmadi',
+      internalDetail: 'orderCode to\'qnashuvi 3 marta takrorlandi',
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  // O'QISH
+  // ═══════════════════════════════════════════════════════════════════
+
+  async list(auth: AuthContext, query: ListOrdersQuery): Promise<PaginatedResult<OrderDto>> {
+    const where = buildScopedWhere(auth, query);
+
+    const { skip, take } = toPrismaPagination(query);
+    const orderBy = parseSort(query.sort, ORDER_SORT_FIELDS, {
+      field: 'createdAt',
+      direction: 'desc',
+    });
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.order.findMany({ where, skip, take, orderBy, include: ORDER_INCLUDE }),
+      this.prisma.order.count({ where }),
+    ]);
+
+    return paginated(items.map((o) => toOrderDto(o, auth)), {
+      page: query.page,
+      limit: query.limit,
+      total,
+    });
+  }
+
+  async getById(auth: AuthContext, orderId: string): Promise<OrderDetailDto> {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: {
+        ...ORDER_INCLUDE,
+        statusHistory: {
+          orderBy: { createdAt: 'asc' },
+          select: {
+            id: true,
+            fromStatus: true,
+            toStatus: true,
+            note: true,
+            createdAt: true,
+          },
+        },
+      },
+    });
+
+    if (!order) throw AppError.notFound('Buyurtma topilmadi');
+
+    assertCanView(auth, order);
+
+    return {
+      ...toOrderDto(order, auth),
+      statusHistory: order.statusHistory.map((h) => ({
+        id: h.id,
+        fromStatus: h.fromStatus as OrderStatus | null,
+        toStatus: h.toStatus as OrderStatus,
+        note: h.note,
+        createdAt: h.createdAt.toISOString(),
+      })),
+    };
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  // BEKOR QILISH
+  // ═══════════════════════════════════════════════════════════════════
+
+  async cancelByCustomer(
+    auth: AuthContext,
+    orderId: string,
+    reason?: string,
+  ): Promise<OrderDto> {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: { id: true, customerId: true, status: true },
+    });
+
+    if (!order) throw AppError.notFound('Buyurtma topilmadi');
+
+    if (order.customerId !== auth.userId) {
+      throw AppError.notFound('Buyurtma topilmadi');
+    }
+
+    const current = order.status as OrderStatus;
+
+    if (!canCustomerCancel(current)) {
+      throw new AppError({
+        statusCode: 409,
+        code: ErrorCode.INVALID_ORDER_TRANSITION,
+        message:
+          'Do\'kon buyurtmani qabul qilgandan keyin uni bekor qilib bo\'lmaydi. ' +
+          'Do\'kon bilan bog\'laning.',
+        internalDetail: `order=${orderId} status=${current}`,
+      });
+    }
+
+    assertTransition({
+      from: current,
+      to: OrderStatus.CANCELLED,
+      actorRole: RoleName.CUSTOMER,
+      orderId,
+    });
+
+    const updated = await this.applyTransition({
+      orderId,
+      expectedStatus: current,
+      newStatus: OrderStatus.CANCELLED,
+      changedByUserId: auth.userId,
+      note: reason ?? 'Mijoz bekor qildi',
+      extraData: { cancelledAt: new Date(), expiresAt: null },
+    });
+
+    // Do'kon buyurtmani tayyorlashni boshlab yubormasligi uchun bu
+    // xabar darhol yetib borishi kerak.
+    this.realtime.statusChanged({
+      order: toOrderSnapshot(updated),
+      fromStatus: current,
+      reason: reason ?? 'Mijoz bekor qildi',
+    });
+
+    return toOrderDto(updated, auth);
+  }
+
+  async cancelByAdmin(auth: AuthContext, orderId: string, reason: string): Promise<OrderDto> {
+    if (auth.activeRole.role !== RoleName.SUPER_ADMIN && auth.activeRole.role !== RoleName.ADMIN) {
+      throw AppError.forbidden(ErrorCode.FORBIDDEN, 'Ushbu amalni bajarish ruxsati yo\'q');
+    }
+
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: { id: true, status: true, neighborhoodId: true, storeId: true, customerId: true },
+    });
+
+    if (!order) throw AppError.notFound('Buyurtma topilmadi');
+
+    if (auth.activeRole.role === RoleName.SUPER_ADMIN) {
+      if (order.neighborhoodId !== auth.activeRole.neighborhoodId) {
+        throw AppError.forbidden(ErrorCode.OUT_OF_SCOPE, 'Bu buyurtma sizning mahallangizda emas');
+      }
+    }
+
+    const current = order.status as OrderStatus;
+    assertTransition({
+      from: current,
+      to: OrderStatus.CANCELLED,
+      actorRole: auth.activeRole.role,
+      orderId,
+    });
+
+    const updated = await this.applyTransition({
+      orderId,
+      expectedStatus: current,
+      newStatus: OrderStatus.CANCELLED,
+      changedByUserId: auth.userId,
+      note: `Admin bekor qildi. Sabab: ${reason}`,
+      extraData: {
+        cancelledAt: new Date(),
+        expiresAt: null,
+      },
+    });
+
+    this.realtime.statusChanged({
+      order: toOrderSnapshot(updated),
+      fromStatus: current,
+      reason: `Admin bekor qildi. Sabab: ${reason}`,
+    });
+
+    return toOrderDto(updated, auth);
+  }
+
+  /**
+   * Status o'tishini ATOMIK bajaradi.
+   *
+   * `updateMany` + `where: { status: expectedStatus }` — compare-and-swap.
+   * Ikki parallel so'rov (masalan mijoz bekor qilmoqda, do'konchi ayni
+   * paytda tasdiqlamoqda) kelganda faqat bittasi o'tadi.
+   */
+  private async applyTransition(params: {
+    orderId: string;
+    expectedStatus: OrderStatus;
+    newStatus: OrderStatus;
+    changedByUserId: string | null;
+    note: string;
+    extraData?: Prisma.OrderUncheckedUpdateManyInput;
+  }): Promise<OrderWithRelations> {
+    return this.prisma.$transaction(async (tx) => {
+      const result = await tx.order.updateMany({
+        where: { id: params.orderId, status: params.expectedStatus },
+        data: { status: params.newStatus, ...params.extraData },
+      });
+
+      if (result.count === 0) {
+        throw new AppError({
+          statusCode: 409,
+          code: ErrorCode.INVALID_ORDER_TRANSITION,
+          message: 'Buyurtma holati o\'zgargan, sahifani yangilang',
+          internalDetail:
+            `order=${params.orderId}: ${params.expectedStatus} → ${params.newStatus} ` +
+            'compare-and-swap yutqazdi (parallel o\'zgarish)',
+        });
+      }
+
+      await tx.orderStatusHistory.create({
+        data: {
+          orderId: params.orderId,
+          fromStatus: params.expectedStatus,
+          toStatus: params.newStatus,
+          changedByUserId: params.changedByUserId,
+          note: params.note,
+        },
+      });
+
+      return tx.order.findUniqueOrThrow({
+        where: { id: params.orderId },
+        include: ORDER_INCLUDE,
+      });
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  // DO'KONCHI AMALLARI
+  // ═══════════════════════════════════════════════════════════════════
+
+  /**
+   * Do'konchi buyurtmani tasdiqlaydi va NARXNI BELGILAYDI.
+   *
+   * Katalogsiz model tufayli narx aynan shu yerda paydo bo'ladi
+   * (§4.1 api-contract). Shuning uchun bu yerda ikkita himoya kerak:
+   *   1. Maksimal summa cheklovi — do'konchi xato bilan 45 000 o'rniga
+   *      45 000 000 yozib yuborishi mumkin
+   *   2. `totalAmount = subtotal + fee` — DB CHECK constraint ham
+   *      buni tekshiradi, lekin bu yerda tushunarli xato beramiz
+   */
+  async confirmByStore(
+    auth: AuthContext,
+    orderId: string,
+    input: { subtotalAmount: string; deliveryFee: string },
+  ): Promise<OrderDto> {
+    const storeId = auth.activeRole.storeId;
+    if (!storeId) {
+      throw AppError.forbidden(
+        ErrorCode.OUT_OF_SCOPE,
+        'Rolingiz do\'konga bog\'lanmagan',
+        `user=${auth.userId}`,
+      );
+    }
+
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      // `neighborhoodId` — summa chegaralari mahalla bo'yicha o'qiladi.
+      select: { id: true, storeId: true, status: true, neighborhoodId: true },
+    });
+
+    if (!order) throw AppError.notFound('Buyurtma topilmadi');
+    if (order.storeId !== storeId) throw AppError.notFound('Buyurtma topilmadi');
+
+    const current = order.status as OrderStatus;
+
+    assertTransition({
+      from: current,
+      to: OrderStatus.STORE_ACCEPTED,
+      actorRole: RoleName.STORE_OWNER,
+      orderId,
+    });
+
+    // Xato kiritishdan himoya — chegaralar BUYURTMA MAHALLASI sozlamasidan.
+    const maxSubtotal = await this.settingsService.getInt(
+      SettingKey.ORDER_MAX_SUBTOTAL,
+      order.neighborhoodId,
+    );
+    const maxFee = await this.settingsService.getInt(
+      SettingKey.ORDER_MAX_DELIVERY_FEE,
+      order.neighborhoodId,
+    );
+
+    const subtotal = new Prisma.Decimal(input.subtotalAmount);
+    const fee = new Prisma.Decimal(input.deliveryFee);
+
+    if (subtotal.greaterThan(maxSubtotal)) {
+      throw AppError.validation(
+        `Buyurtma summasi juda katta (maksimal ${maxSubtotal})`,
+      );
+    }
+    if (fee.greaterThan(maxFee)) {
+      throw AppError.validation(`Yetkazish narxi juda katta (maksimal ${maxFee})`);
+    }
+
+    const updated = await this.applyTransition({
+      orderId,
+      expectedStatus: current,
+      newStatus: OrderStatus.STORE_ACCEPTED,
+      changedByUserId: auth.userId,
+      note: `Do'kon tasdiqladi. Summa: ${subtotal.toString()}, yetkazish: ${fee.toString()}`,
+      extraData: {
+        subtotalAmount: subtotal,
+        deliveryFee: fee,
+        totalAmount: subtotal.plus(fee),
+        confirmedAt: new Date(),
+        // Timer to'xtaydi — do'kon javob berdi, endi kutish muddati yo'q.
+        expiresAt: null,
+      },
+    });
+
+    const snapshot = toOrderSnapshot(updated);
+    this.realtime.storeAccepted(snapshot);
+    // Taymer to'xtadi — client countdown'ni darhol o'chirishi uchun.
+    this.realtime.timerTick({
+      id: snapshot.id,
+      orderCode: snapshot.orderCode,
+      storeId: snapshot.storeId,
+      customerId: snapshot.customerId,
+      expiresAt: null,
+      remainingSeconds: 0,
+    });
+    this.realtime.statusChanged({ order: snapshot, fromStatus: current });
+
+    return toOrderDto(updated, auth);
+  }
+
+  async rejectByStore(
+    auth: AuthContext,
+    orderId: string,
+    reason: string,
+  ): Promise<OrderDto> {
+    const storeId = auth.activeRole.storeId;
+    if (!storeId) {
+      throw AppError.forbidden(ErrorCode.OUT_OF_SCOPE, 'Rolingiz do\'konga bog\'lanmagan');
+    }
+
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: { id: true, storeId: true, status: true },
+    });
+
+    if (!order || order.storeId !== storeId) {
+      throw AppError.notFound('Buyurtma topilmadi');
+    }
+
+    const current = order.status as OrderStatus;
+
+    assertTransition({
+      from: current,
+      to: OrderStatus.CANCELLED,
+      actorRole: RoleName.STORE_OWNER,
+      orderId,
+    });
+
+    const updated = await this.applyTransition({
+      orderId,
+      expectedStatus: current,
+      newStatus: OrderStatus.CANCELLED,
+      changedByUserId: auth.userId,
+      note: reason,
+      extraData: { cancelledAt: new Date(), expiresAt: null },
+    });
+
+    const snapshot = toOrderSnapshot(updated);
+    this.realtime.storeRejected(snapshot, reason);
+    this.realtime.statusChanged({ order: snapshot, fromStatus: current, reason });
+
+    return toOrderDto(updated, auth);
+  }
+
+  async assignCourier(
+    auth: AuthContext,
+    orderId: string,
+    courierId: string,
+    assertCourierAssignable: (params: { courierId: string; neighborhoodId: string }) => Promise<{ id: string; fullName: string }>,
+  ): Promise<OrderDto> {
+    const storeId = auth.activeRole.storeId;
+    if (!storeId) {
+      throw AppError.forbidden(
+        ErrorCode.OUT_OF_SCOPE,
+        'Rolingiz do\'konga bog\'lanmagan',
+        `user=${auth.userId}`,
+      );
+    }
+
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: { id: true, storeId: true, status: true, neighborhoodId: true },
+    });
+
+    if (!order || order.storeId !== storeId) {
+      throw AppError.notFound('Buyurtma topilmadi');
+    }
+
+    const current = order.status as OrderStatus;
+
+    assertTransition({
+      from: current,
+      to: OrderStatus.COURIER_ASSIGNED,
+      actorRole: RoleName.STORE_OWNER,
+      orderId,
+    });
+
+    const courier = await assertCourierAssignable({
+      courierId,
+      neighborhoodId: order.neighborhoodId,
+    });
+
+    const updated = await this.applyTransition({
+      orderId,
+      expectedStatus: current,
+      newStatus: OrderStatus.COURIER_ASSIGNED,
+      changedByUserId: auth.userId,
+      note: `Do'konchi kuryer biriktirdi: ${courier.fullName}`,
+      extraData: {
+        courierId,
+      },
+    });
+
+    const snapshot = toOrderSnapshot(updated);
+    this.realtime.courierAssigned(snapshot);
+    this.realtime.statusChanged({ order: snapshot, fromStatus: current });
+
+    return toOrderDto(updated, auth);
+  }
+
+  async acceptCourierAssignment(auth: AuthContext, orderId: string): Promise<OrderDto> {
+    const courierId = auth.activeRole.courierId;
+    if (!courierId) {
+      throw AppError.forbidden(ErrorCode.OUT_OF_SCOPE, 'Rolingiz kuryerga bog\'lanmagan');
+    }
+
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: { id: true, status: true, courierId: true, storeId: true },
+    });
+
+    if (!order || order.courierId !== courierId) {
+      throw AppError.notFound('Buyurtma topilmadi');
+    }
+
+    const current = order.status as OrderStatus;
+    assertTransition({
+      from: current,
+      to: OrderStatus.IN_PROGRESS,
+      actorRole: RoleName.COURIER,
+      orderId,
+    });
+
+    const updated = await this.applyTransition({
+      orderId,
+      expectedStatus: current,
+      newStatus: OrderStatus.IN_PROGRESS,
+      changedByUserId: auth.userId,
+      note: 'Kuryer buyurtmani qabul qildi',
+    });
+
+    const snapshot = toOrderSnapshot(updated);
+    this.realtime.courierAccepted(snapshot);
+    this.realtime.statusChanged({ order: snapshot, fromStatus: current });
+
+    return toOrderDto(updated, auth);
+  }
+
+  async rejectCourierAssignment(auth: AuthContext, orderId: string): Promise<OrderDto> {
+    const courierId = auth.activeRole.courierId;
+    if (!courierId) {
+      throw AppError.forbidden(ErrorCode.OUT_OF_SCOPE, 'Rolingiz kuryerga bog\'lanmagan');
+    }
+
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: { id: true, status: true, courierId: true, storeId: true },
+    });
+
+    if (!order || order.courierId !== courierId) {
+      throw AppError.notFound('Buyurtma topilmadi');
+    }
+
+    const current = order.status as OrderStatus;
+    assertTransition({
+      from: current,
+      to: OrderStatus.STORE_ACCEPTED,
+      actorRole: RoleName.COURIER,
+      orderId,
+    });
+
+    const updated = await this.applyTransition({
+      orderId,
+      expectedStatus: current,
+      newStatus: OrderStatus.STORE_ACCEPTED,
+      changedByUserId: auth.userId,
+      note: 'Kuryer buyurtmani rad etdi',
+      extraData: {
+        courierId: null,
+      },
+    });
+
+    // `courierId` allaqachon `null` — shuning uchun rad etgan kuryer
+    // alohida beriladi, aks holda xabar unga yetib bormasdi va
+    // buyurtma uning ro'yxatida osilib qolardi.
+    const snapshot = toOrderSnapshot(updated);
+    this.realtime.courierRejected(snapshot, courierId);
+    this.realtime.statusChanged({
+      order: snapshot,
+      fromStatus: current,
+      reason: 'Kuryer buyurtmani rad etdi',
+    });
+
+    return toOrderDto(updated, auth);
+  }
+
+  async pickupOrder(auth: AuthContext, orderId: string): Promise<OrderDto> {
+    const courierId = auth.activeRole.courierId;
+    if (!courierId) {
+      throw AppError.forbidden(ErrorCode.OUT_OF_SCOPE, 'Rolingiz kuryerga bog\'lanmagan');
+    }
+
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: { id: true, status: true, courierId: true, storeId: true },
+    });
+
+    if (!order || order.courierId !== courierId) {
+      throw AppError.notFound('Buyurtma topilmadi');
+    }
+
+    const current = order.status as OrderStatus;
+    if (current !== OrderStatus.IN_PROGRESS) {
+      throw new AppError({
+        statusCode: 409,
+        code: ErrorCode.INVALID_ORDER_TRANSITION,
+        message: 'Buyurtma bu amal uchun mos holatda emas',
+      });
+    }
+
+    await this.prisma.orderStatusHistory.create({
+      data: {
+        orderId,
+        fromStatus: OrderStatus.IN_PROGRESS,
+        toStatus: OrderStatus.IN_PROGRESS,
+        changedByUserId: auth.userId,
+        note: 'Kuryer buyurtmani do\'kondan oldi (PICKED_UP)',
+      },
+    });
+
+    const updated = await this.prisma.order.findUniqueOrThrow({
+      where: { id: orderId },
+      include: ORDER_INCLUDE,
+    });
+
+    // Status rasman o'zgarmaydi (IN_PROGRESS ichidagi bosqich), lekin
+    // mijoz uchun bu ko'rinadigan voqea — "buyurtmangiz do'kondan olindi".
+    this.realtime.statusChanged({
+      order: toOrderSnapshot(updated),
+      fromStatus: OrderStatus.IN_PROGRESS,
+      reason: 'Kuryer buyurtmani do\'kondan oldi',
+    });
+
+    return toOrderDto(updated, auth);
+  }
+
+  async startTransit(auth: AuthContext, orderId: string): Promise<OrderDto> {
+    const courierId = auth.activeRole.courierId;
+    if (!courierId) {
+      throw AppError.forbidden(ErrorCode.OUT_OF_SCOPE, 'Rolingiz kuryerga bog\'lanmagan');
+    }
+
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: { id: true, status: true, courierId: true, storeId: true },
+    });
+
+    if (!order || order.courierId !== courierId) {
+      throw AppError.notFound('Buyurtma topilmadi');
+    }
+
+    const current = order.status as OrderStatus;
+    if (current !== OrderStatus.IN_PROGRESS) {
+      throw new AppError({
+        statusCode: 409,
+        code: ErrorCode.INVALID_ORDER_TRANSITION,
+        message: 'Buyurtma bu amal uchun mos holatda emas',
+      });
+    }
+
+    await this.prisma.orderStatusHistory.create({
+      data: {
+        orderId,
+        fromStatus: OrderStatus.IN_PROGRESS,
+        toStatus: OrderStatus.IN_PROGRESS,
+        changedByUserId: auth.userId,
+        note: 'Kuryer yo\'lga chiqdi (IN_TRANSIT)',
+      },
+    });
+
+    const updated = await this.prisma.order.findUniqueOrThrow({
+      where: { id: orderId },
+      include: ORDER_INCLUDE,
+    });
+
+    this.realtime.statusChanged({
+      order: toOrderSnapshot(updated),
+      fromStatus: OrderStatus.IN_PROGRESS,
+      reason: 'Kuryer yo\'lga chiqdi',
+    });
+
+    return toOrderDto(updated, auth);
+  }
+
+  async deliverOrder(auth: AuthContext, orderId: string): Promise<OrderDto> {
+    const courierId = auth.activeRole.courierId;
+    if (!courierId) {
+      throw AppError.forbidden(ErrorCode.OUT_OF_SCOPE, 'Rolingiz kuryerga bog\'lanmagan');
+    }
+
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      // `neighborhoodId` — komissiya stavkasi mahalla sozlamasidan.
+      select: { id: true, status: true, courierId: true, storeId: true, neighborhoodId: true },
+    });
+
+    if (!order || order.courierId !== courierId) {
+      throw AppError.notFound('Buyurtma topilmadi');
+    }
+
+    const current = order.status as OrderStatus;
+    assertTransition({
+      from: current,
+      to: OrderStatus.COMPLETED,
+      actorRole: RoleName.COURIER,
+      orderId,
+    });
+
+    const { updated, deductions } = await this.prisma.$transaction(async (tx) => {
+      // 1. Charge commissions
+      const charged = await this.balanceService.deductCommissions(tx, {
+        orderId,
+        storeId: order.storeId,
+        courierId,
+        neighborhoodId: order.neighborhoodId,
+      });
+
+      // 2. Transition to COMPLETED
+      const res = await tx.order.updateMany({
+        where: { id: orderId, status: current },
+        data: { status: OrderStatus.COMPLETED, completedAt: new Date(), deliveredAt: new Date() },
+      });
+      if (res.count === 0) {
+        throw new AppError({
+          statusCode: 409,
+          code: ErrorCode.INVALID_ORDER_TRANSITION,
+          message: 'Buyurtma holati o\'zgargan',
+        });
+      }
+
+      await tx.orderStatusHistory.create({
+        data: {
+          orderId,
+          fromStatus: current,
+          toStatus: OrderStatus.COMPLETED,
+          changedByUserId: auth.userId,
+          note: 'Kuryer yetkazdi deb belgiladi, komissiya yechildi',
+        },
+      });
+
+      const fresh = await tx.order.findUniqueOrThrow({
+        where: { id: orderId },
+        include: ORDER_INCLUDE,
+      });
+
+      return { updated: fresh, deductions: charged };
+    });
+
+    this.realtime.statusChanged({
+      order: toOrderSnapshot(updated),
+      fromStatus: current,
+      reason: 'Buyurtma yetkazildi',
+    });
+
+    // Komissiya event'lari commit'dan keyin — do'kon va kuryer
+    // balansi ekranda darhol yangilanadi.
+    await this.balanceService.announceCommissions(deductions);
+
+    return toOrderDto(updated, auth);
+  }
+
+  async failOrderDelivery(auth: AuthContext, orderId: string, reason: string): Promise<OrderDto> {
+    const courierId = auth.activeRole.courierId;
+    if (!courierId) {
+      throw AppError.forbidden(ErrorCode.OUT_OF_SCOPE, 'Rolingiz kuryerga bog\'lanmagan');
+    }
+
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: { id: true, status: true, courierId: true, storeId: true },
+    });
+
+    if (!order || order.courierId !== courierId) {
+      throw AppError.notFound('Buyurtma topilmadi');
+    }
+
+    const current = order.status as OrderStatus;
+    assertTransition({
+      from: current,
+      to: OrderStatus.CANCELLED,
+      actorRole: RoleName.COURIER,
+      orderId,
+    });
+
+    const updated = await this.applyTransition({
+      orderId,
+      expectedStatus: current,
+      newStatus: OrderStatus.CANCELLED,
+      changedByUserId: auth.userId,
+      note: `Kuryer yetkazolmadi. Sabab: ${reason}`,
+      extraData: {
+        completedAt: new Date(),
+      },
+    });
+
+    this.realtime.statusChanged({
+      order: toOrderSnapshot(updated),
+      fromStatus: current,
+      reason: `Kuryer yetkazolmadi. Sabab: ${reason}`,
+    });
+
+    return toOrderDto(updated, auth);
+  }
+
+}

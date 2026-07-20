@@ -1,0 +1,266 @@
+import { z } from 'zod';
+import { OrderStatus, StoreStatus } from '@qorgon/types';
+import { paginationQuerySchema } from './pagination.schema';
+
+// ═══════════════════════════════════════════════════════════════════
+// Umumiy maydonlar
+// ═══════════════════════════════════════════════════════════════════
+
+/**
+ * O'zbekiston telefon raqami: +998 va 9 ta raqam.
+ *
+ * `transform` — foydalanuvchi bo'shliq, qavs yoki chiziqcha bilan
+ * kiritishi mumkin ("+998 90 123-45-67"). Telegram `requestContact()`
+ * ham turli formatda qaytarishi mumkin. Normallashtirmasak, to'g'ri
+ * raqam ham validatsiyadan o'tmaydi.
+ */
+export const phoneNumberSchema = z
+  .string()
+  .trim()
+  .transform((v) => {
+    const digits = v.replace(/[\s()\-]/g, '');
+    // Telegram ba'zan "+" siz qaytaradi.
+    return digits.startsWith('+') ? digits : `+${digits}`;
+  })
+  .pipe(
+    z
+      .string()
+      .regex(/^\+998\d{9}$/, 'Telefon raqami +998 bilan boshlanib, 9 ta raqamdan iborat bo\'lishi kerak'),
+  );
+
+export const firstNameSchema = z
+  .string()
+  .trim()
+  .min(1, 'Ism kiritilishi shart')
+  .max(128, 'Ism juda uzun');
+
+export const lastNameSchema = z.string().trim().max(128, 'Familiya juda uzun');
+
+// ═══════════════════════════════════════════════════════════════════
+// Neighborhoods
+// ═══════════════════════════════════════════════════════════════════
+
+export const listNeighborhoodsQuerySchema = paginationQuerySchema.extend({
+  search: z.string().trim().max(100).optional(),
+  isActive: z
+    .union([z.literal('true'), z.literal('false')])
+    .transform((v) => v === 'true')
+    .optional(),
+});
+
+export type ListNeighborhoodsQuery = z.infer<typeof listNeighborhoodsQuerySchema>;
+
+export const NEIGHBORHOOD_SORT_FIELDS = ['name', 'createdAt'] as const;
+
+// ═══════════════════════════════════════════════════════════════════
+// Users — onboarding
+// ═══════════════════════════════════════════════════════════════════
+
+/**
+ * Profil yangilash (onboarding va keyingi tahrirlar).
+ *
+ * Barcha maydonlar ixtiyoriy — onboarding qadamma-qadam ham, bir
+ * so'rovda ham yuborilishi mumkin. Lekin kamida bittasi bo'lishi shart,
+ * aks holda bo'sh `PATCH` bekorga DB yozuvi qilardi.
+ */
+export const updateMyProfileSchema = z
+  .object({
+    firstName: firstNameSchema.optional(),
+    lastName: lastNameSchema.nullable().optional(),
+    phoneNumber: phoneNumberSchema.optional(),
+    /**
+     * Mijozning mahallasi. `UserRole.neighborhoodId` ni yangilaydi.
+     * Do'konlar ro'yxati va buyurtma qamrovi shunga bog'liq.
+     */
+    neighborhoodId: z.string().uuid('Mahallani tanlang').optional(),
+  })
+  .refine(
+    (data) => Object.values(data).some((v) => v !== undefined),
+    'Kamida bitta maydon yuborilishi kerak',
+  );
+
+export type UpdateMyProfileInput = z.infer<typeof updateMyProfileSchema>;
+
+// ═══════════════════════════════════════════════════════════════════
+// Stores
+// ═══════════════════════════════════════════════════════════════════
+
+/**
+ * Kuryerlar ro'yxati — ADMIN paneli uchun.
+ *
+ * Do'konchining "kuryer biriktirish" oynasidan FARQ qiladi: u yerda
+ * faqat faol va onlayn kuryerlar kerak, bu yerda esa boshqarish uchun
+ * BARCHASI, jumladan bloklanganlar ham.
+ *
+ * Ilgari ikkalasi bitta funksiyani ishlatardi va u `status: ACTIVE`
+ * ni qattiq yozgan edi — natijada bloklangan kuryer admin ro'yxatidan
+ * butunlay yo'qolib, uni blokdan ochishning iloji qolmasdi.
+ */
+/**
+ * Foydalanuvchi rollari ro'yxati (admin panellari uchun).
+ *
+ * Bu FOYDALANUVCHILAR emas, ROL BIRIKTIRMALARI ro'yxati: bitta odam
+ * ham do'kon egasi, ham kuryer bo'lsa, ikki qator bo'lib chiqadi.
+ */
+/** Tizimdagi BARCHA foydalanuvchilar (faqat global ADMIN). */
+export const listAllUsersQuerySchema = paginationQuerySchema.extend({
+  /** Ism, familiya, Telegram username, telefon yoki sayt logini. */
+  search: z.string().trim().max(100).optional(),
+  isBlocked: z
+    .union([z.literal('true'), z.literal('false')])
+    .transform((v) => v === 'true')
+    .optional(),
+});
+
+export type ListAllUsersQuery = z.infer<typeof listAllUsersQuerySchema>;
+
+export const listUserRolesQuerySchema = paginationQuerySchema.extend({
+  /** Ism, familiya yoki Telegram username bo'yicha. */
+  search: z.string().trim().max(100).optional(),
+  roleName: z
+    .enum(['CUSTOMER', 'STORE_OWNER', 'COURIER', 'SUPER_ADMIN', 'ADMIN'])
+    .optional(),
+  status: z.enum(['ACTIVE', 'SUSPENDED']).optional(),
+});
+
+export type ListUserRolesQuery = z.infer<typeof listUserRolesQuerySchema>;
+
+export const listCouriersQuerySchema = paginationQuerySchema.extend({
+  search: z.string().trim().max(100).optional(),
+  status: z.enum(['ACTIVE', 'INACTIVE']).optional(),
+  isOnline: z
+    .union([z.literal('true'), z.literal('false')])
+    .transform((v) => v === 'true')
+    .optional(),
+});
+
+export type ListCouriersQuery = z.infer<typeof listCouriersQuerySchema>;
+
+export const listStoresQuerySchema = paginationQuerySchema.extend({
+  search: z.string().trim().max(100).optional(),
+  category: z.string().trim().max(100).optional(),
+  /** Faqat admin rollari uchun ta'sirli. */
+  status: z.enum([StoreStatus.ACTIVE, StoreStatus.INACTIVE]).optional(),
+  neighborhoodId: z.string().uuid().optional(),
+});
+
+export type ListStoresQuery = z.infer<typeof listStoresQuerySchema>;
+
+export const STORE_SORT_FIELDS = ['name', 'createdAt'] as const;
+
+// ═══════════════════════════════════════════════════════════════════
+// Orders
+// ═══════════════════════════════════════════════════════════════════
+
+/**
+ * Buyurtma yaratish.
+ *
+ * DIQQAT — bu yerda YO'Q va ataylab yo'q:
+ *   customerId      → auth kontekstidan (aks holda birov boshqa nomdan buyurtma berardi)
+ *   neighborhoodId  → mijoz rolidan (client tanlay olmaydi)
+ *   orderCode       → server generatsiya qiladi
+ *   status          → server belgilaydi
+ *   subtotalAmount  → do'konchi tasdiqlashda kiritadi
+ *   expiresAt       → server sozlamadan hisoblaydi
+ */
+/**
+ * Buyurtma yaratish.
+ *
+ * ══════════════════════════════════════════════════════════════════════
+ *  Nega mahsulot ro'yxati YO'Q
+ *
+ *  Bu katalogli do'kon emas. Mijoz nima olishini va summani do'kon
+ *  bilan TELEFONDA kelishadi — ilova faqat "shu mijozdan zayavka keldi"
+ *  degan signalni yetkazadi va aloqa ma'lumotini beradi.
+ *
+ *  Shuning uchun `customerNote` IXTIYORIY: ilgari u majburiy edi
+ *  ("Nima kerakligini yozing"), ya'ni mijozni amalda ishlatilmaydigan
+ *  matn yozishga majburlardi.
+ *
+ *  `deliveryAddress` esa majburiy bo'lib qoladi — uni kuryer ilovada
+ *  ko'rishi kerak, telefonda qayta so'rab yurmasligi uchun.
+ * ══════════════════════════════════════════════════════════════════════
+ */
+export const createOrderSchema = z.object({
+  storeId: z.string().uuid('Do\'kon tanlanishi kerak'),
+  deliveryAddress: z
+    .string()
+    .trim()
+    .min(5, 'Manzilni to\'liqroq yozing')
+    .max(500, 'Manzil juda uzun'),
+  customerNote: z
+    .string()
+    .trim()
+    .max(1000, 'Matn juda uzun')
+    // Bo'sh satr `undefined` ga aylanadi — DB'da bo'sh string emas,
+    // `null` saqlansin. Aks holda "izoh bormi?" tekshiruvi hamma
+    // joyda `note && note.trim()` bo'lib ketardi.
+    .transform((v) => v || undefined)
+    .optional(),
+});
+
+export type CreateOrderInput = z.infer<typeof createOrderSchema>;
+
+export const cancelOrderSchema = z.object({
+  reason: z.string().trim().max(500).optional(),
+});
+
+export type CancelOrderInput = z.infer<typeof cancelOrderSchema>;
+
+/** Do'konchi tasdiqlashi — narxni SHU YERDA belgilaydi (katalogsiz model). */
+export const confirmOrderSchema = z.object({
+  subtotalAmount: z
+    .string()
+    .regex(/^\d+(\.\d{1,2})?$/, 'Summa musbat son bo\'lishi kerak')
+    .refine((v) => Number(v) > 0, 'Summa noldan katta bo\'lishi kerak'),
+  deliveryFee: z
+    .string()
+    .regex(/^\d+(\.\d{1,2})?$/, 'Yetkazish narxi musbat son bo\'lishi kerak')
+    .default('0'),
+});
+
+export type ConfirmOrderInput = z.infer<typeof confirmOrderSchema>;
+
+export const rejectOrderSchema = z.object({
+  reason: z.string().trim().min(1, 'Sababni ko\'rsating').max(500),
+});
+
+export type RejectOrderInput = z.infer<typeof rejectOrderSchema>;
+
+export const listOrdersQuerySchema = paginationQuerySchema.extend({
+  /**
+   * Buyurtma kodi yoki mijoz ismi bo'yicha qidiruv.
+   *
+   * Admin panelida asosiy foydalanish holati: mijoz qo'ng'iroq qilib
+   * "#483920" deydi va operator uni darhol topishi kerak. Kod
+   * bo'yicha qidiruv ANIQ mos kelish emas, "boshlanadi" bo'yicha —
+   * odam odatda oxirgi raqamni eslamaydi.
+   */
+  search: z.string().trim().max(100).optional(),
+  status: z.enum(Object.values(OrderStatus) as [string, ...string[]]).optional(),
+  /** `active=true` — faqat tugallanmagan buyurtmalar (Mini App bosh ekrani uchun). */
+  active: z
+    .union([z.literal('true'), z.literal('false')])
+    .transform((v) => v === 'true')
+    .optional(),
+  storeId: z.string().uuid().optional(),
+  courierId: z.string().uuid().optional(),
+  neighborhoodId: z.string().uuid().optional(),
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
+});
+
+export type ListOrdersQuery = z.infer<typeof listOrdersQuerySchema>;
+
+export const ORDER_SORT_FIELDS = ['createdAt', 'status'] as const;
+
+/** 6 xonali kod bo'yicha qidirish. */
+export const orderCodeParamSchema = z.object({
+  orderCode: z.string().regex(/^\d{6}$/, 'Buyurtma kodi 6 ta raqamdan iborat'),
+});
+
+export const assignCourierSchema = z.object({
+  courierId: z.string().uuid('Kuryer tanlanishi kerak'),
+});
+
+export type AssignCourierInput = z.infer<typeof assignCourierSchema>;

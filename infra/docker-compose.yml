@@ -1,0 +1,46 @@
+# Lokal development infrastrukturasi.
+# Ishga tushirish:  podman-compose -f infra/docker-compose.yml up -d
+#            yoki:  docker compose -f infra/docker-compose.yml up -d
+
+services:
+  postgres:
+    image: docker.io/library/postgres:16-alpine
+    container_name: qorgon-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: qorgon
+      POSTGRES_PASSWORD: qorgon_dev_password
+      POSTGRES_DB: qorgon_dostavka
+    ports:
+      - '5432:5432'
+    volumes:
+      - qorgon_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # Migration/seed Postgres tayyor bo'lgunga qadar kutishi kerak,
+      # aks holda CI'da "connection refused" bilan tasodifiy yiqiladi.
+      test: ['CMD-SHELL', 'pg_isready -U qorgon -d qorgon_dostavka']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: docker.io/library/redis:7-alpine
+    container_name: qorgon-redis
+    restart: unless-stopped
+    # `--appendonly yes` — auth cache va idempotency kalitlari restart'da
+    # yo'qolmasin. Cache yo'qolsa tizim ishlaydi (DB'ga tushadi), lekin
+    # idempotency kaliti yo'qolsa takroriy to'lov xavfi paydo bo'ladi.
+    command: redis-server --appendonly yes
+    ports:
+      - '6379:6379'
+    volumes:
+      - qorgon_redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  qorgon_pgdata:
+  qorgon_redisdata:

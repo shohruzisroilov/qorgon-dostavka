@@ -1,0 +1,131 @@
+# Production stack.
+#
+# Ishga tushirish (repo ildizidan):
+#   docker compose -f infra/docker-compose.prod.yml --env-file .env.production up -d
+#
+# ══════════════════════════════════════════════════════════════════════
+#  SIRLAR
+#
+#  Hech bir parol shu faylga YOZILMAYDI. Barchasi `--env-file` orqali
+#  yoki orkestratorning sir boshqaruvidan keladi. `${VAR:?xabar}`
+#  sintaksisi — o'zgaruvchi berilmasa, compose ishga tushishdan oldin
+#  tushunarli xato bilan to'xtaydi. Busiz ilova bo'sh parol bilan
+#  ko'tarilib, muammo faqat keyinroq ma'lum bo'lardi.
+# ══════════════════════════════════════════════════════════════════════
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER kerak}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD kerak}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB kerak}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # Ma'lumotlar bazasi tashqi dunyoga OCHIQ EMAS — unga faqat
+    # ichki tarmoqdagi API kiradi.
+    expose:
+      - '5432'
+
+  redis:
+    image: redis:7-alpine
+    restart: always
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD kerak}
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', '--no-auth-warning', '-a', '${REDIS_PASSWORD}', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    expose:
+      - '6379'
+
+  # Migratsiyalar API'dan ALOHIDA ishlaydi va tugab, o'chadi.
+  # Agar API o'zi migratsiya qilsa, bir nechta nusxa bir vaqtda ko'tarilganda
+  # ular bir-biriga xalaqit beradi.
+  migrate:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    command: ['pnpm', '--filter', '@qorgon/database', 'migrate:deploy']
+    working_dir: /app
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL kerak}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    restart: always
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL kerak}
+      REDIS_URL: ${REDIS_URL:?REDIS_URL kerak}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET kerak}
+      JWT_ISSUER: ${JWT_ISSUER}
+      JWT_AUDIENCE: ${JWT_AUDIENCE}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?TELEGRAM_BOT_TOKEN kerak}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME}
+      TELEGRAM_MINI_APP_SHORT_NAME: ${TELEGRAM_MINI_APP_SHORT_NAME}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    expose:
+      - '3000'
+
+  web:
+    build:
+      context: ..
+      dockerfile: apps/mini-app/Dockerfile
+      args:
+        # Bular bundle ICHIGA yoziladi — build vaqtida berilishi shart.
+        VITE_WS_URL: ${VITE_WS_URL:?VITE_WS_URL kerak}
+        VITE_API_URL: ${VITE_API_URL:?VITE_API_URL kerak}
+    restart: always
+    depends_on:
+      - api
+    ports:
+      - '${WEB_PORT:-8080}:80'
+
+  # ── Admin sayti (admin.<domen>) ─────────────────────────────────────
+  #
+  # Mini-app'dan ALOHIDA konteyner. Bitta nginx ichida ikkalasini
+  # berish ham mumkin edi, lekin alohida bo'lgani afzal:
+  #   • adminni yangilash mijoz ilovasiga tegmaydi
+  #   • kirish qatlamida (reverse proxy / firewall) admin saytini
+  #     IP bo'yicha cheklash mumkin — mini-app esa ochiq qoladi
+  #
+  # Domen ajratishni old tarafdagi reverse proxy hal qiladi:
+  #   <domen>       → web:80
+  #   admin.<domen> → admin-web:80
+  admin-web:
+    build:
+      context: ..
+      dockerfile: apps/admin/Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:?VITE_API_URL kerak}
+        VITE_WS_URL: ${VITE_WS_URL:?VITE_WS_URL kerak}
+    restart: always
+    depends_on:
+      - api
+    ports:
+      - '${ADMIN_WEB_PORT:-8081}:80'
+
+volumes:
+  pgdata:
+  redisdata:

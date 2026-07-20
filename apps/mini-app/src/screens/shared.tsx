@@ -1,0 +1,230 @@
+import type { ReactNode } from 'react';
+import { OrderStatus } from '@qorgon/types';
+import { Card, Money, OrderCode, RelayStrip, StatusBadge } from '@qorgon/design';
+import type { RealtimeStatus } from '../hooks/useRealtime';
+
+/**
+ * Ekranlar orasida takrorlanadigan qismlar.
+ *
+ * Buyurtma kartasi shu yerda YAGONA nusxada yashaydi: mijoz, do'konchi
+ * va kuryer bir xil buyurtmani ko'radi, faqat amallar boshqacha. Uni
+ * har bir ekranda qayta yozish — ular sekin-asta bir-biridan
+ * uzoqlashishining eng ishonchli yo'li.
+ */
+
+/**
+ * Mijozga ko'rinadigan do'kon.
+ *
+ * Server mijoz uchun ro'yxatni allaqachon `status=ACTIVE` va
+ * `isOpen=true` bo'yicha filtrlaydi, shuning uchun "ochiqmi" degan
+ * maydon bu yerda yo'q — ro'yxatdagi har bir do'kon ochiq.
+ */
+export interface StoreTileLike {
+  id: string;
+  name: string;
+  category?: string | null;
+  address?: string | null;
+}
+
+/** Ekranlar kutadigan buyurtma shakli (API `OrderDto` ning ko'rinish qismi). */
+export interface OrderView {
+  id: string;
+  orderCode: string;
+  status: OrderStatus;
+  storeName: string;
+  storePhone?: string | null;
+  courierName?: string | null;
+  courierPhone?: string | null;
+  customerName?: string | null;
+  customerPhone?: string | null;
+  deliveryAddress?: string | null;
+  customerNote?: string | null;
+  totalAmount: string;
+  subtotalAmount?: string;
+  deliveryFee?: string;
+  expiresAt?: string | null;
+  createdAt: string;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SARLAVHA
+// ═══════════════════════════════════════════════════════════════════
+
+export function AppTop({
+  greeting,
+  subtitle,
+  action,
+}: {
+  greeting: string;
+  subtitle?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <header className="app-top">
+      <div>
+        <h1 className="app-top__greeting">{greeting}</h1>
+        {subtitle && <p className="app-top__sub">{subtitle}</p>}
+      </div>
+      {action}
+    </header>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ULANISH HOLATI
+// ═══════════════════════════════════════════════════════════════════
+
+/**
+ * Real-time ulanish uzilganda ogohlantiradi.
+ *
+ * Ulangan holatda HECH NARSA ko'rsatilmaydi. "Hammasi joyida" ni
+ * e'lon qilish — bu shovqin; foydalanuvchi faqat nimadir noto'g'ri
+ * ketganda xabardor bo'lishi kerak, chunki aynan o'shanda u ekranga
+ * ishonmay qo'yadi.
+ */
+export function ConnectionStrip({ status }: { status: RealtimeStatus }) {
+  if (status === 'connected') return null;
+
+  if (status === 'unauthorized') {
+    return (
+      <div className="conn-strip conn-strip--lost" role="status">
+        Sessiya tugadi. Ilovani qayta oching.
+      </div>
+    );
+  }
+
+  return (
+    <div className="conn-strip" role="status">
+      {status === 'connecting'
+        ? 'Ulanmoqda — yangilanishlar biroz kechikishi mumkin'
+        : 'Ulanish uzildi. Qayta ulanmoqda...'}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// BUYURTMA KARTASI
+// ═══════════════════════════════════════════════════════════════════
+
+export function OrderCard({
+  order,
+  attention,
+  onOpen,
+  children,
+}: {
+  order: OrderView;
+  attention?: boolean;
+  onOpen?: () => void;
+  /** Rolga xos amallar. */
+  children?: ReactNode;
+}) {
+  return (
+    <Card attention={attention}>
+      <div className="qd-spread" style={{ marginBottom: 'var(--sp-3)' }}>
+        <button
+          type="button"
+          onClick={onOpen}
+          disabled={!onOpen}
+          style={{
+            background: 'none',
+            border: 'none',
+            padding: 0,
+            cursor: onOpen ? 'pointer' : 'default',
+          }}
+        >
+          <OrderCode code={order.orderCode} />
+        </button>
+        <StatusBadge status={order.status} />
+      </div>
+
+      {/* Signature element: kimning navbati va qancha vaqti qolgani. */}
+      <RelayStrip status={order.status} expiresAt={order.expiresAt} />
+
+      <div className="qd-stack" style={{ marginTop: 'var(--sp-3)' }}>
+        <div className="qd-spread">
+          <span style={{ fontWeight: 600 }}>{order.storeName}</span>
+          {order.totalAmount !== '0.00' && <Money amount={order.totalAmount} />}
+        </div>
+
+        {order.customerNote && (
+          <p className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
+            {order.customerNote}
+          </p>
+        )}
+
+        {order.deliveryAddress && (
+          <p className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
+            {order.deliveryAddress}
+          </p>
+        )}
+      </div>
+
+      {children && (
+        <div
+          className="qd-inline"
+          style={{
+            marginTop: 'var(--sp-4)',
+            paddingTop: 'var(--sp-3)',
+            borderTop: '1px solid var(--border)',
+          }}
+        >
+          {children}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// IKONKALAR
+// ═══════════════════════════════════════════════════════════════════
+
+/**
+ * Bo'sh holatlar uchun ikonkalar.
+ *
+ * Emoji ishlatilmaydi: u har platformada boshqacha chiziladi va
+ * professional interfeysda o'rinsiz o'qiladi. Bular joriy matn rangini
+ * meros qilib oladi, ya'ni tungi rejimda ham to'g'ri ko'rinadi.
+ */
+export const Glyph = {
+  Inbox: () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 12h5l2 3h4l2-3h5" />
+      <path d="M4 6h16l1 6v6H3v-6z" />
+    </svg>
+  ),
+  Store: () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 9V5h16v4a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-4 0z" />
+      <path d="M5 12v7h14v-7" />
+    </svg>
+  ),
+  Wallet: () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="6" width="18" height="13" rx="2" />
+      <path d="M16 12h3" />
+    </svg>
+  ),
+  Clock: () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+  ),
+  Key: () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="8" cy="15" r="4" />
+      <path d="M11 12l7-7 3 3-2 2-2-2-2 2" />
+    </svg>
+  ),
+  Phone: () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 12l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z" />
+    </svg>
+  ),
+  Chevron: () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 6l6 6-6 6" />
+    </svg>
+  ),
+};

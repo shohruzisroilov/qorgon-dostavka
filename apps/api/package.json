@@ -1,0 +1,41 @@
+{
+  "name": "@qorgon/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file=../../.env src/server.ts",
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "node test/e2e/auth-flow.e2e.mjs && node test/e2e/invite-code.e2e.mjs",
+    "lint": "oxlint",
+    "start": "node --env-file-if-exists=../../.env dist/server.js"
+  },
+  "dependencies": {
+    "@fastify/cors": "^10.0.1",
+    "@fastify/helmet": "^12.0.1",
+    "@fastify/rate-limit": "^10.1.1",
+    "@fastify/websocket": "^11.3.0",
+    "@node-rs/argon2": "2.0.2",
+    "@prisma/client": "^5.20.0",
+    "@qorgon/crypto": "workspace:*",
+    "@qorgon/database": "workspace:*",
+    "@qorgon/shared": "workspace:*",
+    "@qorgon/types": "workspace:*",
+    "@telegram-apps/init-data-node": "2.0.10",
+    "fastify": "^5.0.0",
+    "fastify-plugin": "^5.0.1",
+    "ioredis": "^5.4.1",
+    "jose": "^5.9.3",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.5",
+    "oxlint": "^1.71.0",
+    "tsup": "^8.5.1",
+    "tsx": "^4.19.1",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.2"
+  }
+}

@@ -1,0 +1,233 @@
+/**
+ * Qo'rg'on Dostavka — dizayn tokenlari ("Sopol" yo'nalishi)
+ *
+ * ══════════════════════════════════════════════════════════════════════
+ *  RANG QOIDASI — buni buzmang
+ *
+ *  Bitta brend rangi + neytral shkala. Semantik ranglar (kutish, yakun,
+ *  bekor) FAQAT badge, nuqta va matnda ishlatiladi — hech qachon karta
+ *  yoki blok foni sifatida emas.
+ *
+ *  Sabab: brief "juda ko'p rangdan foydalanmaslik" deydi. Rangli fonlar
+ *  ekranni tezda "chiroq gitrlandasi"ga aylantiradi va aynan MUHIM
+ *  narsa — javob kutayotgan buyurtma — ajralib turmay qoladi.
+ * ══════════════════════════════════════════════════════════════════════
+ */
+
+:root {
+  /* ── Brend ─────────────────────────────────────────────────────────
+     Samarqand/Buxoro koshinining chuqur ko'ki. Pul bilan ishlaydigan
+     xizmat uchun "ishonchli" o'qiladi va SaaS'ning odatiy binafsha /
+     indigo rangidan ataylab uzoqlashtirilgan. */
+  --brand: #115e9a;
+  --brand-hover: #0e4d80;
+  --brand-weak: #eaf2fa;
+  --brand-contrast: #ffffff;
+
+  /* ── Neytral ───────────────────────────────────────────────────── */
+  --ink: #0f1621;
+  --ink-muted: #5b6875;
+  --ink-faint: #8b97a4;
+  --surface: #ffffff;
+  --surface-sunken: #f4f6f8;
+  --surface-raised: #ffffff;
+  --border: #e3e8ee;
+  --border-strong: #cfd8e3;
+
+  /* ── Semantik: FAQAT badge / nuqta / matn ──────────────────────── */
+  --wait: #b45309;
+  --wait-bg: #fef6ec;
+  --go: #115e9a;
+  --go-bg: #eaf2fa;
+  --done: #15803d;
+  --done-bg: #edf7f0;
+  --stop: #b42318;
+  --stop-bg: #fdf0ef;
+
+  /* ── Fokus ─────────────────────────────────────────────────────── */
+  --focus-ring: 0 0 0 3px rgba(17, 94, 154, 0.35);
+
+  /* ── Tipografika ───────────────────────────────────────────────────
+     Body — tizim shrifti: tarmoqdan 0 bayt. Mahalla internetida har bir
+     KB sezilarli, va tizim shrifti Telegram ichida native his beradi.
+     Display — Manrope: `o'` va `g'` belgilarini to'g'ri chizadi. */
+  --font-display: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+
+  --text-display-lg: 28px;
+  --text-display-md: 22px;
+  --text-title: 17px;
+  --text-body: 15px;
+  --text-label: 13px;
+  --text-caption: 12px;
+
+  /* ── Bo'shliq: 4px grid ────────────────────────────────────────── */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  /* ── Shakl ─────────────────────────────────────────────────────────
+     Soya deyarli yo'q — chegara bilan ajratamiz. Bu "clean" o'qiladi va
+     arzon Android qurilmada scroll paytida tezroq render bo'ladi. */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-sheet: 0 -8px 32px rgba(15, 22, 33, 0.16);
+  --shadow-raised: 0 1px 2px rgba(15, 22, 33, 0.06);
+
+  --transition: 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Telegram safe-area (mini-app'da JS to'ldiradi, brauzerda 0). */
+  --tg-top: 0px;
+  --tg-bottom: 0px;
+}
+
+/**
+ * Tungi rejim.
+ *
+ * Mini-app'da bu qiymatlar Telegram `themeParams` bilan ustidan
+ * yoziladi (`telegram-theme.ts`) — foydalanuvchi Telegram'ni qanday
+ * mavzuda ishlatsa, ilova ham shunday ochiladi. Bu yerdagi qiymatlar
+ * Telegram tashqarisidagi (brauzer, admin panel) zaxira.
+ */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --brand: #4b9fe1;
+    --brand-hover: #6bb2e8;
+    --brand-weak: #16242f;
+    --brand-contrast: #06121c;
+
+    --ink: #e8edf2;
+    --ink-muted: #97a4b2;
+    --ink-faint: #6b7885;
+    --surface: #131a23;
+    --surface-sunken: #0c1219;
+    --surface-raised: #1a222d;
+    --border: #232d3a;
+    --border-strong: #33404f;
+
+    --wait: #f0a640;
+    --wait-bg: #2a2015;
+    --go: #4b9fe1;
+    --go-bg: #16242f;
+    --done: #4ade80;
+    --done-bg: #14251a;
+    --stop: #f87171;
+    --stop-bg: #2a1717;
+
+    --focus-ring: 0 0 0 3px rgba(75, 159, 225, 0.4);
+    --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.5);
+    --shadow-raised: none;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   BAZA
+   ═══════════════════════════════════════════════════════════════════ */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  /* Telefonni yon tomonga burganda matn o'z-o'zidan kattalashmasin. */
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--surface-sunken);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /**
+   * Raqamlar BUTUN ilovada bir xil kenglikda.
+   *
+   * Bu bezak emas: taymer 02:41 → 02:40 ga o'tganda raqamlar
+   * sakramaydi, va pul summalari ro'yxatda ustma-ust tekislanadi.
+   * Buyurtma kodi, summa va countdown — bu ilovaning asosiy ma'lumoti.
+   */
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+button, input, textarea, select {
+  font: inherit;
+  color: inherit;
+  font-variant-numeric: inherit;
+}
+
+/* Klaviatura bilan yurgan foydalanuvchi qayerdaligini ko'rsin.
+   `:focus-visible` — sichqoncha bosishida halqa chiqmaydi. */
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-sm);
+}
+
+/* Harakatni kamaytirish so'ralgan bo'lsa — hurmat qilamiz. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   UMUMIY YORDAMCHILAR
+   ═══════════════════════════════════════════════════════════════════ */
+
+/** Ekranda ko'rinmaydi, lekin skrin-riderga o'qiladi. */
+.qd-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/** Buyurtma kodi, summa, taymer — ma'lumot sifatidagi raqamlar. */
+.qd-numeric {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  letter-spacing: 0;
+}
+
+@keyframes qd-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes qd-shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+
+@keyframes qd-sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}

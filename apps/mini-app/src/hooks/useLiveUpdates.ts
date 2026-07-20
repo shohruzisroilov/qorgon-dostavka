@@ -1,0 +1,171 @@
+import { useEffect, useState } from 'react';
+import { RealtimeEvent } from '@qorgon/types';
+import type {
+  BalanceChangedPayload,
+  OrderEventPayload,
+  OrderTimerPayload,
+} from '@qorgon/types';
+import { useRealtime, type RealtimeStatus } from './useRealtime';
+
+export interface LiveNotification {
+  message: string;
+  sub: string;
+}
+
+/**
+ * Real-time hodisalarni ilova holatiga bog'laydi.
+ *
+ * ══════════════════════════════════════════════════════════════════════
+ *  Nega alohida hook
+ *
+ *  Bu qism ilovaning qolgan holatidan MUSTAQIL: u serverdan kelgan
+ *  hodisani oladi va ikki narsa qiladi — bildirishnoma ko'rsatadi
+ *  yoki ma'lumotni qayta yuklashni so'raydi.
+ *
+ *  Uni ajratish `useAppState` dan 120 qatorni oladi va, muhimi,
+ *  hodisa turlari ro'yxatini bitta ekranda ko'rinadigan qiladi.
+ *  Yangi hodisa qo'shilganda uni qayerga yozish kerakligi shubhasiz.
+ * ══════════════════════════════════════════════════════════════════════
+ *
+ * @param onRefresh Ma'lumotni qayta yuklash. Hook o'zi yuklamaydi —
+ *                  u nima yuklanishini bilmaydi va bilishi ham kerak emas.
+ */
+export function useLiveUpdates(params: {
+  accessToken: string | null;
+  role: string | undefined;
+  onRefresh: () => void;
+}): {
+  realtimeStatus: RealtimeStatus;
+  liveNotification: LiveNotification | null;
+  setLiveNotification: (n: LiveNotification | null) => void;
+  /** Tasdiqlash taymeri: orderId → qolgan soniya. */
+  orderTimers: Record<string, number>;
+} {
+  const { accessToken, role, onRefresh } = params;
+
+  const [liveNotification, setLiveNotification] = useState<LiveNotification | null>(null);
+  const [orderTimers, setOrderTimers] = useState<Record<string, number>>({});
+
+  // Ulanish, qayta ulanish va tiklash mantiqi `useRealtime` ichida.
+  const { status: realtimeStatus } = useRealtime({
+    accessToken,
+    role,
+    handlers: {
+      onEvent: (type, data) => {
+        // Payload shakli `@qorgon/types` da server bilan BIRGA e'lon
+        // qilingan — shuning uchun bu yerda `any` emas, aniq tip
+        // ishlatiladi. Nom o'zgarsa, typecheck shu yerda qizaradi.
+        const payload = data as OrderEventPayload & OrderTimerPayload & BalanceChangedPayload;
+
+        switch (type) {
+          case RealtimeEvent.STORE_ORDER_RECEIVED:
+            setLiveNotification({
+              message: 'Yangi buyurtma keldi!',
+              sub: `Kod: #${payload.orderCode}. Tasdiqlash muddati ketmoqda.`,
+            });
+            onRefresh();
+            break;
+
+          case RealtimeEvent.STORE_ORDER_ACCEPTED:
+            setLiveNotification({
+              message: 'Do\'kon buyurtmani qabul qildi!',
+              sub: `Kod: #${payload.orderCode}. Summa: ${payload.totalAmount}`,
+            });
+            onRefresh();
+            break;
+
+          case RealtimeEvent.COURIER_ORDER_ASSIGNED:
+            setLiveNotification({
+              message: 'Sizga yangi buyurtma biriktirildi!',
+              sub: `Kod: #${payload.orderCode}. Do'kon: ${payload.storeName}`,
+            });
+            onRefresh();
+            break;
+
+          case RealtimeEvent.COURIER_ORDER_ACCEPTED:
+            setLiveNotification({
+              message: 'Kuryer buyurtmani qabul qildi!',
+              sub: `Kuryer: ${payload.courierName}. Kod: #${payload.orderCode}`,
+            });
+            onRefresh();
+            break;
+
+          case RealtimeEvent.COURIER_ORDER_REJECTED:
+            setLiveNotification({
+              message: 'Kuryer buyurtmani rad etdi!',
+              sub: `Kod: #${payload.orderCode} yana bo'sh.`,
+            });
+            onRefresh();
+            break;
+
+          case RealtimeEvent.ORDER_TIMER_TICK:
+            // Bu event tez-tez keladi — bildirishnoma ko'rsatilmaydi,
+            // faqat countdown yangilanadi.
+            setOrderTimers((prev) => ({
+              ...prev,
+              [payload.orderId]: payload.remainingSeconds,
+            }));
+            break;
+
+          case RealtimeEvent.ORDER_TIMER_EXPIRED:
+            setLiveNotification({
+              message: 'Buyurtma muddati tugadi!',
+              sub: `Kod: #${payload.orderCode} avtomatik bekor qilindi.`,
+            });
+            setOrderTimers((prev) => {
+              const next = { ...prev };
+              delete next[payload.orderId];
+              return next;
+            });
+            onRefresh();
+            break;
+
+          case RealtimeEvent.BALANCE_CHANGED:
+            // Balans past bo'lsa do'kon yangi buyurtma qabul qila
+            // olmaydi — buni darhol ko'rsatish kerak.
+            if (!payload.isSufficient) {
+              setLiveNotification({
+                message: 'Balans chegaradan pastga tushdi!',
+                sub: 'Yangi buyurtmalar qabul qilinmaydi. Balansni to\'ldiring.',
+              });
+            }
+            onRefresh();
+            break;
+
+          case RealtimeEvent.ORDER_STATUS_CHANGED:
+          case RealtimeEvent.ORDER_CREATED:
+          case RealtimeEvent.STORE_ORDER_REJECTED:
+            onRefresh();
+            break;
+        }
+      },
+      // Uzilishdan keyin server buferi yetmagan bo'lishi mumkin —
+      // holatni butunlay qaytadan yuklaymiz.
+      onResync: () => onRefresh(),
+    },
+  });
+
+
+  // Server tick'lari 30 soniyada bir keladi — orasini o'zimiz sanaymiz,
+  // aks holda countdown sakrab turgandek ko'rinardi. Har tick'da server
+  // qiymati ustidan yozadi, ya'ni mahalliy hisob chalg'itmaydi.
+  const hasActiveTimers = Object.keys(orderTimers).length > 0;
+
+  useEffect(() => {
+    if (!hasActiveTimers) return;
+
+    const id = setInterval(() => {
+      setOrderTimers((prev) => {
+        const next: Record<string, number> = {};
+        for (const [orderId, seconds] of Object.entries(prev)) {
+          if (seconds > 0) next[orderId] = seconds - 1;
+        }
+        return next;
+      });
+    }, 1000);
+
+    return () => clearInterval(id);
+  }, [hasActiveTimers]);
+
+  return { realtimeStatus, liveNotification, setLiveNotification, orderTimers };
+}

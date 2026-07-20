@@ -1,0 +1,239 @@
+import type { PrismaClient } from '@prisma/client';
+import type { Redis } from 'ioredis';
+import type { FastifyBaseLogger } from 'fastify';
+import { OrderStatus } from '@qorgon/types';
+import { RealtimePublisher } from '../websocket/realtime.publisher';
+
+/**
+ * Muddati o'tgan buyurtmalarni avtomatik bekor qiladi.
+ *
+ * Do'kon N daqiqada javob bermasa, buyurtma `AUTO_CANCELLED` bo'ladi —
+ * aks holda mijoz cheksiz kutib qolardi.
+ *
+ * ══════════════════════════════════════════════════════════════════════
+ *  BIR NECHTA INSTANCE MUAMMOSI
+ *
+ *  API bir nechta nusxada ishlaydi (horizontal scaling). Har biri o'z
+ *  timer'ini yursa, bitta buyurtma bir necha marta qayta ishlanadi va
+ *  `OrderStatusHistory` ga dublikat yozuv tushadi.
+ *
+ *  Yechim: Redis'da qisqa muddatli qulf (`SET NX EX`). Faqat qulfni
+ *  olgan instance ishlaydi, qolganlari o'tkazib yuboradi.
+ *
+ *  Qo'shimcha himoya: `updateMany` sharti (`status = PENDING...`) —
+ *  qulf ishlamay qolsa ham, ikkinchi instance 0 qator yangilaydi.
+ * ══════════════════════════════════════════════════════════════════════
+ */
+
+const LOCK_KEY = 'job:order-expiry:lock';
+const LOCK_TTL_SECONDS = 25;
+const INTERVAL_MS = 30_000;
+/** Bir siklda nechta buyurtma — katta partiya DB'ni uzoq qulflab qo'yadi. */
+const BATCH_SIZE = 100;
+
+export class OrderExpiryJob {
+  private timer: NodeJS.Timeout | null = null;
+  private running = false;
+
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly redis: Redis,
+    private readonly logger: FastifyBaseLogger,
+    private readonly realtime: RealtimePublisher,
+  ) {}
+
+  start(): void {
+    if (this.timer) return;
+
+    this.timer = setInterval(() => {
+      void this.tick();
+    }, INTERVAL_MS);
+
+    // `unref` — bu timer Node process'ni tirik ushlab turmasin.
+    // Busiz graceful shutdown 30 soniya kutib qolardi.
+    this.timer.unref();
+
+    this.logger.info({ intervalMs: INTERVAL_MS }, 'Buyurtma muddati vazifasi ishga tushdi');
+  }
+
+  stop(): void {
+    if (this.timer) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
+  }
+
+  /** Testda qo'lda chaqirish uchun ochiq. */
+  async tick(): Promise<number> {
+    // Bir sikl hali tugamagan bo'lsa (sekin DB), yangisini boshlamaymiz.
+    if (this.running) return 0;
+    this.running = true;
+
+    try {
+      const acquired = await this.acquireLock();
+      if (!acquired) return 0;
+
+      // Taymer tick'i qulfdan QAT'I NAZAR emas, qulf ichida: aks holda
+      // har bir instance bir xil tick'ni takrorlab, clientga bir necha
+      // nusxa yuborardi.
+      await this.broadcastTimerTicks();
+      return await this.expireOverdueOrders();
+    } catch (error) {
+      // Job xatosi serverni yiqitmasligi kerak — keyingi siklda
+      // qayta urinadi.
+      this.logger.error({ err: error }, 'Buyurtma muddati vazifasida xato');
+      return 0;
+    } finally {
+      this.running = false;
+    }
+  }
+
+  private async acquireLock(): Promise<boolean> {
+    try {
+      const result = await this.redis.set(LOCK_KEY, '1', 'EX', LOCK_TTL_SECONDS, 'NX');
+      return result === 'OK';
+    } catch {
+      // Redis ishlamayapti. Qulfsiz davom etamiz — `updateMany` sharti
+      // baribir dublikat o'zgarishni oldini oladi, faqat log'da
+      // ortiqcha yozuv bo'lishi mumkin.
+      this.logger.warn('Redis qulfi olinmadi, qulfsiz davom etilmoqda');
+      return true;
+    }
+  }
+
+  /**
+   * Kutayotgan buyurtmalar bo'yicha qolgan vaqtni tarqatadi.
+   *
+   * ══════════════════════════════════════════════════════════════════
+   *  Nega server sanaydi, client emas
+   *
+   *  Client `expiresAt` ni olib o'zi sanashi mumkin edi — lekin
+   *  telefon soati noto'g'ri qo'yilgan bo'lsa (bu juda keng tarqalgan),
+   *  do'konchi "2 daqiqa qoldi" deb ko'rgan paytda buyurtma allaqachon
+   *  bekor bo'lgan bo'lardi. Server tick'i yagona haqiqat manbai.
+   *
+   *  Client baribir tick'lar orasida o'zi sanaydi (30 soniya sakrash
+   *  xunuk ko'rinadi) — lekin har tick'da server qiymatiga tenglashadi.
+   * ══════════════════════════════════════════════════════════════════
+   */
+  private async broadcastTimerTicks(): Promise<void> {
+    const now = new Date();
+
+    const pending = await this.prisma.order.findMany({
+      where: {
+        status: OrderStatus.WAITING_FOR_STORE,
+        expiresAt: { gt: now },
+      },
+      select: {
+        id: true,
+        orderCode: true,
+        customerId: true,
+        storeId: true,
+        expiresAt: true,
+      },
+      take: BATCH_SIZE,
+    });
+
+    for (const order of pending) {
+      if (!order.expiresAt) continue;
+
+      this.realtime.timerTick({
+        id: order.id,
+        orderCode: order.orderCode,
+        customerId: order.customerId,
+        storeId: order.storeId,
+        expiresAt: order.expiresAt,
+        remainingSeconds: Math.round((order.expiresAt.getTime() - now.getTime()) / 1000),
+      });
+    }
+  }
+
+  private async expireOverdueOrders(): Promise<number> {
+    const now = new Date();
+
+    // `status` + `expiresAt` kompozit indeksi bo'yicha tez qidiruv.
+    const overdue = await this.prisma.order.findMany({
+      where: {
+        status: OrderStatus.WAITING_FOR_STORE,
+        expiresAt: { lte: now },
+      },
+      select: {
+        id: true,
+        orderCode: true,
+        customerId: true,
+        storeId: true,
+        neighborhoodId: true,
+      },
+      take: BATCH_SIZE,
+    });
+
+    if (overdue.length === 0) return 0;
+
+    let expiredCount = 0;
+
+    for (const order of overdue) {
+      // Har biri ALOHIDA tranzaksiyada: bitta buyurtma xato bersa,
+      // qolganlari baribir qayta ishlansin.
+      try {
+        const cancelled = await this.prisma.$transaction(async (tx) => {
+          const result = await tx.order.updateMany({
+            where: {
+              id: order.id,
+              // Compare-and-swap: shu oraliqda do'konchi tasdiqlagan
+              // bo'lsa, count=0 bo'ladi va biz uni bekor qilmaymiz.
+              status: OrderStatus.WAITING_FOR_STORE,
+            },
+            data: {
+              status: OrderStatus.CANCELLED,
+              cancelledAt: now,
+              expiresAt: null,
+            },
+          });
+
+          if (result.count === 0) return false; // do'konchi ulgurdi
+
+          await tx.orderStatusHistory.create({
+            data: {
+              orderId: order.id,
+              fromStatus: OrderStatus.WAITING_FOR_STORE,
+              toStatus: OrderStatus.CANCELLED,
+              // Server amali — hech qanday foydalanuvchi bajarmagan.
+              changedByUserId: null,
+              note: 'Do\'kon belgilangan vaqtda javob bermadi',
+            },
+          });
+
+          return true;
+        });
+
+        if (!cancelled) continue;
+
+        expiredCount += 1;
+
+        // Event tranzaksiyadan TASHQARIDA. Ilgari u `$transaction`
+        // ichida chiqarilardi — tranzaksiya keyin rollback bo'lsa,
+        // mijoz "buyurtmangiz bekor qilindi" xabarini olgan, lekin
+        // buyurtma bazada tirik qolgan bo'lardi.
+        this.realtime.timerExpired({
+          orderId: order.id,
+          orderCode: order.orderCode,
+          customerId: order.customerId,
+          storeId: order.storeId,
+          neighborhoodId: order.neighborhoodId,
+        });
+      } catch (error) {
+        this.logger.error(
+          { err: error, orderId: order.id, orderCode: order.orderCode },
+          'Buyurtmani avtomatik bekor qilishda xato',
+        );
+      }
+    }
+
+    if (expiredCount > 0) {
+      this.logger.info({ count: expiredCount }, 'Buyurtmalar avtomatik bekor qilindi');
+      // TODO: Telegram bildirishnomasi (Notifications moduli yozilgandan keyin).
+    }
+
+    return expiredCount;
+  }
+}

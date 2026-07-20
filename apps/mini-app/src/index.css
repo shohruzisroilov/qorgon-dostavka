@@ -1,0 +1,212 @@
+/**
+ * Mini-app'ga xos uslublar.
+ *
+ * Ranglar, tipografika, bo'shliq va primitive komponentlar
+ * `@qorgon/design` da. Bu yerda faqat SHU ilovaga tegishli narsa
+ * turadi — token yoki umumiy komponent uslubi bu yerga yozilmaydi,
+ * chunki admin panel ham ularga muhtoj.
+ */
+
+/* Telegram ichida ilova sudralib ketmasin: gorizontal scroll va
+   "rezina" effekti mini-app'da sinuvchi his beradi. */
+body {
+  overflow-x: hidden;
+  overscroll-behavior-y: none;
+}
+
+/* Matn tanlash o'chirilgan — mini-app native ilova kabi his qilinsin.
+   Lekin kiritish maydonlarida va nusxa olinadigan ma'lumotda (buyurtma
+   kodi, telefon) tanlash SHART, aks holda foydalanuvchi nusxa ololmaydi. */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea,
+.qd-code,
+[data-selectable] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ── Sarlavha ────────────────────────────────────────────────────── */
+
+.app-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.app-top__greeting {
+  font-family: var(--font-display);
+  font-size: var(--text-display-md);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.app-top__sub {
+  font-size: var(--text-label);
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+/* Rol almashtirgich tugmasi — sarlavhada. */
+.role-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: var(--text-label);
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.role-chip:active { background: var(--surface-sunken); }
+
+/* ── Ulanish holati ──────────────────────────────────────────────── */
+
+/* Real-time uzilganda ko'rinadi. Ulangan holatda KO'RSATILMAYDI:
+   hamma narsa joyida ekanini e'lon qilish ekranni shovqinlaydi. */
+.conn-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px var(--sp-3);
+  border-radius: var(--radius-sm);
+  background: var(--wait-bg);
+  color: var(--wait);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+.conn-strip--lost { background: var(--stop-bg); color: var(--stop); }
+
+/* ── Do'kon kartochkasi (mijoz ekrani) ───────────────────────────── */
+
+.store-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--sp-3);
+}
+
+.store-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--sp-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  text-align: left;
+  min-height: 44px;
+  transition: border-color var(--transition);
+}
+
+.store-tile:active { background: var(--surface-sunken); }
+
+/* O'chirilgan holat o'qilishi kerak, "yuklanmagan" kabi ko'rinmasligi
+   kerak — shuning uchun kuchli shaffoflik emas, so'niq matn rangi. */
+.store-tile:disabled {
+  cursor: default;
+  background: var(--surface-sunken);
+}
+
+.store-tile:disabled .store-tile__name { color: var(--ink-muted); }
+
+.store-tile__name {
+  font-family: var(--font-display);
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.store-tile__meta {
+  font-size: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+/* ── Balans chegarasi ────────────────────────────────────────────── */
+
+.threshold-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  overflow: hidden;
+}
+
+.threshold-bar__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--done);
+  transition: width var(--transition);
+}
+
+.threshold-bar__fill--low { background: var(--stop); }
+
+/* ── Vaqt chizig'i (buyurtma tarixi) ─────────────────────────────── */
+
+.timeline { display: flex; flex-direction: column; }
+
+.timeline__item {
+  display: grid;
+  grid-template-columns: 12px 1fr;
+  gap: var(--sp-3);
+  padding-bottom: var(--sp-4);
+  position: relative;
+}
+
+.timeline__item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 12px;
+  bottom: 0;
+  width: 1px;
+  background: var(--border);
+}
+
+.timeline__dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  background: var(--surface);
+  margin-top: 4px;
+  z-index: 1;
+}
+
+.timeline__dot--current { border-color: var(--go); background: var(--go); }
+.timeline__dot--stop { border-color: var(--stop); background: var(--stop); }
+
+.timeline__label {
+  font-family: var(--font-display);
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+
+.timeline__time {
+  font-size: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+/* ── Sana ajratgichi (tarix ro'yxati) ────────────────────────────── */
+
+.date-divider {
+  font-family: var(--font-display);
+  font-size: var(--text-caption);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  padding-top: var(--sp-2);
+}

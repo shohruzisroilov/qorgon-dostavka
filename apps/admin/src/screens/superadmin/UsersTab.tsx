@@ -1,0 +1,100 @@
+import { Button, Select, Tag } from 'antd';
+import type { TableProps } from 'antd';
+import { DataTable } from '../DataTable';
+import type { TableQuery } from '../../useTableQuery';
+import type { AdminUserRole } from '../admin-types';
+
+interface Props {
+  query: TableQuery<AdminUserRole>;
+  onToggleStatus: (roleId: string, currentStatus: string) => void;
+}
+
+/**
+ * Mahalladagi rol biriktirmalari.
+ *
+ * Bu FOYDALANUVCHILAR emas, ROLLAR ro'yxati: bitta odam ham do'kon
+ * egasi, ham kuryer bo'lsa, u ikki qator bo'lib chiqadi va ularni
+ * alohida bloklash mumkin. `id` — `userRoleId`, `userId` emas.
+ */
+export function UsersTab({ query, onToggleStatus }: Props) {
+  const columns: TableProps<AdminUserRole>['columns'] = [
+    {
+      title: 'F.I.SH',
+      dataIndex: 'fullName',
+      key: 'fullName',
+      render: (name: string, u) => (
+        <div>
+          <div style={{ fontWeight: 600 }}>{name}</div>
+          <div style={{ fontSize: 12, opacity: 0.6 }}>
+            {u.telegramUsername ? `@${u.telegramUsername}` : '—'}
+          </div>
+        </div>
+      ),
+    },
+    {
+      title: 'Rol',
+      dataIndex: 'roleName',
+      key: 'roleName',
+      render: (role: string) => <Tag>{role}</Tag>,
+    },
+    {
+      title: 'Holat',
+      dataIndex: 'status',
+      key: 'status',
+      render: (status: string) => (
+        <Tag color={status === 'ACTIVE' ? 'success' : 'warning'}>{status}</Tag>
+      ),
+    },
+    {
+      title: 'Amallar',
+      key: 'actions',
+      fixed: 'right',
+      render: (_, u) => (
+        <Button
+          size="small"
+          danger={u.status === 'ACTIVE'}
+          onClick={() => onToggleStatus(u.id, u.status)}
+        >
+          {u.status === 'ACTIVE' ? 'Bloklash' : 'Faollashtirish'}
+        </Button>
+      ),
+    },
+  ];
+
+  return (
+    <DataTable
+      title="Foydalanuvchilar rollari"
+      query={query}
+      columns={columns}
+      searchPlaceholder="Ism yoki Telegram username"
+      filters={
+        <>
+          <Select
+            allowClear
+            placeholder="Rol"
+            style={{ width: 160 }}
+            value={query.params.filters.roleName}
+            onChange={(v) => query.setFilter('roleName', v)}
+            options={[
+              { value: 'CUSTOMER', label: 'Mijoz' },
+              { value: 'STORE_OWNER', label: "Do'kon egasi" },
+              { value: 'COURIER', label: 'Kuryer' },
+              { value: 'SUPER_ADMIN', label: 'Super admin' },
+            ]}
+          />
+          <Select
+            allowClear
+            placeholder="Holat"
+            style={{ width: 150 }}
+            value={query.params.filters.status}
+            onChange={(v) => query.setFilter('status', v)}
+            options={[
+              { value: 'ACTIVE', label: 'Faol' },
+              { value: 'SUSPENDED', label: 'Bloklangan' },
+            ]}
+          />
+        </>
+      }
+    />
+  );
+}

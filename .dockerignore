@@ -1,0 +1,29 @@
+# Build kontekstidan chiqariladi.
+#
+# `node_modules` ni nusxalash nafaqat sekin — u XAVFLI: lokal muhitda
+# o'rnatilgan platformaga bog'liq binarlar (Prisma engine) image ichida
+# ishlamasligi mumkin. Bog'liqliklar image ichida qaytadan o'rnatiladi.
+
+node_modules
+**/node_modules
+
+dist
+**/dist
+.turbo
+**/.turbo
+
+# Sirlar hech qachon image ichiga tushmasligi kerak — ular ishga
+# tushirishda muhit o'zgaruvchilari orqali beriladi.
+.env
+.env.*
+!.env.example
+
+.git
+.gitignore
+*.log
+.vscode
+.idea
+.DS_Store
+
+docs
+README.md

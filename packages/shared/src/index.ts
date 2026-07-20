@@ -1,0 +1,94 @@
+/**
+ * Paket barrel'i — aniq eksport ro'yxati.
+ * `export *` nima uchun ishlatilmagani: `@qorgon/types/src/index.ts` izohiga qarang.
+ */
+
+// ── Permissions ─────────────────────────────────────────────────────
+export {
+  Permission,
+  ROLE_PERMISSIONS,
+  getPermissionsForRole,
+  roleHasPermission,
+} from './permissions/permissions';
+
+// ── Zod schema'lari ─────────────────────────────────────────────────
+export {
+  telegramLoginSchema,
+  passwordLoginSchema,
+  newPasswordSchema,
+  changePasswordSchema,
+  refreshTokenSchema,
+  logoutSchema,
+  switchRoleSchema,
+  activeRoleHeaderSchema,
+} from './schemas/auth.schema';
+
+export type {
+  TelegramLoginInput,
+  PasswordLoginInput,
+  ChangePasswordInput,
+  RefreshTokenInput,
+  LogoutInput,
+  SwitchRoleInput,
+} from './schemas/auth.schema';
+
+// ── Pagination ──────────────────────────────────────────────────────
+export {
+  paginationQuerySchema,
+  dateRangeQuerySchema,
+} from './schemas/pagination.schema';
+
+export type { PaginationQuery, DateRangeQuery } from './schemas/pagination.schema';
+
+// ── Invite codes ────────────────────────────────────────────────────
+export {
+  createInviteCodeSchema,
+  redeemInviteCodeSchema,
+  revokeInviteCodeSchema,
+  listInviteCodesQuerySchema,
+  INVITE_CODE_SORT_FIELDS,
+  INVITE_CODE_LENGTH,
+  INVITE_CODE_PATTERN,
+} from './schemas/invite-code.schema';
+
+export type {
+  CreateInviteCodeInput,
+  RedeemInviteCodeInput,
+  RevokeInviteCodeInput,
+  ListInviteCodesQuery,
+} from './schemas/invite-code.schema';
+
+// ── Customer oqimi (neighborhoods / users / stores / orders) ────────
+export {
+  phoneNumberSchema,
+  firstNameSchema,
+  lastNameSchema,
+  listNeighborhoodsQuerySchema,
+  NEIGHBORHOOD_SORT_FIELDS,
+  updateMyProfileSchema,
+  listStoresQuerySchema,
+  listCouriersQuerySchema,
+  listUserRolesQuerySchema,
+  listAllUsersQuerySchema,
+  STORE_SORT_FIELDS,
+  createOrderSchema,
+  cancelOrderSchema,
+  confirmOrderSchema,
+  rejectOrderSchema,
+  listOrdersQuerySchema,
+  ORDER_SORT_FIELDS,
+  orderCodeParamSchema,
+  assignCourierSchema,
+} from './schemas/customer.schema';
+
+export type {
+  ListNeighborhoodsQuery,
+  UpdateMyProfileInput,
+  ListStoresQuery,
+  CreateOrderInput,
+  CancelOrderInput,
+  ConfirmOrderInput,
+  RejectOrderInput,
+  ListOrdersQuery,
+  AssignCourierInput,
+} from './schemas/customer.schema';

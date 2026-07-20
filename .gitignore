@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.turbo/
+*.log
+
+# Sirlar — hech qachon commit qilinmaydi
+.env
+.env.local
+.env.*.local
+
+# Prisma generatsiya qilgan client
+packages/database/src/generated/
+
+.DS_Store
+.vscode/
+.idea/

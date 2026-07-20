@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Typecheck-only. Build `tsup` orqali bajariladi, chunki workspace
+    // paketlari manba (.ts) sifatida import qilinadi va `rootDir` ularni
+    // app chegarasidan tashqarida deb hisoblaydi.
+    "noEmit": true,
+    "declaration": false,
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "@qorgon/types": ["../../packages/types/src/index.ts"],
+      "@qorgon/shared": ["../../packages/shared/src/index.ts"],
+      "@qorgon/database": ["../../packages/database/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts", "vitest.config.ts"]
+}

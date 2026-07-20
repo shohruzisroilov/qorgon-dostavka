@@ -1,0 +1,286 @@
+import { useState } from 'react';
+import { OrderStatus } from '@qorgon/types';
+import {
+  Badge,
+  Button,
+  Card,
+  Countdown,
+  EmptyState,
+  ErrorState,
+  LoadingAnnouncer,
+  Money,
+  OrderCardSkeleton,
+  OrderCode,
+  Screen,
+  Section,
+} from '@qorgon/design';
+import { AppTop, ConnectionStrip, Glyph, OrderCard, type OrderView } from '../shared';
+import type { RealtimeStatus } from '../../hooks/useRealtime';
+import { useMainButton } from '../../telegram/useTelegramButtons';
+import { confirmAction, haptic } from '../../telegram/telegram';
+import { PricingSheet } from './PricingSheet';
+import { RejectSheet } from './RejectSheet';
+import { AssignSheet } from './AssignSheet';
+
+export interface StoreDashboardProps {
+  store: { name: string; isOpen: boolean; address?: string | null } | null;
+  balance: { amount: string; minThreshold: string; isSufficient: boolean } | null;
+  orders: OrderView[];
+  couriers: Array<{ id: string; fullName: string; isOnline: boolean }>;
+  loading: boolean;
+  error: string | null;
+  actionLoading: boolean;
+  realtimeStatus: RealtimeStatus;
+  onRetry: () => void;
+  onToggleShift: () => void;
+  onConfirmOrder: (orderId: string, subtotal: string, deliveryFee: string) => void;
+  onRejectOrder: (orderId: string, reason: string) => void;
+  onAssignCourier: (orderId: string, courierId: string) => void;
+  onOpenOrder: (orderId: string) => void;
+  onOpenBalance: () => void;
+}
+
+/**
+ * Do'konchi ekrani.
+ *
+ * Yagona vazifasi — javob kutayotgan buyurtmani darhol ko'rsatish.
+ * Taymer ketmoqda va javob berilmasa buyurtma avtomatik bekor bo'ladi,
+ * shuning uchun bu blok har doim eng tepada va taymer eng katta
+ * elementlardan biri.
+ */
+export function StoreDashboard(props: StoreDashboardProps) {
+  const {
+    store, balance, orders, couriers, loading, error, actionLoading,
+    realtimeStatus, onRetry, onToggleShift, onOpenOrder, onOpenBalance,
+  } = props;
+
+  const [pricing, setPricing] = useState<OrderView | null>(null);
+  const [rejecting, setRejecting] = useState<OrderView | null>(null);
+  const [assigning, setAssigning] = useState<OrderView | null>(null);
+
+  const waiting = orders.filter((o) => o.status === OrderStatus.WAITING_FOR_STORE);
+  const active = orders.filter(
+    (o) =>
+      o.status !== OrderStatus.WAITING_FOR_STORE &&
+      o.status !== OrderStatus.COMPLETED &&
+      o.status !== OrderStatus.CANCELLED,
+  );
+
+  useMainButton({
+    text: loading || error ? null : store?.isOpen ? 'Smenani yakunlash' : 'Ishni boshlash',
+    onClick: async () => {
+      if (store?.isOpen) {
+        const ok = await confirmAction(
+          'Smena yakunlansinmi? Yangi buyurtmalar qabul qilinmaydi.',
+        );
+        if (!ok) return;
+      }
+      haptic.tap();
+      onToggleShift();
+    },
+    loading: actionLoading,
+  });
+
+  if (error) {
+    return (
+      <Screen>
+        <AppTop greeting="Do'kon" />
+        <ErrorState onRetry={onRetry} />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen>
+      <AppTop
+        greeting={store?.name ?? 'Do\'kon'}
+        subtitle={store?.address ?? undefined}
+        action={
+          store && (
+            <Badge tone={store.isOpen ? 'done' : 'idle'} dot>
+              {store.isOpen ? 'Ochiq' : 'Yopiq'}
+            </Badge>
+          )
+        }
+      />
+
+      <ConnectionStrip status={realtimeStatus} />
+
+      {/* Balans past bo'lsa — bu xato emas, ish to'xtaydigan holat.
+          Shuning uchun doimiy va tushuntirish bilan. */}
+      {balance && !balance.isSufficient && (
+        <Card>
+          <div className="qd-stack">
+            <strong style={{ color: 'var(--stop)' }}>Balans chegaradan past</strong>
+            <p className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
+              Joriy balans <Money amount={balance.amount} /> — yangi buyurtma qabul
+              qilish uchun kamida <Money amount={balance.minThreshold} /> kerak.
+            </p>
+            <Button variant="secondary" size="sm" onClick={onOpenBalance}>
+              Balansni ko'rish
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {loading ? (
+        <>
+          <LoadingAnnouncer />
+          <Section title="Javob kutilmoqda">
+            <OrderCardSkeleton />
+            <OrderCardSkeleton />
+          </Section>
+        </>
+      ) : (
+        <>
+          <Section title="Javob kutilmoqda" count={waiting.length}>
+            {waiting.length === 0 ? (
+              <EmptyState
+                icon={<Glyph.Inbox />}
+                title={store?.isOpen ? 'Yangi buyurtma yo\'q' : 'Smena yopiq'}
+                description={
+                  store?.isOpen
+                    ? 'Buyurtma kelganda darhol shu yerda ko\'rinadi va telefon tebranadi.'
+                    : 'Buyurtma qabul qilish uchun ishni boshlang.'
+                }
+              />
+            ) : (
+              waiting.map((order) => (
+                <Card key={order.id} attention>
+                  <div className="qd-spread" style={{ marginBottom: 'var(--sp-3)' }}>
+                    <OrderCode code={order.orderCode} />
+                    {/* Taymer bu ekranda asosiy ma'lumot — kattalashtirilgan. */}
+                    <Countdown expiresAt={order.expiresAt} size="lg" />
+                  </div>
+
+                  <div className="qd-stack">
+                    {order.customerName && (
+                      <span style={{ fontWeight: 600 }}>{order.customerName}</span>
+                    )}
+                    {order.deliveryAddress && (
+                      <span className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
+                        {order.deliveryAddress}
+                      </span>
+                    )}
+                    {order.customerNote && (
+                      <p
+                        style={{
+                          padding: 'var(--sp-3)',
+                          background: 'var(--surface-sunken)',
+                          borderRadius: 'var(--radius-sm)',
+                          fontSize: 'var(--text-label)',
+                        }}
+                      >
+                        {order.customerNote}
+                      </p>
+                    )}
+                  </div>
+
+                  {/*
+                    Qo'ng'iroq — BIRINCHI amal, "Qabul qilish" dan ham oldin.
+
+                    Mijoz nima olishini va summani yozmaydi; ular telefonda
+                    kelishiladi. Ya'ni do'konchi avval qo'ng'iroq qilmasdan
+                    turib "Qabul qilish" ni bosa olmaydi — narx so'raladigan
+                    oynada yozadigan summasi bo'lmaydi. Shuning uchun tugma
+                    alohida qatorda va to'liq kenglikda.
+                  */}
+                  {order.customerPhone && (
+                    <div style={{ marginTop: 'var(--sp-4)' }}>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        block
+                        icon={<Glyph.Phone />}
+                        onClick={() => {
+                          haptic.tap();
+                          window.location.href = `tel:${order.customerPhone}`;
+                        }}
+                      >
+                        Mijozga qo'ng'iroq qilish
+                      </Button>
+                    </div>
+                  )}
+
+                  <div
+                    className="qd-inline"
+                    style={{
+                      marginTop: 'var(--sp-3)',
+                      paddingTop: 'var(--sp-3)',
+                      borderTop: '1px solid var(--border)',
+                    }}
+                  >
+                    <Button variant="primary" size="sm" block onClick={() => setPricing(order)}>
+                      Qabul qilish
+                    </Button>
+                    <Button variant="danger" size="sm" block onClick={() => setRejecting(order)}>
+                      Rad etish
+                    </Button>
+                  </div>
+                </Card>
+              ))
+            )}
+          </Section>
+
+          <Section title="Jarayonda" count={active.length}>
+            {active.length === 0 ? (
+              <EmptyState icon={<Glyph.Clock />} title="Jarayondagi buyurtma yo'q" />
+            ) : (
+              active.map((order) => (
+                <OrderCard key={order.id} order={order} onOpen={() => onOpenOrder(order.id)}>
+                  {order.status === OrderStatus.STORE_ACCEPTED && (
+                    <Button variant="primary" size="sm" block onClick={() => setAssigning(order)}>
+                      Kuryer biriktirish
+                    </Button>
+                  )}
+                  {order.courierName && (
+                    <span className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
+                      Kuryer: {order.courierName}
+                    </span>
+                  )}
+                </OrderCard>
+              ))
+            )}
+          </Section>
+        </>
+      )}
+
+      <PricingSheet
+        order={pricing}
+        loading={actionLoading}
+        onClose={() => setPricing(null)}
+        onSubmit={(subtotal, fee) => {
+          if (!pricing) return;
+          haptic.success();
+          props.onConfirmOrder(pricing.id, subtotal, fee);
+          setPricing(null);
+        }}
+      />
+
+      <RejectSheet
+        order={rejecting}
+        loading={actionLoading}
+        onClose={() => setRejecting(null)}
+        onSubmit={(reason) => {
+          if (!rejecting) return;
+          props.onRejectOrder(rejecting.id, reason);
+          setRejecting(null);
+        }}
+      />
+
+      <AssignSheet
+        order={assigning}
+        couriers={couriers}
+        loading={actionLoading}
+        onClose={() => setAssigning(null)}
+        onSubmit={(courierId) => {
+          if (!assigning) return;
+          haptic.tap();
+          props.onAssignCourier(assigning.id, courierId);
+          setAssigning(null);
+        }}
+      />
+    </Screen>
+  );
+}
+

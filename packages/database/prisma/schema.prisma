@@ -1,0 +1,518 @@
+// "Qo'rg'on Dostavka" — Core Database Schema
+// Barcha ichki ID'lar UUID (biznes qoida #17) — ketma-ket integer ID'larni
+// tashqi API orqali taxmin qilib bo'lmasin (enumeration/IDOR xavfi kamayadi).
+//
+// MUHIM: Prisma declarative schema quyidagi CHECK constraint'larni ifoda eta olmaydi.
+// Bular alohida SQL migration orqali qo'lda qo'shilishi SHART (pastdagi
+// "Xavfsizlik va Data Integrity" izohiga qarang):
+//   1. Balance: storeId va courierId'dan aynan bittasi to'ldirilgan bo'lishi kerak (XOR)
+//   2. InviteCode: storeId va courierId'dan aynan bittasi to'ldirilgan bo'lishi kerak (XOR)
+//   3. Order.orderCode — aynan 6 ta raqamdan iborat bo'lishi kerak (regex: ^[0-9]{6}$)
+//   4. BalanceTransaction.amount — har doim musbat bo'lishi kerak (> 0)
+//   5. UserRole — (userId, roleId) juftligi neighborhoodId NULL bo'lganda ham
+//      (masalan ADMIN roli uchun) unique bo'lishi kerak (partial unique index)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────────────────────────────────
+
+enum RoleName {
+  CUSTOMER
+  STORE_OWNER
+  COURIER
+  SUPER_ADMIN
+  ADMIN
+}
+
+enum UserRoleStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum StoreStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum CourierStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum InviteCodeType {
+  STORE_OWNER
+  COURIER
+}
+
+enum InviteCodeStatus {
+  PENDING
+  USED
+  EXPIRED
+  REVOKED
+}
+
+enum OrderStatus {
+  NEW
+  WAITING_FOR_STORE
+  STORE_ACCEPTED
+  COURIER_SEARCHING
+  COURIER_ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum BalanceTransactionType {
+  CREDIT
+  DEBIT
+  ORDER_FEE
+  ADMIN_ADJUSTMENT
+  TOPUP
+  COMMISSION_DEDUCTION
+  ADJUSTMENT
+  REFUND
+}
+
+enum BalanceTransactionDirection {
+  CREDIT
+  DEBIT
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// IDENTITY: User / Role / UserRole
+// ─────────────────────────────────────────────────────────────────────────
+
+/// Foydalanuvchi.
+///
+/// ══════════════════════════════════════════════════════════════════════
+///  Ikki xil kirish usuli, bitta jadval
+///
+///  Mini App (mijoz, do'konchi, kuryer) — Telegram orqali:
+///    `telegramId` bor, `username`/`passwordHash` yo'q.
+///
+///  Admin sayti (ADMIN, SUPER_ADMIN) — login va parol orqali:
+///    `username`/`passwordHash` bor, `telegramId` bo'lmasligi mumkin.
+///
+///  Shuning uchun `telegramId` endi ixtiyoriy. Bir odam ikkalasiga
+///  ham ega bo'lishi mumkin (masalan mahalla admini ayni paytda
+///  mijoz ham).
+/// ══════════════════════════════════════════════════════════════════════
+model User {
+  id String @id @default(uuid()) @db.Uuid
+
+  /// Telegram orqali kiradiganlarda. Faqat saytdan kiradigan
+  /// adminlarda `null`.
+  telegramId       BigInt? @unique
+  telegramUsername String?
+
+  /// Admin saytiga kirish uchun. Mini App foydalanuvchilarida `null`.
+  username String? @unique
+  /// scrypt xeshi: `scrypt$N$r$p$salt$hash`. Ochiq parol HECH QACHON
+  /// saqlanmaydi va jurnalga yozilmaydi.
+  passwordHash String?
+
+  firstName        String
+  lastName         String?
+  phoneNumber      String?  @unique
+  activeUserRoleId  String?  @unique @db.Uuid
+  isBlocked         Boolean  @default(false)
+  // Har bir chiqarilgan access token shu qiymatni o'z ichiga oladi. Uni oshirish
+  // barcha mavjud access tokenlarni bir zumda kuchsizlantiradi ("hamma qurilmadan
+  // chiqish", user bloklanganda, yoki refresh token o'g'irligi aniqlanganda).
+  tokenVersion      Int      @default(0)
+  languageCode      String?  @db.VarChar(8)
+  lastLoginAt       DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  activeUserRole UserRole?  @relation("ActiveUserRole", fields: [activeUserRoleId], references: [id], onDelete: SetNull)
+  userRoles      UserRole[] @relation("UserRoleAssignments")
+
+  storesCreated                Store[]              @relation("StoresCreatedByAdmin")
+  couriersCreated               Courier[]            @relation("CouriersCreatedByAdmin")
+  inviteCodesCreated            InviteCode[]         @relation("InviteCodesCreatedByAdmin")
+  inviteCodesUsed               InviteCode[]         @relation("InviteCodesUsedByUser")
+  ordersAsCustomer               Order[]              @relation("CustomerOrders")
+  orderStatusChanges             OrderStatusHistory[]
+  balanceTransactionsPerformed  BalanceTransaction[]
+  auditLogs                      AuditLog[]
+  systemSettingsUpdated          SystemSettings[]
+  refreshTokens                   RefreshToken[]
+
+  @@index([isBlocked])
+}
+
+model Role {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      RoleName @unique
+  createdAt DateTime @default(now())
+
+  userRoles UserRole[]
+}
+
+model UserRole {
+  id             String         @id @default(uuid()) @db.Uuid
+  userId         String         @db.Uuid
+  roleId         String         @db.Uuid
+  neighborhoodId String?        @db.Uuid
+  storeId        String?        @unique @db.Uuid
+  courierId      String?        @unique @db.Uuid
+  status         UserRoleStatus @default(ACTIVE)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  suspendedAt    DateTime?
+
+  user          User          @relation("UserRoleAssignments", fields: [userId], references: [id], onDelete: Cascade)
+  role          Role          @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  neighborhood  Neighborhood? @relation(fields: [neighborhoodId], references: [id], onDelete: Restrict)
+  store         Store?        @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  courier       Courier?      @relation(fields: [courierId], references: [id], onDelete: SetNull)
+  activeForUser User?         @relation("ActiveUserRole")
+
+  @@unique([userId, roleId, neighborhoodId])
+  @@index([userId])
+  @@index([roleId])
+  @@index([neighborhoodId])
+  @@index([status])
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// GEOGRAPHY: Neighborhood (Mahalla)
+// ─────────────────────────────────────────────────────────────────────────
+
+model Neighborhood {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  region       String?
+  centerLat    Decimal? @db.Decimal(9, 6)
+  centerLng    Decimal? @db.Decimal(9, 6)
+  radiusMeters Int?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  userRoles UserRole[]
+  stores    Store[]
+  couriers  Courier[]
+  orders    Order[]
+  settings  SystemSettings[]
+
+  @@unique([name, region])
+  @@index([isActive])
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// STORE
+// ─────────────────────────────────────────────────────────────────────────
+
+model Store {
+  id               String      @id @default(uuid()) @db.Uuid
+  neighborhoodId   String      @db.Uuid
+  name             String
+  category         String?
+  address          String?
+  phoneNumber      String?
+  // `status` — ADMIN darajasidagi ruxsat: "bu do'kon ishlashi mumkinmi".
+  // Do'konchi buni o'zgartira olmaydi.
+  status           StoreStatus @default(INACTIVE)
+  // `isOpen` — do'konchining O'Z smenasi: "hozir buyurtma qabul qilyapmanmi".
+  // "Ishni boshlash"/"Ishni tugatish" tugmalari shuni o'zgartiradi.
+  // Mijoz do'konni faqat status=ACTIVE VA isOpen=true bo'lganda ko'radi.
+  isOpen           Boolean     @default(false)
+  openedAt         DateTime?
+  createdByAdminId String      @db.Uuid
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  neighborhood  Neighborhood @relation(fields: [neighborhoodId], references: [id], onDelete: Restrict)
+  createdBy     User         @relation("StoresCreatedByAdmin", fields: [createdByAdminId], references: [id], onDelete: Restrict)
+  ownerUserRole UserRole?
+  balance       Balance?
+  inviteCodes   InviteCode[]
+  orders        Order[]
+
+  @@index([neighborhoodId])
+  @@index([status])
+  // Mijoz do'kon ro'yxati aynan shu uch maydon bo'yicha filtrlanadi.
+  @@index([neighborhoodId, status, isOpen])
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// COURIER
+// ─────────────────────────────────────────────────────────────────────────
+
+model Courier {
+  id               String        @id @default(uuid()) @db.Uuid
+  neighborhoodId   String        @db.Uuid
+  fullName         String
+  phoneNumber      String?
+  vehicleType      String?
+  // `status` — ADMIN darajasidagi ruxsat: "bu kuryer tizimda ishlay oladimi".
+  status           CourierStatus @default(INACTIVE)
+  // `isOnline` — kuryerning O'Z smenasi: "hozir buyurtma qabul qilyaptimi".
+  // Ikkalasi ham ACTIVE/true bo'lgandagina do'konchiga tanlov ro'yxatida ko'rinadi.
+  isOnline         Boolean       @default(false)
+  lastSeenAt       DateTime?
+  createdByAdminId String        @db.Uuid
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  neighborhood Neighborhood @relation(fields: [neighborhoodId], references: [id], onDelete: Restrict)
+  createdBy    User         @relation("CouriersCreatedByAdmin", fields: [createdByAdminId], references: [id], onDelete: Restrict)
+  userRole     UserRole?
+  balance      Balance?
+  inviteCodes  InviteCode[]
+  orders       Order[]
+
+  @@index([neighborhoodId])
+  @@index([status])
+  // Do'konchi kuryer tanlashda aynan shu uch maydon bo'yicha filtrlaydi —
+  // kompozit index bitta index scan bilan javob berishga imkon beradi.
+  @@index([neighborhoodId, status, isOnline])
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// INVITE CODE
+// ─────────────────────────────────────────────────────────────────────────
+
+model InviteCode {
+  id               String            @id @default(uuid()) @db.Uuid
+  code             String            @unique @db.VarChar(16)
+  type             InviteCodeType
+  status           InviteCodeStatus  @default(PENDING)
+  storeId          String?           @db.Uuid
+  courierId        String?           @db.Uuid
+  createdByAdminId String            @db.Uuid
+  usedByUserId     String?           @db.Uuid
+  expiresAt        DateTime?
+  usedAt           DateTime?
+  createdAt        DateTime          @default(now())
+
+  store     Store?   @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  courier   Courier? @relation(fields: [courierId], references: [id], onDelete: Cascade)
+  createdBy User     @relation("InviteCodesCreatedByAdmin", fields: [createdByAdminId], references: [id], onDelete: Restrict)
+  usedBy    User?    @relation("InviteCodesUsedByUser", fields: [usedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([type, status])
+  @@index([storeId])
+  @@index([courierId])
+  @@index([expiresAt])
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// ORDER
+// ─────────────────────────────────────────────────────────────────────────
+
+model Order {
+  id              String      @id @default(uuid()) @db.Uuid
+  orderCode       String      @unique @db.Char(6)
+  customerId      String      @db.Uuid
+  storeId         String      @db.Uuid
+  courierId       String?     @db.Uuid
+  neighborhoodId  String      @db.Uuid
+  status          OrderStatus @default(NEW)
+  subtotalAmount  Decimal     @db.Decimal(14, 2)
+  deliveryFee     Decimal     @default(0) @db.Decimal(14, 2)
+  totalAmount     Decimal     @db.Decimal(14, 2)
+  deliveryAddress String
+  customerNote    String?
+  createdAt       DateTime    @default(now())
+  // Do'kon tasdiqlash muddati (createdAt + order.confirm_timeout_minutes).
+  // Maydon sifatida saqlanadi (har safar hisoblash o'rniga) — fon vazifasi
+  // `WHERE status=... AND expiresAt < now()` bo'yicha indeksdan foydalansin.
+  // Do'kon javob bergach yoki buyurtma bekor bo'lgach `null` ga o'tadi.
+  expiresAt       DateTime?
+  confirmedAt     DateTime?
+  deliveredAt     DateTime?
+  completedAt     DateTime?
+  cancelledAt     DateTime?
+  updatedAt       DateTime    @updatedAt
+
+  customer     User         @relation("CustomerOrders", fields: [customerId], references: [id], onDelete: Restrict)
+  store        Store        @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  courier      Courier?     @relation(fields: [courierId], references: [id], onDelete: SetNull)
+  neighborhood Neighborhood @relation(fields: [neighborhoodId], references: [id], onDelete: Restrict)
+
+  statusHistory       OrderStatusHistory[]
+  balanceTransactions BalanceTransaction[]
+
+  @@index([customerId])
+  @@index([storeId])
+  @@index([courierId])
+  @@index([neighborhoodId])
+  @@index([status])
+  @@index([createdAt])
+  // Fon vazifasi uchun: muddati o'tgan, hali kutayotgan buyurtmalarni
+  // topish. Bu index'siz job har ishga tushganda butun Order jadvalini
+  // skanerlagan bo'lardi.
+  @@index([status, expiresAt])
+  // "Mening buyurtmalarim, eng yangisi birinchi" — eng tez-tez so'rov.
+  @@index([customerId, createdAt])
+}
+
+model OrderStatusHistory {
+  id              String       @id @default(uuid()) @db.Uuid
+  orderId         String       @db.Uuid
+  fromStatus      OrderStatus?
+  toStatus        OrderStatus
+  changedByUserId String?      @db.Uuid
+  note            String?
+  createdAt       DateTime     @default(now())
+
+  order     Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  changedBy User? @relation(fields: [changedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// BALANCE / LEDGER
+// ─────────────────────────────────────────────────────────────────────────
+
+model Balance {
+  id        String   @id @default(uuid()) @db.Uuid
+  storeId   String?  @unique @db.Uuid
+  courierId String?  @unique @db.Uuid
+  amount    Decimal  @default(0) @db.Decimal(14, 2)
+  currency  String   @default("UZS")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  store        Store?               @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  courier      Courier?             @relation(fields: [courierId], references: [id], onDelete: Restrict)
+  transactions BalanceTransaction[]
+}
+
+model BalanceTransaction {
+  id                String                       @id @default(uuid()) @db.Uuid
+  balanceId         String                       @db.Uuid
+  type              BalanceTransactionType
+  direction         BalanceTransactionDirection
+  amount            Decimal                      @db.Decimal(14, 2)
+  balanceAfter      Decimal                      @db.Decimal(14, 2)
+  relatedOrderId    String?                      @db.Uuid
+  performedByUserId String?                      @db.Uuid
+  note              String?
+  createdAt         DateTime                     @default(now())
+
+  balance      Balance @relation(fields: [balanceId], references: [id], onDelete: Restrict)
+  relatedOrder Order?  @relation(fields: [relatedOrderId], references: [id], onDelete: SetNull)
+  performedBy  User?   @relation(fields: [performedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([balanceId, createdAt])
+  @@index([relatedOrderId])
+  @@index([type])
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// SYSTEM SETTINGS
+// ─────────────────────────────────────────────────────────────────────────
+
+/// Sozlama: komissiya, timer, chegaralar.
+///
+/// ══════════════════════════════════════════════════════════════════════
+///  Ikki qatlam: global standart + mahalla ustiga yozishi
+///
+///  `neighborhoodId = NULL` — GLOBAL standart. Uni faqat ADMIN
+///  o'zgartiradi va u barcha mahallalarga tegishli.
+///
+///  `neighborhoodId = <uuid>` — SHU MAHALLA uchun qiymat. Uni mahalla
+///  SUPER_ADMIN'i belgilaydi va u global qiymatning ustiga yoziladi.
+///
+///  O'qishda avval mahalla qatori qidiriladi, topilmasa globalga
+///  tushiladi. Shu sababli yangi mahalla hech narsa sozlamasdan ham
+///  ishlay boshlaydi — "sozlama topilmadi" xatosi chiqmaydi.
+/// ══════════════════════════════════════════════════════════════════════
+model SystemSettings {
+  id String @id @default(uuid()) @db.Uuid
+  key String
+
+  /// `NULL` — global standart. Aks holda shu mahalla uchun qiymat.
+  neighborhoodId String? @db.Uuid
+
+  value           String
+  description     String?
+  updatedByUserId String?  @db.Uuid
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  updatedBy    User?         @relation(fields: [updatedByUserId], references: [id], onDelete: SetNull)
+  neighborhood Neighborhood? @relation(fields: [neighborhoodId], references: [id], onDelete: Cascade)
+
+  /// Bitta mahallada bitta kalit — bir marta.
+  ///
+  /// DIQQAT: Postgres'da NULL'lar unique cheklovda BIR-BIRIDAN FARQLI
+  /// hisoblanadi, shuning uchun bu cheklov global qatorlarning
+  /// takrorlanishini TO'SMAYDI. Buning uchun migratsiyada alohida
+  /// qisman (partial) unique indeks bor:
+  ///   CREATE UNIQUE INDEX ... ON "SystemSettings"("key")
+  ///   WHERE "neighborhoodId" IS NULL;
+  @@unique([key, neighborhoodId])
+  @@index([neighborhoodId])
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// AUDIT LOG
+// ─────────────────────────────────────────────────────────────────────────
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorUserId String   @db.Uuid
+  action      String
+  entityType  String
+  entityId    String?  @db.Uuid
+  // Denormalizatsiya: amal sodir bo'lgan paytdagi mahalla.
+  // Busiz SUPER_ADMIN qamrovini tekshirish uchun har safar entityType/entityId
+  // bo'yicha polimorf join qilish kerak bo'lardi — sekin va mo'rt.
+  // Global amallar (ADMIN sozlamani o'zgartirdi) uchun null.
+  neighborhoodId String? @db.Uuid
+  metadata    Json?
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+
+  actor User @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([actorUserId, createdAt])
+  @@index([entityType, entityId])
+  @@index([action])
+  @@index([neighborhoodId, createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// REFRESH TOKEN
+// ─────────────────────────────────────────────────────────────────────────
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  // Xom token EMAS — uning SHA-256 hash'i. DB oqib chiqsa ham tokenlar
+  // to'g'ridan-to'g'ri ishlatib bo'lmaydi.
+  tokenHash String    @unique @db.Char(64)
+  // Bitta login sessiyasidan kelib chiqqan barcha rotatsiyalangan tokenlar
+  // bir xil familyId'ga ega. Reuse aniqlanganda butun oila bir marta bekor qilinadi.
+  familyId  String    @db.Uuid
+  userAgent String?
+  ipAddress String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  // Rotatsiya zanjiri: qaysi token bu tokenning o'rnini egalladi.
+  replacedById String? @unique @db.Uuid
+  createdAt DateTime  @default(now())
+
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  replacedBy RefreshToken? @relation("TokenRotation", fields: [replacedById], references: [id], onDelete: SetNull)
+  replaces   RefreshToken? @relation("TokenRotation")
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+}

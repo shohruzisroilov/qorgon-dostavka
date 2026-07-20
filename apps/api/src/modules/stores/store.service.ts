@@ -1,0 +1,508 @@
+import { Prisma, type PrismaClient } from '@prisma/client';
+import {
+  ACTIVE_ORDER_STATUSES,
+  OrderStatus,
+  RoleName,
+  StoreStatus,
+  type AuthContext,
+  type PaginatedResult,
+  type StoreDetailDto,
+  type StoreListItemDto,
+} from '@qorgon/types';
+import type { ListStoresQuery } from '@qorgon/shared';
+import { STORE_SORT_FIELDS } from '@qorgon/shared';
+import { AppError, ErrorCode } from '../../shared/errors/app-error';
+import { paginated, parseSort, toPrismaPagination } from '../../shared/utils/pagination';
+import { UserService } from '../users/user.service';
+
+const STORE_SELECT = {
+  id: true,
+  name: true,
+  category: true,
+  status: true,
+  phoneNumber: true,
+  address: true,
+  neighborhoodId: true,
+} satisfies Prisma.StoreSelect;
+
+export class StoreService {
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly userService: UserService,
+  ) {}
+
+  /**
+   * Do'konlar ro'yxati — rolga qarab qamrov o'zgaradi.
+   *
+   * ══════════════════════════════════════════════════════════════════
+   *  QAMROV MANTIQI (biznes qoida #14)
+   *
+   *  CUSTOMER     → faqat O'Z mahallasidagi ACTIVE do'konlar.
+   *                 `status` filtri E'TIBORGA OLINMAYDI — mijoz
+   *                 yopiq do'konni ko'rmasligi kerak, hatto so'rasa ham.
+   *  STORE_OWNER  → o'z mahallasidagi hammasi (kuryer/hamkorlarni ko'rish)
+   *  COURIER      → o'z mahallasidagi hammasi
+   *  SUPER_ADMIN  → o'z mahallasidagi hammasi, har qanday status
+   *  ADMIN        → global
+   * ══════════════════════════════════════════════════════════════════
+   */
+  async list(
+    auth: AuthContext,
+    query: ListStoresQuery,
+  ): Promise<PaginatedResult<StoreListItemDto>> {
+    const where: Prisma.StoreWhereInput = {};
+    const role = auth.activeRole.role;
+
+    if (role === RoleName.ADMIN) {
+      // Global. Client so'ragan mahalla filtri qo'llanadi.
+      if (query.neighborhoodId) where.neighborhoodId = query.neighborhoodId;
+      if (query.status) where.status = query.status;
+    } else if (role === RoleName.CUSTOMER) {
+      // Mahalla mijoz rolidan olinadi — client yuborgani E'TIBORSIZ.
+      where.neighborhoodId = this.userService.requireCustomerNeighborhood(auth);
+      // Mijoz uchun ikkala shart ham qat'iy: admin ruxsat bergan VA
+      // do'konchi ishni boshlagan. `status` query parametri e'tiborsiz.
+      where.status = StoreStatus.ACTIVE;
+      where.isOpen = true;
+    } else {
+      const neighborhoodId = auth.activeRole.neighborhoodId;
+      if (!neighborhoodId) {
+        throw AppError.forbidden(
+          ErrorCode.OUT_OF_SCOPE,
+          'Rolingiz mahallaga bog\'lanmagan',
+          `user=${auth.userId} rol=${role}`,
+        );
+      }
+      where.neighborhoodId = neighborhoodId;
+      if (query.status) where.status = query.status;
+    }
+
+    if (query.search) {
+      where.name = { contains: query.search, mode: 'insensitive' };
+    }
+    if (query.category) {
+      where.category = query.category;
+    }
+
+    const { skip, take } = toPrismaPagination(query);
+    const orderBy = parseSort(query.sort, STORE_SORT_FIELDS, {
+      field: 'name',
+      direction: 'asc',
+    });
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.store.findMany({ where, skip, take, orderBy, select: STORE_SELECT }),
+      this.prisma.store.count({ where }),
+    ]);
+
+    return paginated(
+      items.map((s) => ({ ...s, status: s.status as StoreStatus })),
+      { page: query.page, limit: query.limit, total },
+    );
+  }
+
+  async getById(auth: AuthContext, id: string): Promise<StoreDetailDto> {
+    const store = await this.prisma.store.findUnique({
+      where: { id },
+      select: {
+        ...STORE_SELECT,
+        isOpen: true,
+        createdAt: true,
+        neighborhood: { select: { name: true } },
+      },
+    });
+
+    if (!store) throw AppError.notFound('Do\'kon topilmadi');
+
+    this.assertVisible(auth, {
+      neighborhoodId: store.neighborhoodId,
+      status: store.status,
+      isOpen: store.isOpen,
+    });
+
+    return {
+      id: store.id,
+      name: store.name,
+      category: store.category,
+      status: store.status as StoreStatus,
+      phoneNumber: store.phoneNumber,
+      address: store.address,
+      neighborhoodId: store.neighborhoodId,
+      neighborhoodName: store.neighborhood.name,
+      createdAt: store.createdAt.toISOString(),
+    };
+  }
+
+  /**
+   * Do'kon shu foydalanuvchiga ko'rinadimi?
+   *
+   * Ro'yxat filtri IDOR'ni oldini oladi, lekin bitta yozuvni ID bo'yicha
+   * so'rashda alohida tekshiruv kerak — aks holda mijoz boshqa mahalladagi
+   * do'kon ID'sini taxmin qilib, uning ma'lumotini (jumladan telefon
+   * raqamini) o'qib olishi mumkin edi.
+   */
+  private assertVisible(
+    auth: AuthContext,
+    store: { neighborhoodId: string; status: string; isOpen: boolean },
+  ): void {
+    const role = auth.activeRole.role;
+
+    if (role === RoleName.ADMIN) return;
+
+    if (role === RoleName.CUSTOMER) {
+      const own = this.userService.requireCustomerNeighborhood(auth);
+      if (
+        store.neighborhoodId !== own ||
+        store.status !== StoreStatus.ACTIVE ||
+        !store.isOpen
+      ) {
+        // "Boshqa mahallada" demaymiz — bu do'kon MAVJUDLIGINI
+        // tasdiqlab qo'yardi. 404 — resurs yo'qdek ko'rinadi.
+        throw AppError.notFound('Do\'kon topilmadi');
+      }
+      return;
+    }
+
+    if (store.neighborhoodId !== auth.activeRole.neighborhoodId) {
+      throw AppError.notFound('Do\'kon topilmadi');
+    }
+  }
+
+  /**
+   * Buyurtma yaratishda do'konni tekshiradi.
+   * Orders servisi shuni chaqiradi — mantiq bitta joyda tursin.
+   */
+  async assertOrderable(
+    neighborhoodId: string,
+    storeId: string,
+  ): Promise<{ id: string; name: string; neighborhoodId: string }> {
+    const store = await this.prisma.store.findUnique({
+      where: { id: storeId },
+      select: { id: true, name: true, status: true, isOpen: true, neighborhoodId: true },
+    });
+
+    if (!store) throw AppError.notFound('Do\'kon topilmadi');
+
+    // Mahalla mosligi — mijoz boshqa mahalladagi do'konga buyurtma
+    // bera olmaydi (biznes qoida #14).
+    if (store.neighborhoodId !== neighborhoodId) {
+      throw AppError.forbidden(
+        ErrorCode.OUT_OF_SCOPE,
+        'Bu do\'kon sizning mahallangizda emas',
+        `do'kon mahallasi=${store.neighborhoodId}, mijoz mahallasi=${neighborhoodId}`,
+      );
+    }
+
+    if (store.status !== StoreStatus.ACTIVE) {
+      throw new AppError({
+        statusCode: 409,
+        code: ErrorCode.STORE_INACTIVE,
+        message: 'Do\'kon hozir buyurtma qabul qilmayapti',
+        internalDetail: `store=${storeId} admin tomonidan to'xtatilgan (status=${store.status})`,
+      });
+    }
+
+    // Do'konchi ishni tugatgan — mijoz ro'yxatda ko'rmasligi kerak edi,
+    // lekin eski cache yoki to'g'ridan-to'g'ri so'rov bo'lishi mumkin.
+    if (!store.isOpen) {
+      throw new AppError({
+        statusCode: 409,
+        code: ErrorCode.STORE_INACTIVE,
+        message: 'Do\'kon hozir yopiq',
+        internalDetail: `store=${storeId} isOpen=false (do'konchi ishni tugatgan)`,
+      });
+    }
+
+    return { id: store.id, name: store.name, neighborhoodId: store.neighborhoodId };
+  }
+
+  // ═══════════════════════════════════════════════════════════════════
+  // ISH HOLATI — "Ishni boshlash" / "Ishni tugatish"
+  // ═══════════════════════════════════════════════════════════════════
+
+  /** Do'konchining o'z do'koni — dashboard uchun (balans va holat bilan). */
+  async getMyStore(auth: AuthContext): Promise<
+    StoreDetailDto & {
+      isOpen: boolean;
+      openedAt: string | null;
+      activeOrderCount: number;
+      pendingOrderCount: number;
+    }
+  > {
+    const storeId = this.requireOwnStoreId(auth);
+
+    const store = await this.prisma.store.findUniqueOrThrow({
+      where: { id: storeId },
+      select: {
+        ...STORE_SELECT,
+        isOpen: true,
+        openedAt: true,
+        createdAt: true,
+        neighborhood: { select: { name: true } },
+      },
+    });
+
+    const [activeOrderCount, pendingOrderCount] = await this.prisma.$transaction([
+      this.prisma.order.count({
+        where: { storeId, status: { in: ACTIVE_ORDER_STATUSES as OrderStatus[] } },
+      }),
+      this.prisma.order.count({
+        where: { storeId, status: OrderStatus.WAITING_FOR_STORE },
+      }),
+    ]);
+
+    return {
+      id: store.id,
+      name: store.name,
+      category: store.category,
+      status: store.status as StoreStatus,
+      phoneNumber: store.phoneNumber,
+      address: store.address,
+      neighborhoodId: store.neighborhoodId,
+      neighborhoodName: store.neighborhood.name,
+      createdAt: store.createdAt.toISOString(),
+      isOpen: store.isOpen,
+      openedAt: store.openedAt?.toISOString() ?? null,
+      activeOrderCount,
+      pendingOrderCount,
+    };
+  }
+
+  /**
+   * "Ishni boshlash".
+   *
+   * Ikki shart (talab bo'yicha):
+   *   1. `Store.status === ACTIVE` — admin ruxsat bergan
+   *   2. Balans yetarli — har buyurtmadan komissiya yechiladi, balans
+   *      manfiyga tushmasligi uchun kirish darvozasida to'xtatamiz
+   */
+  async startWork(
+    auth: AuthContext,
+    checkBalance: (storeId: string) => Promise<{
+      sufficient: boolean;
+      amount: string;
+      threshold: string;
+    }>,
+  ): Promise<{ isOpen: boolean; openedAt: string }> {
+    const storeId = this.requireOwnStoreId(auth);
+
+    const store = await this.prisma.store.findUniqueOrThrow({
+      where: { id: storeId },
+      select: { status: true, isOpen: true },
+    });
+
+    // Shart 1: admin ruxsati. Do'konchi buni chetlab o'ta olmaydi —
+    // aks holda bloklash ma'nosiz bo'lardi.
+    if (store.status !== StoreStatus.ACTIVE) {
+      throw new AppError({
+        statusCode: 403,
+        code: ErrorCode.STORE_INACTIVE,
+        message:
+          'Do\'koningiz vaqtincha to\'xtatilgan. Mahalla boshqaruvchisiga murojaat qiling.',
+        internalDetail: `store=${storeId} status=${store.status}`,
+      });
+    }
+
+    // Shart 2: balans.
+    const balance = await checkBalance(storeId);
+
+    if (!balance.sufficient) {
+      throw new AppError({
+        statusCode: 409,
+        code: ErrorCode.INSUFFICIENT_BALANCE,
+        message: `Balansingiz yetarli emas (${balance.amount} / ${balance.threshold} so'm). Hisobingizni to'ldiring.`,
+        internalDetail: `store=${storeId} balans=${balance.amount} chegara=${balance.threshold}`,
+      });
+    }
+
+    const openedAt = new Date();
+
+    // Allaqachon ochiq bo'lsa ham xato bermaymiz — idempotent.
+    // Client ikki marta bossa yoki tarmoq qayta yuborsa, natija bir xil.
+    await this.prisma.store.update({
+      where: { id: storeId },
+      data: { isOpen: true, openedAt: store.isOpen ? undefined : openedAt },
+    });
+
+    return { isOpen: true, openedAt: openedAt.toISOString() };
+  }
+
+  /**
+   * "Ishni tugatish".
+   *
+   * Faol buyurtma bo'lsa yopib bo'lmaydi — mijoz kutib qolgan,
+   * kuryer yo'lda bo'lishi mumkin.
+   */
+  async endWork(auth: AuthContext): Promise<{ isOpen: boolean }> {
+    const storeId = this.requireOwnStoreId(auth);
+
+    const activeCount = await this.prisma.order.count({
+      where: { storeId, status: { in: ACTIVE_ORDER_STATUSES as OrderStatus[] } },
+    });
+
+    if (activeCount > 0) {
+      throw new AppError({
+        statusCode: 409,
+        code: ErrorCode.CONFLICT,
+        message: `Sizda ${activeCount} ta tugallanmagan buyurtma bor. Avval ularni yakunlang.`,
+        internalDetail: `store=${storeId} activeOrders=${activeCount}`,
+      });
+    }
+
+    await this.prisma.store.update({
+      where: { id: storeId },
+      data: { isOpen: false, openedAt: null },
+    });
+
+    return { isOpen: false };
+  }
+
+  private requireOwnStoreId(auth: AuthContext): string {
+    if (auth.activeRole.role !== RoleName.STORE_OWNER) {
+      throw AppError.forbidden(
+        ErrorCode.FORBIDDEN,
+        'Bu amal do\'kon egasi uchun',
+        `user=${auth.userId} rol=${auth.activeRole.role}`,
+      );
+    }
+
+    const storeId = auth.activeRole.storeId;
+    if (!storeId) {
+      throw AppError.forbidden(
+        ErrorCode.OUT_OF_SCOPE,
+        'Rolingiz do\'konga bog\'lanmagan',
+        `user=${auth.userId} STORE_OWNER roli storeId'siz`,
+      );
+    }
+
+    return storeId;
+  }
+
+  async create(
+    auth: AuthContext,
+    input: { name: string; category?: string; address?: string; phoneNumber?: string; neighborhoodId: string },
+  ): Promise<StoreDetailDto> {
+    if (auth.activeRole.role !== RoleName.SUPER_ADMIN && auth.activeRole.role !== RoleName.ADMIN) {
+      throw AppError.forbidden(ErrorCode.FORBIDDEN, 'Ushbu amalni bajarish ruxsati yo\'q');
+    }
+
+    if (auth.activeRole.role === RoleName.SUPER_ADMIN) {
+      if (input.neighborhoodId !== auth.activeRole.neighborhoodId) {
+        throw AppError.forbidden(ErrorCode.OUT_OF_SCOPE, 'Faqat o\'z mahallangizda do\'kon qo\'shishingiz mumkin');
+      }
+    }
+
+    const created = await this.prisma.$transaction(async (tx) => {
+      const store = await tx.store.create({
+        data: {
+          neighborhoodId: input.neighborhoodId,
+          name: input.name,
+          category: input.category ?? null,
+          address: input.address ?? null,
+          phoneNumber: input.phoneNumber ?? null,
+          status: StoreStatus.INACTIVE,
+          createdByAdminId: auth.userId,
+        },
+      });
+
+      await tx.balance.create({
+        data: {
+          storeId: store.id,
+          amount: new Prisma.Decimal(0),
+          currency: 'UZS',
+        },
+      });
+
+      return store;
+    });
+
+    return {
+      id: created.id,
+      name: created.name,
+      category: created.category,
+      status: created.status as StoreStatus,
+      phoneNumber: created.phoneNumber,
+      address: created.address,
+      neighborhoodId: created.neighborhoodId,
+      neighborhoodName: '',
+      createdAt: created.createdAt.toISOString(),
+    };
+  }
+
+  async update(
+    auth: AuthContext,
+    id: string,
+    input: { name: string; category?: string; address?: string; phoneNumber?: string },
+  ): Promise<StoreDetailDto> {
+    if (auth.activeRole.role !== RoleName.SUPER_ADMIN && auth.activeRole.role !== RoleName.ADMIN) {
+      throw AppError.forbidden(ErrorCode.FORBIDDEN, 'Ushbu amalni bajarish ruxsati yo\'q');
+    }
+
+    const store = await this.prisma.store.findUnique({ where: { id } });
+    if (!store) throw AppError.notFound('Do\'kon topilmadi');
+
+    if (auth.activeRole.role === RoleName.SUPER_ADMIN) {
+      if (store.neighborhoodId !== auth.activeRole.neighborhoodId) {
+        throw AppError.forbidden(ErrorCode.OUT_OF_SCOPE, 'Faqat o\'z mahallangizdagi do\'konni tahrirlashingiz mumkin');
+      }
+    }
+
+    const updated = await this.prisma.store.update({
+      where: { id },
+      data: {
+        name: input.name,
+        category: input.category ?? null,
+        address: input.address ?? null,
+        phoneNumber: input.phoneNumber ?? null,
+      },
+    });
+
+    return {
+      id: updated.id,
+      name: updated.name,
+      category: updated.category,
+      status: updated.status as StoreStatus,
+      phoneNumber: updated.phoneNumber,
+      address: updated.address,
+      neighborhoodId: updated.neighborhoodId,
+      neighborhoodName: '',
+      createdAt: updated.createdAt.toISOString(),
+    };
+  }
+
+  async updateStatus(
+    auth: AuthContext,
+    id: string,
+    status: StoreStatus,
+  ): Promise<StoreDetailDto> {
+    if (auth.activeRole.role !== RoleName.SUPER_ADMIN && auth.activeRole.role !== RoleName.ADMIN) {
+      throw AppError.forbidden(ErrorCode.FORBIDDEN, 'Ushbu amalni bajarish ruxsati yo\'q');
+    }
+
+    const store = await this.prisma.store.findUnique({ where: { id } });
+    if (!store) throw AppError.notFound('Do\'kon topilmadi');
+
+    if (auth.activeRole.role === RoleName.SUPER_ADMIN) {
+      if (store.neighborhoodId !== auth.activeRole.neighborhoodId) {
+        throw AppError.forbidden(ErrorCode.OUT_OF_SCOPE, 'Faqat o\'z mahallangizdagi do\'konni tahrirlashingiz mumkin');
+      }
+    }
+
+    const updated = await this.prisma.store.update({
+      where: { id },
+      data: { status },
+    });
+
+    return {
+      id: updated.id,
+      name: updated.name,
+      category: updated.category,
+      status: updated.status as StoreStatus,
+      phoneNumber: updated.phoneNumber,
+      address: updated.address,
+      neighborhoodId: updated.neighborhoodId,
+      neighborhoodName: '',
+      createdAt: updated.createdAt.toISOString(),
+    };
+  }
+}

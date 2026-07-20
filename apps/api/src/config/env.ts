@@ -1,0 +1,57 @@
+import { z } from 'zod';
+
+/**
+ * Environment validatsiyasi — dastur ishga tushishida BIR MARTA.
+ *
+ * Nega bu muhim: `process.env.JWT_SECRET` `undefined` bo'lsa va biz uni
+ * runtime'da tekshirmasak, `jose` bo'sh kalit bilan token imzolab yuborishi
+ * yoki so'rov paytida crash bo'lishi mumkin. Bootstrap'da fail qilish
+ * ("fail fast") — production'da noto'g'ri konfiguratsiya bilan ishlab
+ * turgan serverdan ancha xavfsiz.
+ */
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(3000),
+
+  DATABASE_URL: z.string().url(),
+  REDIS_URL: z.string().url(),
+
+  /**
+   * 32+ bayt kerak: HS256 kalitining entropiyasi hash uzunligidan kam bo'lmasligi
+   * kerak, aks holda brute-force amaliy bo'lib qoladi.
+   */
+  JWT_SECRET: z.string().min(32, 'JWT_SECRET kamida 32 belgidan iborat bo\'lishi kerak'),
+  JWT_ISSUER: z.string().default('qorgon-api'),
+  JWT_AUDIENCE: z.string().default('qorgon-clients'),
+  ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(900), // 15 daq
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
+
+  TELEGRAM_BOT_TOKEN: z.string().min(1),
+  /** Deep-link qurish uchun (`https://t.me/<username>/<app>?startapp=CODE`). */
+  TELEGRAM_BOT_USERNAME: z.string().min(1).default('qorgon_dostavka_bot'),
+  TELEGRAM_MINI_APP_SHORT_NAME: z.string().min(1).default('app'),
+  /** initData qancha vaqt "yangi" hisoblanadi (replay attack oynasi). */
+  TELEGRAM_INITDATA_MAX_AGE_SECONDS: z.coerce.number().int().positive().default(3600),
+
+  /** Auth kontekstini Redis'da qancha ushlab turish. Qisqa TTL = tezroq izchillik. */
+  AUTH_CACHE_TTL_SECONDS: z.coerce.number().int().positive().default(300),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+let cached: Env | null = null;
+
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  if (cached) return cached;
+
+  const parsed = envSchema.safeParse(source);
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((i) => `  - ${i.path.join('.')}: ${i.message}`)
+      .join('\n');
+    throw new Error(`Environment konfiguratsiyasi noto'g'ri:\n${issues}`);
+  }
+
+  cached = parsed.data;
+  return cached;
+}

@@ -107,6 +107,10 @@ export function SuperAdminFormModal({
       <Field label="Login (Username)">
         <Input
           required
+          // Brauzer parol menejeri kirgan admin loginini ("admin") shu
+          // maydonga avtomatik solib qo'ymasligi uchun — bu YANGI hisob
+          // yaratish formasi, kirish formasi emas.
+          autoComplete="off"
           placeholder="Login kiriting (kamida 3 belgi)"
           value={form.username}
           onChange={(e) => {
@@ -123,6 +127,9 @@ export function SuperAdminFormModal({
       <Field label={editing ? 'Yangi parol (ixtiyoriy)' : 'Parol'}>
         <Input.Password
           required={!editing}
+          // `new-password` — brauzerga "bu yangi parol maydoni" deb
+          // aytadi va saqlangan admin parolini avtomatik solmaydi.
+          autoComplete="new-password"
           placeholder={
             editing
               ? 'Bo\'sh qoldirilsa parol o\'zgarmaydi'

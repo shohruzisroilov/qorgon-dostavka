@@ -3,7 +3,7 @@ name: Production Deployment
 on:
   push:
     branches:
-      - master # yoki main (loyihangiz master branchda bo'lgani uchun master o'rnatildi)
+      - main
 
 jobs:
   deploy:
@@ -21,7 +21,7 @@ jobs:
             cd /var/www/qorgon-dastavka || exit 1
 
             # 2. Eng so'nggi kodni tortib olish
-            git pull origin master
+            git pull origin main
 
             # 3. GitHub Secrets ichidagi PRODUCTION_ENV ma'lumotlarini .env.production fayliga yozish
             echo "${{ secrets.PRODUCTION_ENV }}" > .env.production

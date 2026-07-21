@@ -237,8 +237,10 @@ export function useAdminData(params: {
    * bosilganda o'zgaradi.
    */
   const statsQuery = useQuery({
+    // Super admin ham dashboard'da statistikani ko'radi — server so'rovni
+    // uning mahallasiga majburan cheklaydi (qarang: admin-global.routes.ts).
     queryKey: ['admin', 'stats', appliedFilters],
-    enabled: isAdmin && on('dashboard'),
+    enabled: (isAdmin || isSuperAdmin) && on('dashboard'),
     queryFn: async () => {
       const res = await fetchApi(buildStatsUrl(appliedFilters));
       return (res.data ?? null) as GlobalStats | null;

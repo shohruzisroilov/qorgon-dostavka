@@ -504,10 +504,28 @@ export async function adminGlobalRoutes(fastify: FastifyInstance): Promise<void>
 
   fastify.get(
     '/admin/stats',
-    { preHandler: [fastify.requireAuth, requireGlobalAdmin] },
+    { preHandler: [fastify.requireAuth, fastify.requireRole(RoleName.ADMIN, RoleName.SUPER_ADMIN)] },
     async (request, reply) => {
       const query = statsQuerySchema.parse(request.query);
-      const { startDate, endDate, neighborhoodId, storeId, courierId } = query;
+      const auth = getAuth(request);
+      const isSuperAdmin = auth.activeRole.role === RoleName.SUPER_ADMIN;
+
+      const { startDate, endDate } = query;
+      let { neighborhoodId, storeId, courierId } = query;
+
+      // SUPER_ADMIN faqat O'Z mahallasini ko'radi. Tashqaridan kelgan
+      // neighborhoodId/storeId/courierId filtrlari ATAYLAB e'tiborsiz
+      // qoldiriladi — aks holda so'rovga boshqa mahalla ID'sini qo'yib,
+      // begona statistikani ko'rish mumkin bo'lardi. Global ADMIN esa
+      // filtrlarni to'liq ishlatadi.
+      if (isSuperAdmin) {
+        if (!auth.activeRole.neighborhoodId) {
+          throw AppError.forbidden(ErrorCode.FORBIDDEN, 'Sizga mahalla biriktirilmagan');
+        }
+        neighborhoodId = auth.activeRole.neighborhoodId;
+        storeId = undefined;
+        courierId = undefined;
+      }
 
       const where: Prisma.OrderWhereInput = {};
       if (startDate || endDate) {
@@ -633,12 +651,15 @@ export async function adminGlobalRoutes(fastify: FastifyInstance): Promise<void>
         };
       });
 
+      // Balanslar ham mahalla bo'yicha cheklanadi: `neighborhoodId`
+      // berilganda (super admin uchun har doim) faqat o'sha mahalladagi
+      // do'kon/kuryer balanslari yig'iladi. Filtrsiz — tizim bo'ylab.
       const storeBalances = await fastify.prisma.balance.aggregate({
-        where: { storeId: { not: null } },
+        where: neighborhoodId ? { store: { neighborhoodId } } : { storeId: { not: null } },
         _sum: { amount: true },
       });
       const courierBalances = await fastify.prisma.balance.aggregate({
-        where: { courierId: { not: null } },
+        where: neighborhoodId ? { courier: { neighborhoodId } } : { courierId: { not: null } },
         _sum: { amount: true },
       });
 

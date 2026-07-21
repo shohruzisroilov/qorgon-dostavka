@@ -1,12 +1,26 @@
-import { Alert, Card, Col, Row, Statistic } from 'antd';
+import { Alert, Card } from 'antd';
 import { StoresTab } from './StoresTab';
 import { CouriersTab } from './CouriersTab';
 import { OrdersTab } from './OrdersTab';
 import { UsersTab } from './UsersTab';
 import { SettingsTab } from '../SettingsTab';
+import { StatsTab } from '../global/StatsTab';
+import type { OverallStats } from '../admin-types';
 import type { useAdminData } from '../../useAdminData';
 
 type AdminData = ReturnType<typeof useAdminData>;
+
+/** Statistika hali yuklanmaganda ko'rsatiladigan nol holat. */
+const EMPTY_OVERALL: OverallStats = {
+  totalOrders: 0,
+  completedOrders: 0,
+  cancelledOrders: 0,
+  revenue: 0,
+  deliveryVolume: 0,
+  feesCollected: 0,
+  activeStores: 0,
+  activeCouriers: 0,
+};
 
 interface Props {
   admin: AdminData;
@@ -41,6 +55,8 @@ export function SuperAdminPanel({
   loading,
   tab,
 }: Props) {
+  const stats = admin.globalStats;
+
   const items = [
     {
       key: 'dashboard',
@@ -52,27 +68,17 @@ export function SuperAdminPanel({
               Mahalla: {neighborhoodName || 'Biriktirilgan mahalla'}
             </h2>
             <p style={{ opacity: 0.7, fontSize: 13, marginTop: 4, marginBottom: 0 }}>
-              Faqat o'z mahallangizdagi do'konlar, kuryerlar va buyurtmalarni boshqarasiz.
+              Quyidagi barcha ko'rsatkichlar faqat o'z mahallangizga tegishli.
             </p>
           </Card>
 
-          <Row gutter={[16, 16]}>
-            <Col xs={12} md={8}>
-              <Card>
-                <Statistic title="Do'konlar" value={admin.stores.total} />
-              </Card>
-            </Col>
-            <Col xs={12} md={8}>
-              <Card>
-                <Statistic title="Kuryerlar" value={admin.couriers.total} />
-              </Card>
-            </Col>
-            <Col xs={24} md={8}>
-              <Card>
-                <Statistic title="Buyurtmalar" value={admin.orders.total} />
-              </Card>
-            </Col>
-          </Row>
+          {/* Statistika server tomonda mahallaga cheklangan holda keladi. */}
+          <StatsTab
+            overall={stats?.overall ?? EMPTY_OVERALL}
+            balances={stats?.balances ?? { totalStoreBalance: 0, totalCourierBalance: 0 }}
+            couriers={stats?.couriers ?? []}
+            stores={stats?.stores ?? []}
+          />
         </div>
       ),
     },

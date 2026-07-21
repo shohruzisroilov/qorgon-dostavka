@@ -3,7 +3,7 @@ import { Card, Field, Screen } from '@qorgon/design';
 import { useBackButton, useMainButton } from '../telegram/useTelegramButtons';
 import { haptic } from '../telegram/telegram';
 
-const CODE_LENGTH = 6;
+const CODE_LENGTH = 8;
 
 export interface InviteCodeScreenProps {
   loading: boolean;
@@ -54,14 +54,14 @@ export function InviteCodeScreen({ loading, error, onBack, onSubmit }: InviteCod
 
       <Card>
         <p className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
-          Administrator sizga 6 belgili kod bergan bo'lishi kerak. Kodni kiritsangiz,
-          do'kon egasi yoki kuryer roli hisobingizga qo'shiladi.
+          Administrator sizga 8 belgili kod bergan bo'lishi kerak. Kodni kiritsangiz,
+          do'kon egasi yoki kuryer roli hisobingizga biriktiriladi.
         </p>
       </Card>
 
       <Field
         label="Kod"
-        placeholder="ABC123"
+        placeholder="ABC23456"
         value={code}
         error={localError ?? error}
         maxLength={CODE_LENGTH}
@@ -77,9 +77,9 @@ export function InviteCodeScreen({ loading, error, onBack, onSubmit }: InviteCod
         }}
         style={{
           fontFamily: 'var(--font-display)',
-          fontSize: 24,
+          fontSize: 22,
           fontWeight: 700,
-          letterSpacing: '0.2em',
+          letterSpacing: '0.12em',
           textAlign: 'center',
         }}
       />

@@ -32,6 +32,18 @@ const envSchema = z.object({
   TELEGRAM_MINI_APP_SHORT_NAME: z.string().min(1).default('app'),
   /** initData qancha vaqt "yangi" hisoblanadi (replay attack oynasi). */
   TELEGRAM_INITDATA_MAX_AGE_SECONDS: z.coerce.number().int().positive().default(3600),
+  /**
+   * `/start` javobidagi "Dostavka qilish" tugmasi ochadigan Mini App
+   * manzili. Telegram web_app tugmasi faqat HTTPS qabul qiladi.
+   */
+  TELEGRAM_MINI_APP_URL: z.string().url().default('https://app.qorgondastavka.uz'),
+  /**
+   * Telegram webhook'ini himoyalaydi. `setWebhook` da `secret_token`
+   * sifatida beriladi va Telegram har so'rovda uni
+   * `X-Telegram-Bot-Api-Secret-Token` sarlavhasida qaytaradi. Bo'sh
+   * bo'lsa webhook route ro'yxatga OLINMAYDI — sirsiz ochiq qoldirmaymiz.
+   */
+  TELEGRAM_WEBHOOK_SECRET: z.string().min(1).optional(),
 
   /** Auth kontekstini Redis'da qancha ushlab turish. Qisqa TTL = tezroq izchillik. */
   AUTH_CACHE_TTL_SECONDS: z.coerce.number().int().positive().default(300),

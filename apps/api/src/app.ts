@@ -1,26 +1,27 @@
-import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
+import fastifyWebsocket from '@fastify/websocket';
+import Fastify, { type FastifyInstance } from 'fastify';
 import { loadEnv } from './config/env';
-import servicesPlugin from './plugins/services.plugin';
+import { adminGlobalRoutes } from './modules/admin/admin-global.routes';
+import { authRoutes } from './modules/auth/auth.routes';
+import { balanceAdminRoutes } from './modules/balances/balance-admin.routes';
+import { adminCourierRoutes } from './modules/couriers/admin-courier.routes';
+import { courierOwnerRoutes } from './modules/couriers/courier-owner.routes';
+import { customerRoutes } from './modules/customer/customer.routes';
+import { inviteCodeRoutes } from './modules/invite-codes/invite-code.routes';
+import { adminOrderRoutes } from './modules/orders/admin-order.routes';
+import { adminSettingsRoutes } from './modules/settings/admin-settings.routes';
+import { adminStoreRoutes } from './modules/stores/admin-store.routes';
+import { storeOwnerRoutes } from './modules/stores/store-owner.routes';
+import { telegramBotRoutes } from './modules/telegram-bot/telegram-bot.routes';
+import { adminUserRoutes } from './modules/users/admin-user.routes';
+import { websocketRoutes } from './modules/websocket/websocket.route';
 import authPlugin from './plugins/auth.plugin';
+import servicesPlugin from './plugins/services.plugin';
 import { registerErrorHandler } from './shared/errors/error-handler';
 import { sessionOrIpKey } from './shared/utils/rate-limit-key';
-import { authRoutes } from './modules/auth/auth.routes';
-import { inviteCodeRoutes } from './modules/invite-codes/invite-code.routes';
-import { customerRoutes } from './modules/customer/customer.routes';
-import { storeOwnerRoutes } from './modules/stores/store-owner.routes';
-import { courierOwnerRoutes } from './modules/couriers/courier-owner.routes';
-import { balanceAdminRoutes } from './modules/balances/balance-admin.routes';
-import { adminStoreRoutes } from './modules/stores/admin-store.routes';
-import { adminCourierRoutes } from './modules/couriers/admin-courier.routes';
-import { adminSettingsRoutes } from './modules/settings/admin-settings.routes';
-import { adminUserRoutes } from './modules/users/admin-user.routes';
-import { adminOrderRoutes } from './modules/orders/admin-order.routes';
-import { adminGlobalRoutes } from './modules/admin/admin-global.routes';
-import fastifyWebsocket from '@fastify/websocket';
-import { websocketRoutes } from './modules/websocket/websocket.route';
 
 export async function buildApp(): Promise<FastifyInstance> {
   const env = loadEnv();
@@ -142,6 +143,13 @@ export async function buildApp(): Promise<FastifyInstance> {
   await fastify.register(adminUserRoutes, { prefix: '/api/v1' });
   await fastify.register(adminOrderRoutes, { prefix: '/api/v1' });
   await fastify.register(adminGlobalRoutes, { prefix: '/api/v1' });
+
+  // ── Telegram bot webhook ───────────────────────────────────────────
+  // Faqat sir o'rnatilgan bo'lsa: sirsiz ochiq webhook qoldirilmaydi.
+  // Bot `/start` ga "Dostavka qilish" (Mini App) tugmasi bilan javob beradi.
+  if (env.TELEGRAM_WEBHOOK_SECRET) {
+    await fastify.register(telegramBotRoutes, { prefix: '/api/v1' });
+  }
 
   // ── WebSocket Endpoint ─────────────────────────────────────────────
   // Auth va event yo'naltirish mantiqi `modules/websocket` ichida.

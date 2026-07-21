@@ -1,27 +1,28 @@
-import fp from 'fastify-plugin';
-import type { FastifyInstance } from 'fastify';
 import { PrismaClient } from '@prisma/client';
+import { PasswordService } from '@qorgon/crypto';
+import type { FastifyInstance } from 'fastify';
+import fp from 'fastify-plugin';
 import Redis from 'ioredis';
 import { loadEnv } from '../config/env';
+import { AuthService } from '../modules/auth/auth.service';
+import { IdentityService } from '../modules/auth/identity.service';
 import { TelegramVerifyService } from '../modules/auth/telegram-verify.service';
 import { TokenService } from '../modules/auth/token.service';
-import { IdentityService } from '../modules/auth/identity.service';
-import { PasswordService } from '@qorgon/crypto';
-import { AuthService } from '../modules/auth/auth.service';
-import { RoleClaimService } from '../modules/roles/role-claim.service';
-import { AuditService } from '../shared/services/audit.service';
-import { InviteCodeRepository } from '../modules/invite-codes/invite-code.repository';
-import { InviteCodeService } from '../modules/invite-codes/invite-code.service';
-import { SettingsService } from '../modules/settings/settings.service';
-import { NeighborhoodService } from '../modules/neighborhoods/neighborhood.service';
-import { UserService } from '../modules/users/user.service';
-import { StoreService } from '../modules/stores/store.service';
-import { OrderService } from '../modules/orders/order.service';
-import { OrderExpiryJob } from '../modules/orders/order-expiry.job';
 import { BalanceService } from '../modules/balances/balance.service';
 import { CourierService } from '../modules/couriers/courier.service';
-import { WebSocketService } from '../modules/websocket/websocket.service';
+import { InviteCodeRepository } from '../modules/invite-codes/invite-code.repository';
+import { InviteCodeService } from '../modules/invite-codes/invite-code.service';
+import { NeighborhoodService } from '../modules/neighborhoods/neighborhood.service';
+import { OrderExpiryJob } from '../modules/orders/order-expiry.job';
+import { OrderService } from '../modules/orders/order.service';
+import { RoleClaimService } from '../modules/roles/role-claim.service';
+import { SettingsService } from '../modules/settings/settings.service';
+import { StoreService } from '../modules/stores/store.service';
+import { TelegramBotService } from '../modules/telegram-bot/telegram-bot.service';
+import { UserService } from '../modules/users/user.service';
 import { RealtimePublisher } from '../modules/websocket/realtime.publisher';
+import { WebSocketService } from '../modules/websocket/websocket.service';
+import { AuditService } from '../shared/services/audit.service';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -44,6 +45,7 @@ declare module 'fastify' {
     courierService: CourierService;
     webSocketService: WebSocketService;
     realtimePublisher: RealtimePublisher;
+    telegramBotService: TelegramBotService;
   }
 }
 
@@ -98,6 +100,14 @@ async function servicesPlugin(fastify: FastifyInstance): Promise<void> {
     new AuthService(prisma, telegramVerify, tokenService, identityService, passwordService),
   );
   fastify.decorate('passwordService', passwordService);
+
+  fastify.decorate(
+    'telegramBotService',
+    new TelegramBotService({
+      botToken: env.TELEGRAM_BOT_TOKEN,
+      miniAppUrl: env.TELEGRAM_MINI_APP_URL,
+    }),
+  );
 
   const auditService = new AuditService(prisma);
   fastify.decorate('auditService', auditService);

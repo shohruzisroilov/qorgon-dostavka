@@ -237,13 +237,13 @@ importers:
       '@qorgon/crypto':
         specifier: workspace:*
         version: link:../crypto
+      prisma:
+        specifier: ^5.20.0
+        version: 5.22.0
     devDependencies:
       '@types/node':
         specifier: ^22.7.5
         version: 22.20.1
-      prisma:
-        specifier: ^5.20.0
-        version: 5.22.0
       tsx:
         specifier: ^4.19.1
         version: 4.23.1

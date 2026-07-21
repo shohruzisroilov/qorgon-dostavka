@@ -46,10 +46,16 @@ COPY packages/types/package.json packages/types/
 COPY packages/design/package.json packages/design/
 RUN pnpm install --frozen-lockfile --prod
 
-# Prisma schema va generatsiya qilingan client runtime'da ham kerak
-# (`migrate deploy` va query engine uchun).
+# Prisma schema runtime'da ham kerak (`migrate deploy` va client generate uchun).
 COPY --from=build /app/packages/database/prisma ./packages/database/prisma
-COPY --from=build /app/node_modules/.pnpm/node_modules/.prisma ./node_modules/.pnpm/node_modules/.prisma
+
+# Client'ni SHU image ichida generatsiya qilamiz. Build bosqichidan
+# `.prisma` papkasini nusxalash mo'rt edi — pnpm uni versiyaga bog'liq
+# yo'lга (`.pnpm/@prisma+client@X.Y.Z/...`) joylaydi. Runtime'da qayta
+# generatsiya qilish esa har doim to'g'ri joyга tushadi. `prisma` CLI
+# endi `dependencies`da, shuning uchun `--prod` install bilan ham mavjud.
+RUN pnpm --filter @qorgon/database generate
+
 COPY --from=build /app/apps/api/dist ./apps/api/dist
 
 # Root'dan ishlamaydi — konteyner buzilsa, hujumchining imkoniyati

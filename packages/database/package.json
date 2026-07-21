@@ -12,11 +12,11 @@
   },
   "dependencies": {
     "@prisma/client": "^5.20.0",
-    "@qorgon/crypto": "workspace:*"
+    "@qorgon/crypto": "workspace:*",
+    "prisma": "^5.20.0"
   },
   "devDependencies": {
     "@types/node": "^22.7.5",
-    "prisma": "^5.20.0",
     "tsx": "^4.19.1",
     "typescript": "^5.6.3"
   }

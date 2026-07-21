@@ -16,12 +16,12 @@
 
 :root {
   /* ── Brend ─────────────────────────────────────────────────────────
-     Och ko'k / sky blue / cyan accent — minimalist qora fonda yuqori
-     kontrast va zamonaviy ko'rinish beradi. */
-  --brand: #38bdf8;
-  --brand-hover: #0284c7;
-  --brand-weak: rgba(56, 189, 248, 0.12);
-  --brand-contrast: #040914;
+     Indigo (#4f46e5) — minimalist qora fonda o'ta hashamatli, chuqur
+     binafsha-ko'k, ko'zni charchatmaydigan va premium ko'rinish beradi. */
+  --brand: #4f46e5;
+  --brand-hover: #4338ca;
+  --brand-weak: rgba(79, 70, 229, 0.14);
+  --brand-contrast: #ffffff;
 
   /* ── Neytral ───────────────────────────────────────────────────── */
   --ink: #f8fafc;
@@ -36,15 +36,15 @@
   /* ── Semantik: FAQAT badge / nuqta / matn ──────────────────────── */
   --wait: #f59e0b;
   --wait-bg: rgba(245, 158, 11, 0.12);
-  --go: #38bdf8;
-  --go-bg: rgba(56, 189, 248, 0.12);
-  --done: #34d399;
-  --done-bg: rgba(52, 211, 153, 0.12);
-  --stop: #f87171;
-  --stop-bg: rgba(248, 113, 113, 0.12);
+  --go: #4f46e5;
+  --go-bg: rgba(79, 70, 229, 0.14);
+  --done: #10b981;
+  --done-bg: rgba(16, 185, 129, 0.12);
+  --stop: #ef4444;
+  --stop-bg: rgba(239, 68, 68, 0.12);
 
   /* ── Fokus ─────────────────────────────────────────────────────── */
-  --focus-ring: 0 0 0 3px rgba(56, 189, 248, 0.35);
+  --focus-ring: 0 0 0 3px rgba(79, 70, 229, 0.35);
 
   /* ── Tipografika ───────────────────────────────────────────────────
      Body — tizim shrifti: tarmoqdan 0 bayt. Mahalla internetida har bir
@@ -84,10 +84,10 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --brand: #38bdf8;
-    --brand-hover: #0284c7;
-    --brand-weak: rgba(56, 189, 248, 0.12);
-    --brand-contrast: #040914;
+    --brand: #4f46e5;
+    --brand-hover: #4338ca;
+    --brand-weak: rgba(79, 70, 229, 0.14);
+    --brand-contrast: #ffffff;
 
     --ink: #f8fafc;
     --ink-muted: #94a3b8;
@@ -100,14 +100,14 @@
 
     --wait: #f59e0b;
     --wait-bg: rgba(245, 158, 11, 0.12);
-    --go: #38bdf8;
-    --go-bg: rgba(56, 189, 248, 0.12);
-    --done: #34d399;
-    --done-bg: rgba(52, 211, 153, 0.12);
-    --stop: #f87171;
-    --stop-bg: rgba(248, 113, 113, 0.12);
+    --go: #4f46e5;
+    --go-bg: rgba(79, 70, 229, 0.14);
+    --done: #10b981;
+    --done-bg: rgba(16, 185, 129, 0.12);
+    --stop: #ef4444;
+    --stop-bg: rgba(239, 68, 68, 0.12);
 
-    --focus-ring: 0 0 0 3px rgba(56, 189, 248, 0.4);
+    --focus-ring: 0 0 0 3px rgba(79, 70, 229, 0.4);
     --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.8);
     --shadow-raised: 0 2px 8px rgba(0, 0, 0, 0.4);
   }

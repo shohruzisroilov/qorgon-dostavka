@@ -54,13 +54,13 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 export function StatsTab({ overall, balances, couriers, stores }: Props) {
   // 1. Buyurtmalar holati diagrammasi uchun ma'lumotlar
   const orderStatusData = [
-    { name: 'Tugallangan', value: overall.completedOrders, color: '#34d399' },
-    { name: 'Bekor qilingan', value: overall.cancelledOrders, color: '#f87171' },
+    { name: 'Tugallangan', value: overall.completedOrders, color: '#10b981' },
+    { name: 'Bekor qilingan', value: overall.cancelledOrders, color: '#ef4444' },
   ].filter(d => d.value > 0);
 
   // 2. Balans taqsimoti diagrammasi
   const balanceData = [
-    { name: "Do'konlar", value: Number(balances.totalStoreBalance) || 0, color: '#38bdf8' },
+    { name: "Do'konlar", value: Number(balances.totalStoreBalance) || 0, color: '#4f46e5' },
     { name: 'Kuryerlar', value: Number(balances.totalCourierBalance) || 0, color: '#f59e0b' },
   ].filter(d => d.value > 0);
 
@@ -72,7 +72,7 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
     .map(s => ({
       name: s.name,
       sales: s.sales,
-      color: '#38bdf8'
+      color: '#4f46e5'
     }));
 
   // 4. Top kuryerlar (daromadi bo'yicha saralangan, max 5 ta)
@@ -96,16 +96,16 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
             <StatCard label="JAMI BUYURTMALAR" value={overall.totalOrders} />
           </Col>
           <Col xs={24} sm={12} md={6}>
-            <StatCard label="TUGALLANGANLAR" value={overall.completedOrders} color="#34d399" />
+            <StatCard label="TUGALLANGANLAR" value={overall.completedOrders} color="#10b981" />
           </Col>
           <Col xs={24} sm={12} md={6}>
-            <StatCard label="BEKOR QILINGANLAR" value={overall.cancelledOrders} color="#f87171" />
+            <StatCard label="BEKOR QILINGANLAR" value={overall.cancelledOrders} color="#ef4444" />
           </Col>
           <Col xs={24} sm={12} md={6}>
             <StatCard label="TUSHUM (REVENUE)" value={uzs(overall.revenue)} small />
           </Col>
           <Col xs={24} sm={12} md={12}>
-            <StatCard label="TIZIM KOMISSIYASI (FEES)" value={uzs(overall.feesCollected)} color="#38bdf8" small />
+            <StatCard label="TIZIM KOMISSIYASI (FEES)" value={uzs(overall.feesCollected)} color="#4f46e5" small />
           </Col>
           <Col xs={24} sm={12} md={6}>
             <StatCard label="DO'KONLAR JAMI BALANSI" value={uzs(balances.totalStoreBalance)} small />
@@ -192,8 +192,8 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
                     <CartesianGrid strokeDasharray="3 3" stroke="#222634" vertical={false} />
                     <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={{ stroke: '#222634' }} tickLine={false} />
                     <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={{ stroke: '#222634' }} tickLine={false} tickFormatter={(v) => typeof v === 'number' ? (v >= 1000000 ? `${(v/1000000).toFixed(1)}M` : v >= 1000 ? `${(v/1000).toFixed(0)}k` : `${v}`) : v} />
-                    <Tooltip cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }} content={<CustomTooltip />} />
-                    <Bar dataKey="sales" fill="#38bdf8" radius={[6, 6, 0, 0]} name="Tushum (UZS)" />
+                    <Tooltip cursor={{ fill: 'rgba(79, 70, 229, 0.08)' }} content={<CustomTooltip />} />
+                    <Bar dataKey="sales" fill="#4f46e5" radius={[6, 6, 0, 0]} name="Tushum (UZS)" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

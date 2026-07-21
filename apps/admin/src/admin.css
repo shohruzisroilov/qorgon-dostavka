@@ -96,21 +96,21 @@ body {
 }
 
 .ant-table-tbody > tr:hover > td {
-  background: rgba(56, 189, 248, 0.04) !important;
+  background: rgba(79, 70, 229, 0.05) !important;
 }
 
 .ant-btn-primary {
-  background-color: #38bdf8 !important;
-  color: #040914 !important;
+  background-color: #4f46e5 !important;
+  color: #ffffff !important;
   font-weight: 600 !important;
   border: none !important;
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.25) !important;
+  box-shadow: 0 0 12px rgba(79, 70, 229, 0.25) !important;
 }
 
 .ant-btn-primary:hover {
-  background-color: #0284c7 !important;
+  background-color: #4338ca !important;
   color: #ffffff !important;
-  box-shadow: 0 0 16px rgba(56, 189, 248, 0.4) !important;
+  box-shadow: 0 0 16px rgba(79, 70, 229, 0.4) !important;
 }
 
 /* ── Responsive Sider Zero-Width Trigger ─────────────────────────── */
@@ -140,12 +140,12 @@ body {
 }
 
 .input-glass:hover {
-  border-color: rgba(56, 189, 248, 0.5);
+  border-color: rgba(79, 70, 229, 0.5);
 }
 
 .input-glass:focus {
-  border-color: #38bdf8;
-  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.25);
 }
 
 .input-glass::placeholder {
@@ -163,7 +163,7 @@ select.input-glass {
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
-  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234f46e5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
   background-repeat: no-repeat;
   background-position: right 12px center;
   background-size: 16px;
@@ -178,8 +178,8 @@ select.input-glass option {
 
 /* Modallardagi asosiy tugmalar uchun mikr-animatsiyalar va soya */
 .btn-primary {
-  background: #38bdf8;
-  color: #040914;
+  background: #4f46e5;
+  color: #ffffff;
   border: none;
   border-radius: 8px;
   padding: 10px 16px;
@@ -192,13 +192,13 @@ select.input-glass option {
   align-items: center;
   justify-content: center;
   font-family: inherit;
-  box-shadow: 0 2px 8px rgba(56, 189, 248, 0.3);
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
 }
 
 .btn-primary:hover {
-  background: #0284c7;
+  background: #4338ca;
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.45);
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.45);
 }
 
 .btn-primary:active {
@@ -230,21 +230,21 @@ select.input-glass option {
 }
 
 .badge-active {
-  background: rgba(52, 211, 153, 0.12);
-  color: #34d399;
-  border: 1px solid rgba(52, 211, 153, 0.25);
+  background: rgba(16, 185, 129, 0.12);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.25);
 }
 
 .badge-danger {
-  background: rgba(248, 113, 113, 0.12);
-  color: #f87171;
-  border: 1px solid rgba(248, 113, 113, 0.25);
+  background: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.25);
 }
 
 .badge-info {
-  background: rgba(56, 189, 248, 0.12);
-  color: #38bdf8;
-  border: 1px solid rgba(56, 189, 248, 0.25);
+  background: rgba(79, 70, 229, 0.12);
+  color: #4f46e5;
+  border: 1px solid rgba(79, 70, 229, 0.25);
 }
 
 /* =========================================================================

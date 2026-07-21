@@ -11,7 +11,12 @@
 //   4. BalanceTransaction.amount — har doim musbat bo'lishi kerak (> 0)
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // Docker image node:22-alpine (musl libc, openssl 3). `native` — lokal
+  // development uchun. Ikkalasini ham generatsiya qilmasak, konteynerda
+  // Prisma to'g'ri engine binary'ni topolmaydi va runtime'da yuklashga
+  // urinib, ruxsat xatosi bilan yiqiladi.
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
 }
 
 datasource db {

@@ -8,6 +8,10 @@
 
 # ─────────────────────────────────────────────────────────────────────
 FROM node:22-alpine AS base
+# Prisma alpine'da openssl'ni talab qiladi — usiz engine binary'ni
+# aniqlay olmay, "failed to detect libssl" ogohlantirishi bilan noto'g'ri
+# target tanlaydi va migrate/query engine ishlamaydi.
+RUN apk add --no-cache openssl
 RUN corepack enable
 WORKDIR /app
 

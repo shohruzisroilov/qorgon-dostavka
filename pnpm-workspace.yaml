@@ -8,3 +8,12 @@ packages:
 # bo'lib chiqadi. Bu amalda sodir bo'lgan xato edi.
 overrides:
   zod: 3.23.8
+
+# pnpm 9 sukut bo'yicha bog'liqliklarning postinstall skriptlarini bloklaydi.
+# Prisma engine binary'larini build paytida yuklab olishi uchun ularga ruxsat
+# beramiz — aks holda engine runtime'da yuklanib, `node` foydalanuvchisi
+# `node_modules`ga yoza olmay yiqiladi.
+onlyBuiltDependencies:
+  - prisma
+  - '@prisma/client'
+  - '@prisma/engines'

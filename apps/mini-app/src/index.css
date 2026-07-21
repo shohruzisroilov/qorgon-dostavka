@@ -118,7 +118,7 @@ textarea,
 
 .store-tile:hover {
   border-color: var(--brand);
-  box-shadow: 0 0 12px rgba(79, 70, 229, 0.18);
+  box-shadow: 0 0 12px rgba(30, 136, 229, 0.18);
 }
 
 .store-tile:active { background: var(--surface-sunken); }

@@ -96,21 +96,21 @@ body {
 }
 
 .ant-table-tbody > tr:hover > td {
-  background: rgba(79, 70, 229, 0.05) !important;
+  background: rgba(30, 136, 229, 0.05) !important;
 }
 
 .ant-btn-primary {
-  background-color: #4f46e5 !important;
+  background-color: #1e88e5 !important;
   color: #ffffff !important;
   font-weight: 600 !important;
   border: none !important;
-  box-shadow: 0 0 12px rgba(79, 70, 229, 0.25) !important;
+  box-shadow: 0 0 12px rgba(30, 136, 229, 0.25) !important;
 }
 
 .ant-btn-primary:hover {
-  background-color: #4338ca !important;
+  background-color: #1565c0 !important;
   color: #ffffff !important;
-  box-shadow: 0 0 16px rgba(79, 70, 229, 0.4) !important;
+  box-shadow: 0 0 16px rgba(30, 136, 229, 0.4) !important;
 }
 
 /* ── Responsive Sider Zero-Width Trigger ─────────────────────────── */
@@ -140,12 +140,12 @@ body {
 }
 
 .input-glass:hover {
-  border-color: rgba(79, 70, 229, 0.5);
+  border-color: rgba(30, 136, 229, 0.5);
 }
 
 .input-glass:focus {
-  border-color: #4f46e5;
-  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.25);
+  border-color: #1e88e5;
+  box-shadow: 0 0 0 2px rgba(30, 136, 229, 0.25);
 }
 
 .input-glass::placeholder {
@@ -163,7 +163,7 @@ select.input-glass {
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
-  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234f46e5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e88e5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
   background-repeat: no-repeat;
   background-position: right 12px center;
   background-size: 16px;
@@ -178,7 +178,7 @@ select.input-glass option {
 
 /* Modallardagi asosiy tugmalar uchun mikr-animatsiyalar va soya */
 .btn-primary {
-  background: #4f46e5;
+  background: #1e88e5;
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -192,13 +192,13 @@ select.input-glass option {
   align-items: center;
   justify-content: center;
   font-family: inherit;
-  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
+  box-shadow: 0 2px 8px rgba(30, 136, 229, 0.3);
 }
 
 .btn-primary:hover {
-  background: #4338ca;
+  background: #1565c0;
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.45);
+  box-shadow: 0 4px 14px rgba(30, 136, 229, 0.45);
 }
 
 .btn-primary:active {
@@ -242,9 +242,9 @@ select.input-glass option {
 }
 
 .badge-info {
-  background: rgba(79, 70, 229, 0.12);
-  color: #4f46e5;
-  border: 1px solid rgba(79, 70, 229, 0.25);
+  background: rgba(30, 136, 229, 0.12);
+  color: #1e88e5;
+  border: 1px solid rgba(30, 136, 229, 0.25);
 }
 
 /* =========================================================================

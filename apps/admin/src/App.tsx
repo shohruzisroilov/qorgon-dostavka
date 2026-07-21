@@ -88,7 +88,7 @@ function Root() {
 const antTheme = {
   algorithm: theme.darkAlgorithm,
   token: {
-    colorPrimary: '#4f46e5',
+    colorPrimary: '#1e88e5',
     colorSuccess: '#10b981',
     colorError: '#ef4444',
     colorWarning: '#f59e0b',

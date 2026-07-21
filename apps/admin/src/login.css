@@ -16,7 +16,7 @@
    Ilgari bu fayl mavjud bo'lmagan CSS o'zgaruvchilariga murojaat qilardi
    (`--surface-sunken`, `--color-primary-light`) va har safar zaxira
    qiymatga tushardi: ko'k-siyoh fon (#0f132a) va binafsha tugma
-   (#7c3aed). Panel esa zinc (#121214) va indigo (#818cf8) da. Natijada
+   (#7c3aed). Panel esa zinc (#121214) va indigo (#6ab7ff) da. Natijada
    kirish ekrani bilan panel ikki xil mahsulotdek ko'rinardi.
 
    Endi qiymatlar shu yerda, ochiq va panelniki bilan bir xil.
@@ -28,7 +28,7 @@
   --lg-line: #222634;
   --lg-ink: #f8fafc;
   --lg-muted: #94a3b8;
-  --lg-indigo: #4f46e5;
+  --lg-indigo: #1e88e5;
   --lg-danger: #ef4444;
 
   position: relative;
@@ -97,8 +97,8 @@
   pointer-events: none;
   background: radial-gradient(
     circle,
-    rgba(79, 70, 229, 0.25) 0%,
-    rgba(67, 56, 202, 0.08) 40%,
+    rgba(30, 136, 229, 0.25) 0%,
+    rgba(21, 101, 192, 0.08) 40%,
     transparent 66%
   );
 }
@@ -118,7 +118,7 @@
   color: var(--lg-indigo);
   /* Belgi — panjaradagi yulduzning o'zi. Bir xil geometriya naqsh
      bilan brendni bog'laydi. */
-  filter: drop-shadow(0 0 14px rgba(79, 70, 229, 0.45));
+  filter: drop-shadow(0 0 14px rgba(30, 136, 229, 0.45));
 }
 
 .login-title {
@@ -202,7 +202,7 @@
 .login-input:focus {
   outline: none;
   border-color: var(--lg-indigo);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.22);
+  box-shadow: 0 0 0 3px rgba(30, 136, 229, 0.22);
 }
 
 .login-input[aria-invalid='true'] {
@@ -256,19 +256,19 @@
   padding: 12px;
   border: none;
   border-radius: 8px;
-  background: linear-gradient(180deg, #4f46e5 0%, #4338ca 100%);
+  background: linear-gradient(180deg, #1e88e5 0%, #1565c0 100%);
   color: #ffffff;
   font-family: inherit;
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
   transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
-  box-shadow: 0 6px 18px -6px rgba(79, 70, 229, 0.5);
+  box-shadow: 0 6px 18px -6px rgba(30, 136, 229, 0.5);
 }
 
 .login-button:hover:not(:disabled) {
   filter: brightness(1.08);
-  box-shadow: 0 8px 22px -6px rgba(79, 70, 229, 0.75);
+  box-shadow: 0 8px 22px -6px rgba(30, 136, 229, 0.75);
 }
 
 .login-button:active:not(:disabled) {

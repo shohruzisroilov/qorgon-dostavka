@@ -149,7 +149,7 @@ export default function AdminApp() {
               fontSize: 16,
               fontWeight: 800,
               margin: 0,
-              background: 'linear-gradient(135deg, #4f46e5, #818cf8)',
+              background: 'linear-gradient(135deg, #1e88e5, #6ab7ff)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
             }}>
@@ -177,7 +177,7 @@ export default function AdminApp() {
           {/* Profil va Chiqish */}
           <div style={{ borderTop: '1px solid #222634', paddingTop: 16, marginTop: 'auto' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 8px 16px 8px' }}>
-              <Avatar icon={<IconUser />} style={{ backgroundColor: '#4f46e5' }} />
+              <Avatar icon={<IconUser />} style={{ backgroundColor: '#1e88e5' }} />
               <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                 <span style={{ fontSize: 13, fontWeight: 600, color: '#fafafa', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
                   {session?.user.firstName}

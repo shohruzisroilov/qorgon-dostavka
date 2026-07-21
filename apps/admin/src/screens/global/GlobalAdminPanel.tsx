@@ -160,6 +160,7 @@ export function GlobalAdminPanel({ admin, error, loading, tab }: Props) {
         <AllUsersTab
           query={admin.allUsers}
           onToggleRoleStatus={admin.handleAdminToggleUserRoleStatus}
+          onDeleteUser={admin.handleDeleteUser}
         />
       ),
     },

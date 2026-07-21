@@ -129,4 +129,63 @@ export async function adminUserRoutes(fastify: FastifyInstance): Promise<void> {
       return reply.send({ data: updated });
     },
   );
+
+  // ── DELETE /admin/users/:userId — foydalanuvchini butunlay o'chirish ─
+  //
+  // Faqat ADMIN (USER_DELETE global). O'chirish User yozuvini olib
+  // tashlaydi; `UserRole` va `RefreshToken` cascade bilan ergashadi.
+  // Buyurtma / audit / yaratilgan do'kon kabi tarixi bor foydalanuvchini
+  // FK (Restrict) o'chirtirmaydi — bu holda tushunarli xato qaytaramiz.
+  fastify.delete(
+    '/admin/users/:userId',
+    {
+      preHandler: [
+        fastify.requireAuth,
+        fastify.requirePermission(Permission.USER_DELETE),
+      ],
+    },
+    async (request, reply) => {
+      const auth = getAuth(request);
+      const { userId } = z.object({ userId: z.string().uuid() }).parse(request.params);
+
+      // O'z hisobini o'chirib qo'ymasin.
+      if (userId === auth.userId) {
+        throw AppError.validation('O\'z hisobingizni o\'chira olmaysiz');
+      }
+
+      const target = await fastify.prisma.user.findUnique({
+        where: { id: userId },
+        include: { userRole: { include: { role: true } } },
+      });
+      if (!target) throw AppError.notFound('Foydalanuvchi topilmadi');
+
+      // Administrator hisobini bu endpoint orqali o'chirib bo'lmaydi —
+      // eng yuqori huquqli hisoblar tasodifan yo'q qilinmasin.
+      if (target.userRole?.role.name === RoleName.ADMIN) {
+        throw AppError.forbidden(
+          ErrorCode.FORBIDDEN,
+          'Administrator hisobini o\'chirib bo\'lmaydi',
+          `user=${userId} ADMIN rolini o'chirishga urinish`,
+        );
+      }
+
+      try {
+        await fastify.prisma.user.delete({ where: { id: userId } });
+      } catch (error) {
+        // FK Restrict: foydalanuvchida buyurtma, audit yozuvi yoki
+        // yaratgan do'kon/kuryer bor — uni o'chirib bo'lmaydi.
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === 'P2003'
+        ) {
+          throw AppError.conflict(
+            'Bu foydalanuvchida buyurtmalar yoki tarix bor — o\'chirib bo\'lmaydi. Buning o\'rniga bloklang.',
+          );
+        }
+        throw error;
+      }
+
+      return reply.send({ data: { id: userId } });
+    },
+  );
 }

@@ -391,6 +391,14 @@ export function useAdminData(params: {
     onSuccess: settle(),
   });
 
+  const deleteUserMutation = useMutation({
+    mutationFn: async (userId: string) => {
+      await fetchApi(`/admin/users/${userId}`, { method: 'DELETE' });
+    },
+    onError: reportError,
+    onSuccess: settle(),
+  });
+
   // ── Mutatsiyalar: super admin ─────────────────────────────────────
 
   /*
@@ -740,5 +748,23 @@ export function useAdminData(params: {
       cancelOrderMutation.mutate({ orderId, reason }),
     handleAdminToggleUserRoleStatus: (roleId: string, currentStatus: string) =>
       toggleUserRoleStatusMutation.mutate({ roleId, currentStatus }),
+    handleDeleteUser: (userId: string) => {
+      modal.confirm({
+        title: 'Foydalanuvchini o\'chirish',
+        content:
+          'Haqiqatan ham ushbu foydalanuvchini butunlay o\'chirmoqchimisiz? Bu amalni ortga qaytarib bo\'lmaydi.',
+        okText: 'Ha, o\'chirish',
+        cancelText: 'Bekor qilish',
+        okButtonProps: { danger: true },
+        onOk: async () => {
+          try {
+            await deleteUserMutation.mutateAsync(userId);
+          } catch {
+            // Xato banner orqali ko'rinadi (masalan "buyurtmalari bor").
+            // Oyna yopilsin — aks holda banner ortida qolib ketardi.
+          }
+        },
+      });
+    },
   };
 }

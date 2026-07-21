@@ -8,6 +8,7 @@ import type { GlobalUser } from '../admin-types';
 interface Props {
   query: TableQuery<GlobalUser>;
   onToggleRoleStatus: (roleId: string, currentStatus: string) => void;
+  onDeleteUser: (userId: string) => void;
 }
 
 /**
@@ -21,7 +22,7 @@ interface Props {
  *  ustunda ham bitta yorliq va bitta tugma.
  * ══════════════════════════════════════════════════════════════════════
  */
-export function AllUsersTab({ query, onToggleRoleStatus }: Props) {
+export function AllUsersTab({ query, onToggleRoleStatus, onDeleteUser }: Props) {
   const columns: TableProps<GlobalUser>['columns'] = [
     {
       title: 'Foydalanuvchi',
@@ -70,6 +71,18 @@ export function AllUsersTab({ query, onToggleRoleStatus }: Props) {
       dataIndex: 'createdAt',
       key: 'createdAt',
       render: (v: string) => new Date(v).toLocaleDateString('uz-UZ'),
+    },
+    {
+      title: 'Amallar',
+      key: 'actions',
+      width: 120,
+      render: (_, u) =>
+        // ADMIN hisobini o'chirib bo'lmaydi — tugma ham ko'rsatilmaydi.
+        u.role?.roleName === 'ADMIN' ? null : (
+          <Button size="small" danger onClick={() => onDeleteUser(u.id)}>
+            O'chirish
+          </Button>
+        ),
     },
   ];
 

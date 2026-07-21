@@ -9,7 +9,8 @@ import {
   XAxis,
   YAxis,
   Tooltip,
-  Legend
+  Legend,
+  CartesianGrid,
 } from 'recharts';
 import { EmptyState, StatCard } from '../ui';
 import { formatMoney, formatMoneyWithCurrency } from '@qorgon/shared';
@@ -63,8 +64,9 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
     { name: 'Kuryerlar', value: Number(balances.totalCourierBalance) || 0, color: '#f59e0b' },
   ].filter(d => d.value > 0);
 
-  // 3. Top do'konlar (maksimum 5 ta)
+  // 3. Top do'konlar (tushumi bo'yicha saralangan, max 5 ta)
   const topStoresData = [...stores]
+    .filter(s => s.sales > 0)
     .sort((a, b) => b.sales - a.sales)
     .slice(0, 5)
     .map(s => ({
@@ -73,8 +75,9 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
       color: '#38bdf8'
     }));
 
-  // 4. Top kuryerlar (maksimum 5 ta)
+  // 4. Top kuryerlar (daromadi bo'yicha saralangan, max 5 ta)
   const topCouriersData = [...couriers]
+    .filter(c => c.earnings > 0)
     .sort((a, b) => b.earnings - a.earnings)
     .slice(0, 5)
     .map(c => ({
@@ -186,9 +189,10 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
               <div style={{ width: '100%', height: 260, minHeight: 260 }}>
                 <ResponsiveContainer width="100%" height={260}>
                   <BarChart data={topStoresData} margin={{ top: 15, right: 15, left: 0, bottom: 25 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#222634" vertical={false} />
                     <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={{ stroke: '#222634' }} tickLine={false} />
                     <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={{ stroke: '#222634' }} tickLine={false} tickFormatter={(v) => typeof v === 'number' ? (v >= 1000000 ? `${(v/1000000).toFixed(1)}M` : v >= 1000 ? `${(v/1000).toFixed(0)}k` : `${v}`) : v} />
-                    <Tooltip content={<CustomTooltip />} />
+                    <Tooltip cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }} content={<CustomTooltip />} />
                     <Bar dataKey="sales" fill="#38bdf8" radius={[6, 6, 0, 0]} name="Tushum (UZS)" />
                   </BarChart>
                 </ResponsiveContainer>
@@ -206,9 +210,10 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
               <div style={{ width: '100%', height: 260, minHeight: 260 }}>
                 <ResponsiveContainer width="100%" height={260}>
                   <BarChart data={topCouriersData} margin={{ top: 15, right: 15, left: 0, bottom: 25 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#222634" vertical={false} />
                     <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={{ stroke: '#222634' }} tickLine={false} />
                     <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={{ stroke: '#222634' }} tickLine={false} tickFormatter={(v) => typeof v === 'number' ? (v >= 1000000 ? `${(v/1000000).toFixed(1)}M` : v >= 1000 ? `${(v/1000).toFixed(0)}k` : `${v}`) : v} />
-                    <Tooltip content={<CustomTooltip />} />
+                    <Tooltip cursor={{ fill: 'rgba(245, 158, 11, 0.08)' }} content={<CustomTooltip />} />
                     <Bar dataKey="earnings" fill="#f59e0b" radius={[6, 6, 0, 0]} name="Daromad (UZS)" />
                   </BarChart>
                 </ResponsiveContainer>

@@ -1,5 +1,7 @@
+import { Card, Row, Col, Input, Button } from 'antd';
+import { onlyDigits } from '@qorgon/shared';
 import { MoneyInput } from './inputs';
-import { Field } from './ui';
+import { IconSettings, IconStore, IconCourier, IconOrder } from './icons';
 import type { AdminSettings } from './admin-types';
 
 interface Props {
@@ -39,45 +41,109 @@ interface Props {
  * ══════════════════════════════════════════════════════════════════════
  */
 export function SettingsTab({ settings, setSettings, loading, onSubmit, scope }: Props) {
+  const isNeighborhood = scope.kind === 'neighborhood';
+
   return (
-    <form onSubmit={onSubmit} className="card-glass">
-      <h3 style={{ fontSize: '18px', marginBottom: '4px' }}>
-        {scope.kind === 'global' ? 'Standart tariflar' : 'Mahalla tariflari'}
-      </h3>
-      <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '16px' }}>
-        {scope.kind === 'global'
-          ? "Bu qiymatlar o'z tarifini belgilamagan barcha mahallalarga qo'llanadi. O'z tarifi bor mahallalar o'zgarmaydi."
-          : `Faqat "${scope.name}" uchun. Bu yerda o'zgartirilgan qiymat standart tarif ustiga yoziladi.`}
-      </p>
+    <form onSubmit={onSubmit}>
+      <Card className="settings-card" styles={{ body: { padding: 0 } }}>
+        {/* ── Sarlavha ─────────────────────────────────────────────── */}
+        <div className="settings-head">
+          <span className="settings-head__icon">
+            <IconSettings />
+          </span>
+          <div>
+            <h3 className="settings-head__title">
+              {isNeighborhood ? 'Mahalla tariflari' : 'Standart tariflar'}
+            </h3>
+            <p className="settings-head__sub">
+              {isNeighborhood ? (
+                <>
+                  Faqat <span className="settings-chip">{scope.name}</span> mahallasi
+                  uchun. Bu yerdagi qiymatlar standart tarif ustiga yoziladi.
+                </>
+              ) : (
+                <>
+                  Bu qiymatlar o'z tarifini belgilamagan barcha mahallalarga
+                  qo'llanadi. O'z tarifi bor mahallalar o'zgarmaydi.
+                </>
+              )}
+            </p>
+          </div>
+        </div>
 
-      <Field label="Do'kon komissiya haqi">
-        <MoneyInput
-          value={settings.commissionStoreAmount}
-          onChange={(commissionStoreAmount) => setSettings({ ...settings, commissionStoreAmount })}
-        />
-      </Field>
+        {/* ── Komissiya ────────────────────────────────────────────── */}
+        <div className="settings-section">
+          <div className="settings-section__label">Komissiya · har buyurtma uchun</div>
 
-      <Field label="Kuryer komissiya haqi">
-        <MoneyInput
-          value={settings.commissionCourierAmount}
-          onChange={(commissionCourierAmount) =>
-            setSettings({ ...settings, commissionCourierAmount })
-          }
-        />
-      </Field>
+          <Row gutter={[16, 18]}>
+            <Col xs={24} sm={12}>
+              <label className="settings-label">
+                <IconStore /> Do'kon komissiya haqi
+              </label>
+              <MoneyInput
+                value={settings.commissionStoreAmount}
+                onChange={(commissionStoreAmount) =>
+                  setSettings({ ...settings, commissionStoreAmount })
+                }
+              />
+              <p className="settings-hint">
+                Har yakunlangan buyurtmada do'kon balansidan yechiladi.
+              </p>
+            </Col>
 
-      <Field label="Do'kon tasdiqlash vaqti (daqiqa)" last>
-        <input
-          type="text"
-          className="input-glass"
-          value={settings.orderConfirmTimeoutMinutes}
-          onChange={(e) => setSettings({ ...settings, orderConfirmTimeoutMinutes: e.target.value })}
-        />
-      </Field>
+            <Col xs={24} sm={12}>
+              <label className="settings-label">
+                <IconCourier /> Kuryer komissiya haqi
+              </label>
+              <MoneyInput
+                value={settings.commissionCourierAmount}
+                onChange={(commissionCourierAmount) =>
+                  setSettings({ ...settings, commissionCourierAmount })
+                }
+              />
+              <p className="settings-hint">
+                Har yakunlangan buyurtmada kuryer balansidan yechiladi.
+              </p>
+            </Col>
+          </Row>
+        </div>
 
-      <button type="submit" className="btn-primary" disabled={loading}>
-        {loading ? 'Saqlanmoqda...' : 'Sozlamalarni saqlash'}
-      </button>
+        {/* ── Buyurtma ─────────────────────────────────────────────── */}
+        <div className="settings-section">
+          <div className="settings-section__label">Buyurtma</div>
+
+          <Row gutter={[16, 18]}>
+            <Col xs={24} sm={12}>
+              <label className="settings-label">
+                <IconOrder /> Do'kon tasdiqlash vaqti
+              </label>
+              <Input
+                inputMode="numeric"
+                autoComplete="off"
+                value={settings.orderConfirmTimeoutMinutes}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    orderConfirmTimeoutMinutes: onlyDigits(e.target.value),
+                  })
+                }
+                suffix={<span style={{ opacity: 0.45, fontSize: 12 }}>daqiqa</span>}
+              />
+              <p className="settings-hint">
+                Do'kon shu vaqt ichida tasdiqlamasa, buyurtma avtomatik bekor
+                bo'ladi.
+              </p>
+            </Col>
+          </Row>
+        </div>
+
+        {/* ── Saqlash ──────────────────────────────────────────────── */}
+        <div className="settings-foot">
+          <Button type="primary" htmlType="submit" size="large" loading={loading}>
+            Sozlamalarni saqlash
+          </Button>
+        </div>
+      </Card>
     </form>
   );
 }

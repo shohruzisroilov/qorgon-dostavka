@@ -213,7 +213,8 @@ select.input-glass option {
 }
 
 /* ── Sozlamalar (Tariflar) sahifasi ──────────────────────────────── */
-.settings-card {
+/* Alohida karta YO'Q — bo'limlar sahifaning o'zida oqib turadi. */
+.settings-page {
   max-width: 720px;
 }
 
@@ -222,7 +223,7 @@ select.input-glass option {
   display: flex;
   gap: 14px;
   align-items: flex-start;
-  padding: 20px 20px 18px;
+  padding: 0 0 18px;
   border-bottom: 1px solid #222634;
 }
 
@@ -267,7 +268,7 @@ select.input-glass option {
 
 /* Har bir mantiqiy guruh — alohida bo'lim. */
 .settings-section {
-  padding: 18px 20px;
+  padding: 18px 0;
   border-bottom: 1px solid #222634;
 }
 
@@ -305,20 +306,12 @@ select.input-glass option {
 .settings-foot {
   display: flex;
   justify-content: flex-end;
-  padding: 16px 20px;
+  padding: 18px 0 0;
 }
 
 @media (max-width: 560px) {
-  .settings-foot {
-    padding: 14px 16px;
-  }
   .settings-foot .ant-btn {
     width: 100%;
-  }
-  .settings-head,
-  .settings-section {
-    padding-left: 16px;
-    padding-right: 16px;
   }
 }
 

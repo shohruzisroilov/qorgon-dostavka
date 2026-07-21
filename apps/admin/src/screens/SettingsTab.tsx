@@ -1,4 +1,4 @@
-import { Card, Row, Col, Input, Button } from 'antd';
+import { Row, Col, Input, Button } from 'antd';
 import { onlyDigits } from '@qorgon/shared';
 import { MoneyInput } from './inputs';
 import { IconSettings, IconStore, IconCourier, IconOrder } from './icons';
@@ -44,9 +44,8 @@ export function SettingsTab({ settings, setSettings, loading, onSubmit, scope }:
   const isNeighborhood = scope.kind === 'neighborhood';
 
   return (
-    <form onSubmit={onSubmit}>
-      <Card className="settings-card" styles={{ body: { padding: 0 } }}>
-        {/* ── Sarlavha ─────────────────────────────────────────────── */}
+    <form onSubmit={onSubmit} className="settings-page">
+      {/* ── Sarlavha ─────────────────────────────────────────────── */}
         <div className="settings-head">
           <span className="settings-head__icon">
             <IconSettings />
@@ -143,7 +142,6 @@ export function SettingsTab({ settings, setSettings, loading, onSubmit, scope }:
             Sozlamalarni saqlash
           </Button>
         </div>
-      </Card>
     </form>
   );
 }

@@ -81,30 +81,23 @@ export function isInsideTelegram(): boolean {
 /**
  * Telegram mavzusini dizayn tokenlariga bog'laydi.
  *
- * Foydalanuvchi Telegram'ni qanday mavzuda ishlatsa, ilova ham shunday
- * ochiladi. Telegram bermagan qiymatlar uchun `tokens.css` dagi o'z
- * qiymatlarimiz o'z kuchida qoladi.
+ * Mini App to'liq qora va och ko'k ranglaridan iborat bo'lishi uchun
+ * majburiy tartibda dark rejim va obsidian black fon belgilab qo'yiladi.
  */
 export function applyTelegramTheme(): void {
   const app = tg();
+  const root = document.documentElement;
+  root.dataset.theme = 'dark';
+
   if (!app) return;
 
-  const root = document.documentElement;
-  root.dataset.theme = app.colorScheme;
-
-  const p = app.themeParams;
-  const map: Array<[string, string | undefined]> = [
-    ['--surface', p.bg_color],
-    ['--surface-raised', p.bg_color],
-    ['--surface-sunken', p.secondary_bg_color],
-    ['--ink', p.text_color],
-    ['--ink-muted', p.hint_color],
-    ['--brand', p.button_color || p.link_color],
-    ['--brand-contrast', p.button_text_color],
-  ];
-
-  for (const [token, value] of map) {
-    if (value) root.style.setProperty(token, value);
+  // Telegram WebApp top bar va background ranglarini ham qora rangga o'tkazamiz
+  try {
+    const tgApp = app as unknown as { setHeaderColor?: (c: string) => void; setBackgroundColor?: (c: string) => void };
+    if (tgApp.setHeaderColor) tgApp.setHeaderColor('#08090a');
+    if (tgApp.setBackgroundColor) tgApp.setBackgroundColor('#08090a');
+  } catch {
+    // Ignore if not supported in older WebApp SDK versions
   }
 }
 

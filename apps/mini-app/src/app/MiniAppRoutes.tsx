@@ -7,7 +7,7 @@ import { Routes, TAB_ROUTES } from '../routes';
 import { CreateOrderScreen } from '../screens/CreateOrderScreen';
 import { OrderHistory } from '../screens/OrderHistory';
 import { BalanceScreen } from '../screens/BalanceScreen';
-import { ProfileScreen, RoleSwitcherSheet, roleLabel } from '../screens/ProfileScreen';
+import { ProfileScreen } from '../screens/ProfileScreen';
 import { InviteCodeScreen } from '../screens/InviteCodeScreen';
 import type { OrderView } from '../screens/shared';
 
@@ -31,20 +31,14 @@ export function MiniAppRoutes() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [roleSheetOpen, setRoleSheetOpen] = useState(false);
   /** Mijoz bosh ekranda do'kon tanlagan bo'lsa — formada oldindan belgilanadi. */
   const [pickedStoreId, setPickedStoreId] = useState<string | null>(null);
 
   const orders = (app.orders ?? []) as OrderView[];
-  const activeRole = session?.activeRole?.role;
 
-  // Sessiya faqat FAOL rollarni olib keladi — kutilayotgan yoki
-  // bloklangan rol tokenga umuman tushmaydi.
-  const roleOptions = (session?.roles ?? []).map((r) => ({
-    role: r.role as string,
-    context: r.neighborhoodName,
-    status: 'ACTIVE' as const,
-  }));
+  // Foydalanuvchida bitta rol bor va uni o'zi almashtira olmaydi —
+  // shuning uchun rol tanlash oynasi ham, tab'dagi rol chipi ham yo'q.
+  const activeRole = session?.role?.role;
 
   const goHome = () => navigate(Routes.home);
   const openOrder = (orderId: string) => navigate(Routes.orderDetails(orderId));
@@ -74,7 +68,7 @@ export function MiniAppRoutes() {
               app={app}
               orders={orders}
               firstName={session?.user.firstName ?? 'mijoz'}
-              neighborhoodName={session?.activeRole?.neighborhoodName}
+              neighborhoodName={session?.role?.neighborhoodName}
               onOpenOrder={openOrder}
               onStartOrder={(storeId) => {
                 setPickedStoreId(storeId ?? null);
@@ -145,13 +139,11 @@ export function MiniAppRoutes() {
             <ProfileScreen
               fullName={`${session?.user.firstName ?? ''} ${session?.user.lastName ?? ''}`.trim()}
               phone={session?.user.phoneNumber}
-              neighborhoodName={session?.activeRole?.neighborhoodName}
-              roles={roleOptions}
+              neighborhoodName={session?.role?.neighborhoodName}
               activeRole={activeRole}
               loading={app.initialLoading}
               error={app.localError}
               onRetry={() => void app.loadDashboardData()}
-              onSwitchRole={(role) => void app.switchToRole(role)}
               onOpenInvite={() => navigate(Routes.invite)}
               onOpenBalance={app.isCustomer ? undefined : () => navigate(Routes.balance)}
               onLogout={logout}
@@ -178,29 +170,7 @@ export function MiniAppRoutes() {
         <Route path="*" element={<Navigate to={Routes.home} replace />} />
       </RouterRoutes>
 
-      <RoleSwitcherSheet
-        open={roleSheetOpen}
-        roles={roleOptions}
-        activeRole={activeRole}
-        error={app.localError}
-        onClose={() => setRoleSheetOpen(false)}
-        onSelect={(role) => {
-          setRoleSheetOpen(false);
-          void app.switchToRole(role);
-        }}
-      />
-
-      {showTabs && (
-        <TabBar
-          chip={
-            roleOptions.length > 1 ? (
-              <button type="button" className="role-chip" onClick={() => setRoleSheetOpen(true)}>
-                {roleLabel(activeRole ?? '')}
-              </button>
-            ) : null
-          }
-        />
-      )}
+      {showTabs && <TabBar />}
     </>
   );
 }

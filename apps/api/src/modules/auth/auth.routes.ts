@@ -4,7 +4,6 @@ import {
   passwordLoginSchema,
   refreshTokenSchema,
   logoutSchema,
-  switchRoleSchema,
   changePasswordSchema,
 } from '@qorgon/shared';
 import { getAuth } from '../../plugins/auth.plugin';
@@ -114,30 +113,19 @@ export async function authRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.get('/me', { preHandler: fastify.requireAuth }, async (request, reply) => {
     const auth = getAuth(request);
 
-    // Client shu javob asosida UI'ni quradi: qaysi rollarga o'ta oladi,
+    // Client shu javob asosida UI'ni quradi: qaysi interfeysni ochadi,
     // qaysi tugmalarni ko'rsatadi. Lekin bu FAQAT UI uchun — har bir
     // amal baribir serverda qayta tekshiriladi.
     return reply.send({
       data: {
         userId: auth.userId,
         telegramId: auth.telegramId,
-        roles: auth.roles,
-        activeRole: auth.activeRole,
+        role: auth.activeRole,
         permissions: [...auth.permissions],
       },
     });
   });
 
-  // ── POST /auth/roles/switch — doimiy rol almashtirish ─────────────
-  fastify.post(
-    '/roles/switch',
-    { preHandler: fastify.requireAuth },
-    async (request, reply) => {
-      const auth = getAuth(request);
-      const { userRoleId } = switchRoleSchema.parse(request.body);
-
-      const result = await fastify.roleSwitchService.switchRole(auth, userRoleId);
-      return reply.send({ data: result });
-    },
-  );
+  // `POST /auth/roles/switch` olib tashlandi — bitta userda bitta rol
+  // bo'lgach, almashtiriladigan narsa qolmadi.
 }

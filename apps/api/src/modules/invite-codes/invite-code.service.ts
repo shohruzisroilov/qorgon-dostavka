@@ -255,29 +255,46 @@ export class InviteCodeService {
 
       const target = this.resolveTarget(inviteCode);
 
-      // Foydalanuvchida bu rol allaqachon bormi?
-      // (`@@unique([userId, roleId, neighborhoodId])` buni DB'da ham
-      //  ushlaydi, lekin bu yerda tushunarli xato beramiz.)
       const roleRecord = await tx.role.findUniqueOrThrow({
         where: { name: target.roleName },
         select: { id: true },
       });
 
-      const existing = await tx.userRole.findFirst({
-        where: {
-          userId: auth.userId,
-          roleId: roleRecord.id,
-          neighborhoodId: target.neighborhoodId,
-        },
-        select: { id: true },
+      // Bitta userda bitta rol: kod yangi rol QO'SHMAYDI, mavjud
+      // CUSTOMER rolini ALMASHTIRADI. Shuning uchun tekshiruv "shu rol
+      // allaqachon bormi" emas, "hozirgi roli almashtirsa bo'ladiganmi".
+      const current = await tx.userRole.findUnique({
+        where: { userId: auth.userId },
+        select: { id: true, role: { select: { name: true } } },
       });
 
-      if (existing) {
+      if (!current) {
+        throw new AppError({
+          statusCode: 409,
+          code: ErrorCode.ROLE_NOT_ASSIGNED,
+          message: 'Hisobingizda rol yo\'q. Administrator bilan bog\'laning.',
+          internalDetail: `user=${auth.userId} da UserRole yo'q — kod ishlatib bo'lmaydi`,
+        });
+      }
+
+      if (current.role.name === target.roleName) {
         throw new AppError({
           statusCode: 409,
           code: ErrorCode.ROLE_ALREADY_ASSIGNED,
-          message: 'Sizda bu mahallada bunday rol allaqachon mavjud',
-          internalDetail: `user=${auth.userId} rol=${target.roleName} mahalla=${target.neighborhoodId}`,
+          message: 'Sizda bunday rol allaqachon mavjud',
+          internalDetail: `user=${auth.userId} rol=${target.roleName}`,
+        });
+      }
+
+      // ADMIN yoki SUPER_ADMIN'ni kod orqali pastga tushirib bo'lmaydi —
+      // aks holda kimdir adminga kod berib, uni huquqidan mahrum qilardi.
+      if (current.role.name !== RoleName.CUSTOMER) {
+        throw new AppError({
+          statusCode: 409,
+          code: ErrorCode.ROLE_ALREADY_ASSIGNED,
+          message:
+            'Sizda boshqa rol biriktirilgan. Avval administrator uni bekor qilishi kerak.',
+          internalDetail: `user=${auth.userId} joriy rol=${current.role.name}, kod rol=${target.roleName}`,
         });
       }
 
@@ -306,9 +323,10 @@ export class InviteCodeService {
       // ── Rol biriktirish ─────────────────────────────────────────
       let userRole;
       try {
-        userRole = await tx.userRole.create({
+        // Yangi qator EMAS — mavjud CUSTOMER rolini o'rniga yozamiz.
+        userRole = await tx.userRole.update({
+          where: { id: current.id },
           data: {
-            userId: auth.userId,
             roleId: roleRecord.id,
             // Mahalla MAQSADDAN olinadi, client'dan emas — biznes
             // qoida #12/#13 (do'kon/kuryer bitta mahallaga tegishli).

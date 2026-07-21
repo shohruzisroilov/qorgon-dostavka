@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { OrderStatus } from '@qorgon/types';
+import { CURRENCY_LABEL, formatMoney } from '@qorgon/shared';
 import { Badge, type BadgeTone } from './primitives';
 
 /**
@@ -226,12 +227,18 @@ export function Countdown({
  * Pul summasi.
  *
  * Kiruvchi qiymat — DOIM string (Decimal). `number` ga aylantirilmaydi:
- * JS'ning suzuvchi nuqtasi pul aniqligini buzadi. Faqat ko'rsatish
- * uchun bo'lish qilinadi.
+ * JS'ning suzuvchi nuqtasi pul aniqligini buzadi.
+ *
+ * Guruhlash `@qorgon/shared` dagi `formatMoney` orqali — admin panel
+ * ham xuddi shu funksiyani ishlatadi, ya'ni bitta summa ikkala ilovada
+ * bir xil ko'rinadi.
+ *
+ * Standart valyuta "UZS" emas, "so'm": panel va Mini App'da bir xil
+ * belgi bo'lishi uchun (ilgari biri "UZS", ikkinchisi "so'm" yozardi).
  */
 export function Money({
   amount,
-  currency = 'UZS',
+  currency = CURRENCY_LABEL,
   size = 'md',
   signed,
 }: {
@@ -242,8 +249,9 @@ export function Money({
   signed?: boolean;
 }) {
   const negative = amount.trim().startsWith('-');
-  const digits = amount.replace('-', '').split('.')[0] ?? '0';
-  const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  // `signed` rejimida ishora alohida chiqariladi, shuning uchun
+  // formatlashdan oldin minus olib tashlanadi.
+  const grouped = formatMoney(amount.replace('-', ''));
 
   return (
     <span

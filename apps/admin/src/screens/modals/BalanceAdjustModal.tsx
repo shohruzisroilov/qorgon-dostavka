@@ -1,3 +1,5 @@
+import { Select, Input, Button } from 'antd';
+import { MoneyInput } from '../inputs';
 import { Field, Modal } from '../ui';
 import type { BalanceForm } from '../../form-types';
 import type { BalanceTarget } from '../admin-types';
@@ -12,65 +14,65 @@ interface Props {
 }
 
 /**
- * Do'kon yoki kuryer balansini qo'lda o'zgartirish.
- *
- * DIQQAT: bu amal pul harakati — orqaga qaytarilmaydi va audit
- * jurnaliga yoziladi. Shuning uchun egasining ismi oynada ochiq
- * ko'rsatiladi: noto'g'ri qatorga bosib, boshqa odamning balansini
- * o'zgartirib yuborish oson.
+ * Do'kon yoki kuryer balansini qo'lda o'zgartirish (Ant Design komponentlari bilan).
  */
 export function BalanceAdjustModal({ target, form, setForm, loading, onSubmit, onClose }: Props) {
   return (
     <Modal title="Balansni o'zgartirish" onClose={onClose} onSubmit={onSubmit}>
-      <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '16px' }}>
-        Ega: <strong>{target.ownerName}</strong>
+      <p style={{ fontSize: '14px', color: 'rgba(255,255,255,0.45)', marginBottom: '16px' }}>
+        Ega: <strong style={{ color: '#e4e4e7' }}>{target.ownerName}</strong>
       </p>
 
-      <Field label="Summa (so'm)">
-        <input
-          type="number"
-          className="input-glass"
+      <Field label="Summa">
+        <MoneyInput
           required
+          placeholder="Summani kiriting"
           value={form.amount}
-          onChange={(e) => setForm({ ...form, amount: e.target.value })}
+          onChange={(amount) => setForm({ ...form, amount })}
         />
       </Field>
 
       <Field label="Yo'nalish">
-        <select
-          className="input-glass"
+        <Select
           value={form.direction}
-          onChange={(e) => setForm({ ...form, direction: e.target.value })}
-        >
-          <option value="CREDIT">Qo'shish (Credit)</option>
-          <option value="DEBIT">Yechish (Debit)</option>
-        </select>
+          onChange={(v) => setForm({ ...form, direction: v })}
+          style={{ width: '100%' }}
+          options={[
+            { value: 'CREDIT', label: "Qo'shish (Credit)" },
+            { value: 'DEBIT', label: "Yechish (Debit)" }
+          ]}
+        />
       </Field>
 
       <Field label="Tranzaksiya turi">
-        <select
-          className="input-glass"
+        <Select
           value={form.type}
-          onChange={(e) => setForm({ ...form, type: e.target.value })}
-        >
-          <option value="ADMIN_ADJUSTMENT">Admin tomonidan o'zgartirish</option>
-          <option value="CREDIT">Kredit (Credit)</option>
-          <option value="DEBIT">Debet (Debit)</option>
-        </select>
+          onChange={(v) => setForm({ ...form, type: v })}
+          style={{ width: '100%' }}
+          options={[
+            { value: 'ADMIN_ADJUSTMENT', label: "Admin tomonidan o'zgartirish" },
+            { value: 'CREDIT', label: 'Kredit (Credit)' },
+            { value: 'DEBIT', label: 'Debet (Debit)' }
+          ]}
+        />
       </Field>
 
       <Field label="Izoh" last>
-        <input
-          type="text"
-          className="input-glass"
+        <Input
+          placeholder="Izoh kiriting (ixtiyoriy)"
           value={form.note}
           onChange={(e) => setForm({ ...form, note: e.target.value })}
         />
       </Field>
 
-      <button type="submit" className="btn-primary" disabled={loading}>
-        {loading ? "O'zgartirilmoqda..." : 'Tasdiqlash'}
-      </button>
+      <Button
+        type="primary"
+        htmlType="submit"
+        loading={loading}
+        style={{ width: '100%', marginTop: 8 }}
+      >
+        Tasdiqlash
+      </Button>
     </Modal>
   );
 }

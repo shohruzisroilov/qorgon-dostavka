@@ -4,12 +4,14 @@ import type { UpdateMyProfileInput } from '@qorgon/shared';
 import { AppError, ErrorCode } from '../../shared/errors/app-error';
 import { IdentityService } from '../auth/identity.service';
 import { NeighborhoodService } from '../neighborhoods/neighborhood.service';
+import { RoleClaimService } from '../roles/role-claim.service';
 
 export class UserService {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly identityService: IdentityService,
     private readonly neighborhoodService: NeighborhoodService,
+    private readonly roleClaimService: RoleClaimService,
   ) {}
 
   /**
@@ -35,9 +37,10 @@ export class UserService {
       },
     });
 
-    // Mijozning mahallasi — CUSTOMER rolidagi UserRole'da.
-    const customerRole = auth.roles.find((r) => r.role === RoleName.CUSTOMER);
-    const neighborhoodId = customerRole?.neighborhoodId ?? null;
+    // Mahalla rolning xususiyati: mijozda u onboarding'da tanlanadi,
+    // kuryer/do'konchida esa admin belgilaydi. Yagona rol bo'lgach
+    // ikkalasi ham bitta joydan o'qiladi.
+    const neighborhoodId = auth.activeRole.neighborhoodId;
 
     const neighborhood = neighborhoodId
       ? await this.prisma.neighborhood.findUnique({
@@ -64,10 +67,13 @@ export class UserService {
   /**
    * Profil yangilash — onboarding va keyingi tahrirlar uchun bir xil endpoint.
    *
-   * `neighborhoodId` berilsa, u `User` jadvaliga emas, CUSTOMER rolidagi
-   * `UserRole.neighborhoodId` ga yoziladi. Sabab: mahalla foydalanuvchining
-   * emas, uning ROLIning xususiyati — bir odam bir mahallada mijoz,
-   * boshqasida kuryer bo'lishi mumkin.
+   * `neighborhoodId` berilsa, u `User` jadvaliga emas, `UserRole` ga
+   * yoziladi: mahalla foydalanuvchining emas, uning ROLIning xususiyati.
+   *
+   * Mahallani FAQAT mijoz o'zgartira oladi. Kuryer va do'konchining
+   * mahallasi admin tomonidan belgilanadi — agar ular uni o'zi
+   * almashtira olsa, boshqa mahalladagi buyurtmalarga kirish ochilib
+   * ketardi (scope izolyatsiyasining buzilishi).
    */
   async updateMyProfile(
     auth: AuthContext,
@@ -75,16 +81,14 @@ export class UserService {
   ): Promise<MyProfileDto> {
     if (input.neighborhoodId) {
       await this.neighborhoodService.assertActive(input.neighborhoodId);
-    }
 
-    const customerRole = auth.roles.find((r) => r.role === RoleName.CUSTOMER);
-
-    if (input.neighborhoodId && !customerRole) {
-      throw AppError.forbidden(
-        ErrorCode.ROLE_NOT_ASSIGNED,
-        'Sizda mijoz roli yo\'q',
-        `user=${auth.userId} da CUSTOMER UserRole topilmadi`,
-      );
+      if (auth.activeRole.role !== RoleName.CUSTOMER) {
+        throw AppError.forbidden(
+          ErrorCode.FORBIDDEN,
+          'Mahallangizni faqat administrator o\'zgartira oladi',
+          `user=${auth.userId} rol="${auth.activeRole.role}" mahallani o'zgartirmoqchi bo'ldi`,
+        );
+      }
     }
 
     try {
@@ -98,9 +102,9 @@ export class UserService {
           await tx.user.update({ where: { id: auth.userId }, data: userData });
         }
 
-        if (input.neighborhoodId && customerRole) {
+        if (input.neighborhoodId) {
           await tx.userRole.update({
-            where: { id: customerRole.userRoleId },
+            where: { id: auth.activeRole.userRoleId },
             data: { neighborhoodId: input.neighborhoodId },
           });
         }
@@ -119,9 +123,6 @@ export class UserService {
           });
         }
 
-        // `@@unique([userId, roleId, neighborhoodId])` — bu userda shu
-        // mahallada allaqachon CUSTOMER roli bor (amalda bo'lmasligi kerak,
-        // chunki biz mavjud rolni yangilayapmiz).
         throw AppError.conflict('Bu ma\'lumot allaqachon band');
       }
       throw error;
@@ -131,10 +132,24 @@ export class UserService {
     // do'konlar ro'yxati eski mahalla bo'yicha filtrlanadi.
     await this.identityService.invalidate(auth.userId);
 
+    // Telefon saqlangach: shu raqamga SUPER_ADMIN oldindan kuryer yoki
+    // do'kon biriktirib qo'ygan bo'lsa, mijoz roli o'shanga ALMASHADI.
+    // Servis o'zi cache'ni tozalaydi, shuning uchun quyidagi qayta
+    // yuklash allaqachon yangi rolni ko'radi.
+    if (input.phoneNumber !== undefined) {
+      await this.roleClaimService.claimByPhone(auth.userId, input.phoneNumber);
+    }
+
     // Yangilangan kontekstni qayta yuklaymiz — javob eng so'nggi
     // holatni qaytarsin.
     const identity = await this.identityService.loadIdentity(auth.userId);
-    return this.getMyProfile({ ...auth, roles: identity.roles });
+
+    // Rol almashgan bo'lishi mumkin, shuning uchun `activeRole` ham
+    // yangilanadi — aks holda javobda eski mahalla qaytardi.
+    return this.getMyProfile({
+      ...auth,
+      activeRole: identity.role ?? auth.activeRole,
+    });
   }
 
   /**
@@ -144,17 +159,18 @@ export class UserService {
    * onboarding ekraniga yo'naltirishi kerakligini aniq bilsin.
    */
   requireCustomerNeighborhood(auth: AuthContext): string {
-    const customerRole = auth.roles.find((r) => r.role === RoleName.CUSTOMER);
-
-    if (!customerRole) {
+    // `auth.activeRole` ga tushish uchun rol allaqachon ACTIVE bo'lishi
+    // shart (`IdentityService` SUSPENDED rolni umuman yuklamaydi),
+    // shuning uchun bu yerda status qayta tekshirilmaydi.
+    if (auth.activeRole.role !== RoleName.CUSTOMER) {
       throw AppError.forbidden(
         ErrorCode.ROLE_NOT_ASSIGNED,
-        'Sizda mijoz roli yo\'q',
-        `user=${auth.userId}`,
+        'Bu amal faqat mijozlar uchun',
+        `user=${auth.userId} roli "${auth.activeRole.role}"`,
       );
     }
 
-    if (!customerRole.neighborhoodId) {
+    if (!auth.activeRole.neighborhoodId) {
       throw AppError.forbidden(
         ErrorCode.OUT_OF_SCOPE,
         'Avval mahallangizni tanlang',
@@ -162,10 +178,6 @@ export class UserService {
       );
     }
 
-    if (customerRole.status !== UserRoleStatus.ACTIVE) {
-      throw AppError.forbidden(ErrorCode.ROLE_SUSPENDED, 'Mijoz rolingiz to\'xtatilgan');
-    }
-
-    return customerRole.neighborhoodId;
+    return auth.activeRole.neighborhoodId;
   }
 }

@@ -120,12 +120,11 @@ async function main() {
   }
 
   const session = json.data;
-  const roles = session.roles.map((r) => r.role).join(', ');
 
   console.log(`\n✓ Sessiya olindi`);
   console.log(`  Foydalanuvchi : ${session.user.firstName} (telegramId=${telegramId})`);
-  console.log(`  Rollar        : ${roles}`);
-  console.log(`  Faol rol      : ${session.activeRole?.role ?? '—'}`);
+  console.log(`  Rol           : ${session.role?.role ?? '—'}`);
+  console.log(`  Mahalla       : ${session.role?.neighborhoodName ?? '—'}`);
 
   console.log(`\n── Brauzerga joylash ──────────────────────────────────────`);
   console.log(`1. http://localhost:5173 ni oching`);

@@ -26,7 +26,7 @@ export function UsersTab({ query, onToggleStatus }: Props) {
         <div>
           <div style={{ fontWeight: 600 }}>{name}</div>
           <div style={{ fontSize: 12, opacity: 0.6 }}>
-            {u.telegramUsername ? `@${u.telegramUsername}` : '—'}
+            {u.username ? `Login: ${u.username}` : u.telegramUsername ? `@${u.telegramUsername}` : ''}
           </div>
         </div>
       ),

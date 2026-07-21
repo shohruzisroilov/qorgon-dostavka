@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { ROLE_NAMES } from '@qorgon/types';
 
 /**
  * initData — Telegram bergan xom query string.
@@ -84,25 +83,6 @@ export const logoutSchema = z.object({
 
 export type LogoutInput = z.infer<typeof logoutSchema>;
 
-/**
- * Rol almashtirish.
- *
- * DIQQAT: bu yerda `role: RoleName` EMAS, `userRoleId: uuid` qabul qilinadi.
- * Sabab — bitta user bir nechta mahallada bir xil rolga ega bo'lishi mumkin
- * ("Mahalla A'da COURIER" va "Mahalla B'da COURIER"). Faqat rol nomi yuborilsa,
- * server qaysi biriga o'tishni bilmaydi va noto'g'ri mahallani tanlab, scope
- * izolyatsiyasini buzishi mumkin edi.
- */
-export const switchRoleSchema = z.object({
-  userRoleId: z.string().uuid('userRoleId to\'g\'ri UUID bo\'lishi kerak'),
-});
-
-export type SwitchRoleInput = z.infer<typeof switchRoleSchema>;
-
-/**
- * `X-Active-Role` header — so'rov darajasidagi rol tanlovi.
- * Bu faqat TAKLIF; server uni user'ning haqiqiy rollari bilan solishtiradi.
- */
-export const activeRoleHeaderSchema = z
-  .enum(ROLE_NAMES as [string, ...string[]])
-  .optional();
+// Rol almashtirish sxemalari (`switchRoleSchema`, `activeRoleHeaderSchema`)
+// ataylab olib tashlandi: bitta userda bitta rol bo'lgach, almashtiriladigan
+// narsa qolmadi. Rolni faqat SUPER_ADMIN o'zgartira oladi.

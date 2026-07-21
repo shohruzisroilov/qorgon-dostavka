@@ -82,7 +82,7 @@ export class AuthService {
       data: { lastLoginAt: new Date() },
     });
 
-    return this.buildSessionDto(userId, session, identity.roles, activeRole);
+    return this.buildSessionDto(userId, session, activeRole);
   }
 
   /**
@@ -150,15 +150,15 @@ export class AuthService {
 
     // Rol tekshiruvi kirish nuqtasida: parol to'g'ri bo'lsa ham, admin
     // bo'lmagan hisob sayt uchun sessiya OLMAYDI.
-    const webRoles = identity.roles.filter(
-      (r) => WEB_LOGIN_ROLES.includes(r.role as RoleName) && r.status === UserRoleStatus.ACTIVE,
-    );
-
-    if (webRoles.length === 0) {
+    //
+    // `identity.role` allaqachon faqat ACTIVE biriktirmani o'z ichiga
+    // oladi (SUSPENDED bo'lsa `null`), shuning uchun status alohida
+    // tekshirilmaydi.
+    if (!identity.role || !WEB_LOGIN_ROLES.includes(identity.role.role as RoleName)) {
       throw AppError.forbidden(
         ErrorCode.FORBIDDEN,
         'Bu hisobda admin huquqi yo\'q',
-        `user=${user.id} da faol ADMIN/SUPER_ADMIN roli yo'q`,
+        `user=${user.id} roli "${identity.role?.role ?? 'yo\'q'}" — ADMIN/SUPER_ADMIN emas`,
       );
     }
 
@@ -174,7 +174,7 @@ export class AuthService {
       data: { lastLoginAt: new Date() },
     });
 
-    return this.buildSessionDto(user.id, session, identity.roles, activeRole);
+    return this.buildSessionDto(user.id, session, activeRole);
   }
 
   /**
@@ -283,21 +283,16 @@ export class AuthService {
           select: { id: true },
         });
 
-        const userRole = await tx.userRole.create({
+        await tx.userRole.create({
           data: {
             userId: user.id,
             roleId: customerRole.id,
             status: UserRoleStatus.ACTIVE,
-            // CUSTOMER mahallaga qat'iy bog'lanmaydi — u yetkazib berish
-            // manzili orqali dinamik aniqlanadi.
+            // CUSTOMER mahallaga qat'iy bog'lanmaydi — u onboarding'da
+            // tanlanadi (`user.service.ts` → `updateMyProfile`).
             neighborhoodId: null,
           },
           select: { id: true },
-        });
-
-        await tx.user.update({
-          where: { id: user.id },
-          data: { activeUserRoleId: userRole.id },
         });
 
         return user.id;
@@ -340,7 +335,7 @@ export class AuthService {
     }
 
     const activeRole = resolveActiveRole(identity);
-    return this.buildSessionDto(userId, session, identity.roles, activeRole);
+    return this.buildSessionDto(userId, session, activeRole);
   }
 
   async logout(params: {
@@ -364,8 +359,7 @@ export class AuthService {
   private async buildSessionDto(
     userId: string,
     session: { accessToken: string; refreshToken: string; expiresIn: number },
-    roles: RoleAssignment[],
-    activeRole: RoleAssignment,
+    role: RoleAssignment,
   ): Promise<AuthSessionDto> {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
@@ -379,28 +373,22 @@ export class AuthService {
       },
     });
 
-    // Mahalla nomlarini bitta so'rovda olamiz (N+1'dan qochish).
-    const neighborhoodIds = [
-      ...new Set(roles.map((r) => r.neighborhoodId).filter((id): id is string => id !== null)),
-    ];
-
-    const neighborhoods = neighborhoodIds.length
-      ? await this.prisma.neighborhood.findMany({
-          where: { id: { in: neighborhoodIds } },
-          select: { id: true, name: true },
+    // Yagona rol — demak ko'pi bilan bitta mahalla nomi kerak.
+    const neighborhood = role.neighborhoodId
+      ? await this.prisma.neighborhood.findUnique({
+          where: { id: role.neighborhoodId },
+          select: { name: true },
         })
-      : [];
+      : null;
 
-    const nameById = new Map(neighborhoods.map((n) => [n.id, n.name]));
-
-    const toDto = (r: RoleAssignment): RoleAssignmentDto => ({
-      userRoleId: r.userRoleId,
-      role: r.role,
-      neighborhoodId: r.neighborhoodId,
-      neighborhoodName: r.neighborhoodId ? (nameById.get(r.neighborhoodId) ?? null) : null,
-      storeId: r.storeId,
-      courierId: r.courierId,
-    });
+    const roleDto: RoleAssignmentDto = {
+      userRoleId: role.userRoleId,
+      role: role.role,
+      neighborhoodId: role.neighborhoodId,
+      neighborhoodName: neighborhood?.name ?? null,
+      storeId: role.storeId,
+      courierId: role.courierId,
+    };
 
     return {
       accessToken: session.accessToken,
@@ -415,9 +403,8 @@ export class AuthService {
         telegramUsername: user.telegramUsername,
         phoneNumber: user.phoneNumber,
       },
-      roles: roles.map(toDto),
-      activeRole: toDto(activeRole),
-      permissions: [...getPermissionsForRole(activeRole.role)],
+      role: roleDto,
+      permissions: [...getPermissionsForRole(role.role)],
     };
   }
 }

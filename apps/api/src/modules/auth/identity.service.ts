@@ -76,12 +76,7 @@ export class IdentityService {
         telegramId: true,
         isBlocked: true,
         tokenVersion: true,
-        activeUserRoleId: true,
-        userRoles: {
-          // Faqat ACTIVE rollar yuklanadi. SUSPENDED rol umuman kontekstga
-          // tushmaydi — shuning uchun unga o'tish ham, undan foydalanish ham
-          // mumkin emas.
-          where: { status: UserRoleStatus.ACTIVE },
+        userRole: {
           select: {
             id: true,
             status: true,
@@ -101,14 +96,23 @@ export class IdentityService {
       );
     }
 
-    const roles: RoleAssignment[] = user.userRoles.map((ur) => ({
-      userRoleId: ur.id,
-      role: ur.role.name as RoleName,
-      status: ur.status as UserRoleStatus,
-      neighborhoodId: ur.neighborhoodId,
-      storeId: ur.storeId,
-      courierId: ur.courierId,
-    }));
+    const ur = user.userRole;
+
+    // SUSPENDED rol kontekstga UMUMAN tushmaydi — `null` bo'lib qoladi va
+    // `resolveActiveRole` so'rovni to'xtatadi. Filtrni bu yerda, DB
+    // so'rovida emas, kodda bajaramiz: 1-1 munosabatda Prisma bog'langan
+    // yozuvga `where` qo'ya olmaydi.
+    const role: RoleAssignment | null =
+      ur && ur.status === UserRoleStatus.ACTIVE
+        ? {
+            userRoleId: ur.id,
+            role: ur.role.name as RoleName,
+            status: ur.status as UserRoleStatus,
+            neighborhoodId: ur.neighborhoodId,
+            storeId: ur.storeId,
+            courierId: ur.courierId,
+          }
+        : null;
 
     return {
       userId: user.id,
@@ -117,8 +121,7 @@ export class IdentityService {
       telegramId: user.telegramId?.toString() ?? null,
       isBlocked: user.isBlocked,
       tokenVersion: user.tokenVersion,
-      defaultUserRoleId: user.activeUserRoleId,
-      roles,
+      role,
     };
   }
 }

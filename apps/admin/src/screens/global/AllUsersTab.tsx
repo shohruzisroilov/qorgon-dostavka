@@ -1,5 +1,6 @@
 import { Button, Space, Tag } from 'antd';
 import type { TableProps } from 'antd';
+import { formatPhone } from '@qorgon/shared';
 import { DataTable } from '../DataTable';
 import type { TableQuery } from '../../useTableQuery';
 import type { GlobalUser } from '../admin-types';
@@ -15,13 +16,9 @@ interface Props {
  * ══════════════════════════════════════════════════════════════════════
  *  Bloklash ROL darajasida, foydalanuvchi darajasida emas
  *
- *  Ilgari bu yerda bitta tugma bor edi: yorlig'i `user.isBlocked` ni
- *  ko'rsatardi, lekin bosilganda `roles[0]` ning holatini
- *  o'zgartirardi. Rolsiz foydalanuvchida esa so'rov
- *  `/admin/users/roles/undefined/status` ga ketardi.
- *
- *  Endpoint aslida ROLNI o'zgartiradi, shuning uchun har bir rol
- *  o'z tugmasini oldi.
+ *  Endpoint `User.isBlocked` ni emas, `UserRole.status` ni
+ *  o'zgartiradi. Har bir userda aynan bitta rol bor, shuning uchun
+ *  ustunda ham bitta yorliq va bitta tugma.
  * ══════════════════════════════════════════════════════════════════════
  */
 export function AllUsersTab({ query, onToggleRoleStatus }: Props) {
@@ -40,35 +37,31 @@ export function AllUsersTab({ query, onToggleRoleStatus }: Props) {
             )}
           </div>
           <div style={{ fontSize: 12, opacity: 0.6 }}>
-            {u.telegramUsername ? `@${u.telegramUsername}` : 'Telegram yo’q'}
-            {u.phoneNumber ? ` · ${u.phoneNumber}` : ''}
+            {u.username ? `Login: ${u.username}` : u.telegramUsername ? `@${u.telegramUsername}` : ''}
+            {u.phoneNumber ? ` · ${formatPhone(u.phoneNumber)}` : ''}
           </div>
         </div>
       ),
     },
     {
-      title: 'Rollar',
-      key: 'roles',
+      title: 'Rol',
+      key: 'role',
       render: (_, u) =>
-        u.roles.length === 0 ? (
+        !u.role ? (
           <span style={{ opacity: 0.5 }}>rol biriktirilmagan</span>
         ) : (
-          <Space direction="vertical" size={4}>
-            {u.roles.map((r) => (
-              <Space key={r.id} size={8}>
-                <Tag color={r.status === 'ACTIVE' ? 'blue' : 'warning'}>{r.roleName}</Tag>
-                <span style={{ fontSize: 12, opacity: 0.6 }}>
-                  {r.neighborhoodName ?? 'Global'}
-                </span>
-                <Button
-                  size="small"
-                  danger={r.status === 'ACTIVE'}
-                  onClick={() => onToggleRoleStatus(r.id, r.status)}
-                >
-                  {r.status === 'ACTIVE' ? 'Bloklash' : 'Ochish'}
-                </Button>
-              </Space>
-            ))}
+          <Space size={8}>
+            <Tag color={u.role.status === 'ACTIVE' ? 'blue' : 'warning'}>{u.role.roleName}</Tag>
+            <span style={{ fontSize: 12, opacity: 0.6 }}>
+              {u.role.neighborhoodName ?? 'Global'}
+            </span>
+            <Button
+              size="small"
+              danger={u.role.status === 'ACTIVE'}
+              onClick={() => onToggleRoleStatus(u.role!.id, u.role!.status)}
+            >
+              {u.role.status === 'ACTIVE' ? 'Bloklash' : 'Ochish'}
+            </Button>
           </Space>
         ),
     },

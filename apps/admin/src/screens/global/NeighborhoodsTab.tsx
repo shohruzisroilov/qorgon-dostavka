@@ -1,5 +1,6 @@
-import { Button, Space, Tag } from 'antd';
+import { Button, Space, Tooltip } from 'antd';
 import type { TableProps } from 'antd';
+import { Pencil, Trash2 } from 'lucide-react';
 import { DataTable } from '../DataTable';
 import type { TableQuery } from '../../useTableQuery';
 import type { Neighborhood } from '../admin-types';
@@ -8,10 +9,11 @@ interface Props {
   query: TableQuery<Neighborhood>;
   onCreate: () => void;
   onEdit: (neighborhood: Neighborhood) => void;
+  onDelete: (id: string) => void;
 }
 
 /** Mahallalar — tizimning eng yuqori bo'linishi. */
-export function NeighborhoodsTab({ query, onCreate, onEdit }: Props) {
+export function NeighborhoodsTab({ query, onCreate, onEdit, onDelete }: Props) {
   const columns: TableProps<Neighborhood>['columns'] = [
     {
       title: 'Nomi',
@@ -25,35 +27,20 @@ export function NeighborhoodsTab({ query, onCreate, onEdit }: Props) {
       key: 'region',
       render: (v: string | null) => v ?? <span style={{ opacity: 0.5 }}>—</span>,
     },
-    {
-      title: 'Radius',
-      dataIndex: 'radiusMeters',
-      key: 'radiusMeters',
-      align: 'right',
-      render: (v: number | null) =>
-        v ? `${v.toLocaleString('uz-UZ')} m` : <span style={{ opacity: 0.5 }}>—</span>,
-    },
-    {
-      title: 'Markaz',
-      key: 'center',
-      render: (_, n) =>
-        n.centerLat && n.centerLng ? (
-          <span style={{ fontSize: 12, opacity: 0.75 }}>
-            {n.centerLat}, {n.centerLng}
-          </span>
-        ) : (
-          <Tag>koordinatasiz</Tag>
-        ),
-    },
+
     {
       title: 'Amallar',
       key: 'actions',
       fixed: 'right',
+      width: 100,
       render: (_, n) => (
         <Space size="small">
-          <Button size="small" onClick={() => onEdit(n)}>
-            Tahrirlash
-          </Button>
+          <Tooltip title="Tahrirlash">
+            <Button size="small" icon={<Pencil size={14} />} onClick={() => onEdit(n)} />
+          </Tooltip>
+          <Tooltip title="O'chirish">
+            <Button size="small" danger icon={<Trash2 size={14} />} onClick={() => onDelete(n.id)} />
+          </Tooltip>
         </Space>
       ),
     },

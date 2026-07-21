@@ -78,9 +78,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (session?.accessToken) {
       headers.set('Authorization', `Bearer ${session.accessToken}`);
     }
-    if (session?.activeRole?.role) {
-      headers.set('X-Active-Role', session.activeRole.role);
-    }
 
     const res = await fetch(`${API_URL}${path}`, { ...options, headers });
 
@@ -94,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (res.status === 204) return null;
 
     const json = await res.json();
-    if (!res.ok) throw new Error(json.error?.message ?? 'So\'rov bajarilmadi');
+    if (!res.ok) throw new Error(json.error?.message ?? json.message ?? 'So\'rov bajarilmadi');
 
     return json;
   };

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { Permission, listStoresQuerySchema } from '@qorgon/shared';
+import { Permission, listStoresQuerySchema, phoneNumberSchema } from '@qorgon/shared';
 import { StoreStatus } from '@qorgon/types';
 import { getAuth } from '../../plugins/auth.plugin';
 
@@ -10,7 +10,10 @@ const createStoreBodySchema = z.object({
   name: z.string().min(2).max(100),
   category: z.string().max(50).optional(),
   address: z.string().max(200).optional(),
-  phoneNumber: z.string().max(20).optional(),
+  // MUHIM: aynan `phoneNumberSchema` — erkin matn EMAS. Do'kon aynan shu
+  // raqam orqali egasiga bog'lanadi (role-claim.service.ts), shuning uchun
+  // ikkala tomon ham bir xil `+998XXXXXXXXX` ko'rinishida saqlanishi shart.
+  phoneNumber: phoneNumberSchema.optional(),
   neighborhoodId: z.string().uuid(),
 });
 
@@ -18,7 +21,10 @@ const updateStoreBodySchema = z.object({
   name: z.string().min(2).max(100),
   category: z.string().max(50).optional(),
   address: z.string().max(200).optional(),
-  phoneNumber: z.string().max(20).optional(),
+  // MUHIM: aynan `phoneNumberSchema` — erkin matn EMAS. Do'kon aynan shu
+  // raqam orqali egasiga bog'lanadi (role-claim.service.ts), shuning uchun
+  // ikkala tomon ham bir xil `+998XXXXXXXXX` ko'rinishida saqlanishi shart.
+  phoneNumber: phoneNumberSchema.optional(),
 });
 
 const updateStoreStatusSchema = z.object({
@@ -72,7 +78,12 @@ export async function adminStoreRoutes(fastify: FastifyInstance): Promise<void> 
     {
       preHandler: [
         fastify.requireAuth,
-        fastify.requirePermission(Permission.STORE_MANAGE_NEIGHBORHOOD),
+        fastify.requireAnyPermission(
+          // SUPER_ADMIN o'z mahallasida, ADMIN esa tizim bo'ylab.
+          // Qamrov keyin `assertNeighborhoodScope` bilan tekshiriladi.
+          Permission.STORE_MANAGE_NEIGHBORHOOD,
+          Permission.STORE_MANAGE_ALL,
+        ),
       ],
     },
     async (request, reply) => {
@@ -90,7 +101,12 @@ export async function adminStoreRoutes(fastify: FastifyInstance): Promise<void> 
     {
       preHandler: [
         fastify.requireAuth,
-        fastify.requirePermission(Permission.STORE_MANAGE_NEIGHBORHOOD),
+        fastify.requireAnyPermission(
+          // SUPER_ADMIN o'z mahallasida, ADMIN esa tizim bo'ylab.
+          // Qamrov keyin `assertNeighborhoodScope` bilan tekshiriladi.
+          Permission.STORE_MANAGE_NEIGHBORHOOD,
+          Permission.STORE_MANAGE_ALL,
+        ),
       ],
     },
     async (request, reply) => {

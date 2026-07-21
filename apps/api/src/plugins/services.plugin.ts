@@ -8,7 +8,7 @@ import { TokenService } from '../modules/auth/token.service';
 import { IdentityService } from '../modules/auth/identity.service';
 import { PasswordService } from '@qorgon/crypto';
 import { AuthService } from '../modules/auth/auth.service';
-import { RoleSwitchService } from '../modules/roles/role-switch.service';
+import { RoleClaimService } from '../modules/roles/role-claim.service';
 import { AuditService } from '../shared/services/audit.service';
 import { InviteCodeRepository } from '../modules/invite-codes/invite-code.repository';
 import { InviteCodeService } from '../modules/invite-codes/invite-code.service';
@@ -31,7 +31,7 @@ declare module 'fastify' {
     identityService: IdentityService;
     authService: AuthService;
     passwordService: PasswordService;
-    roleSwitchService: RoleSwitchService;
+    roleClaimService: RoleClaimService;
     auditService: AuditService;
     inviteCodeService: InviteCodeService;
     settingsService: SettingsService;
@@ -98,7 +98,6 @@ async function servicesPlugin(fastify: FastifyInstance): Promise<void> {
     new AuthService(prisma, telegramVerify, tokenService, identityService, passwordService),
   );
   fastify.decorate('passwordService', passwordService);
-  fastify.decorate('roleSwitchService', new RoleSwitchService(prisma, identityService));
 
   const auditService = new AuditService(prisma);
   fastify.decorate('auditService', auditService);
@@ -130,7 +129,13 @@ async function servicesPlugin(fastify: FastifyInstance): Promise<void> {
   );
   const courierService = new CourierService(prisma);
   const neighborhoodService = new NeighborhoodService(prisma);
-  const userService = new UserService(prisma, identityService, neighborhoodService);
+  const roleClaimService = new RoleClaimService(prisma, identityService);
+  const userService = new UserService(
+    prisma,
+    identityService,
+    neighborhoodService,
+    roleClaimService,
+  );
   const storeService = new StoreService(prisma, userService);
   const orderService = new OrderService(
     prisma,
@@ -147,6 +152,7 @@ async function servicesPlugin(fastify: FastifyInstance): Promise<void> {
   fastify.decorate('webSocketService', webSocketService);
   fastify.decorate('realtimePublisher', realtimePublisher);
   fastify.decorate('neighborhoodService', neighborhoodService);
+  fastify.decorate('roleClaimService', roleClaimService);
   fastify.decorate('userService', userService);
   fastify.decorate('storeService', storeService);
   fastify.decorate('orderService', orderService);

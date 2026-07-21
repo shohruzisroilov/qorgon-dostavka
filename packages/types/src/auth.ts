@@ -1,7 +1,7 @@
 import type { RoleName, UserRoleStatus } from './enums';
 
 /**
- * Foydalanuvchining BITTA rol biriktirmasi.
+ * Foydalanuvchining rol biriktirmasi — har bir userda aynan bittasi.
  *
  * Bu shunchaki "rol nomi" emas — bu "qaysi mahallada, qaysi do'kon/kuryer
  * yozuviga bog'langan holda" degan to'liq kontekst. Aynan shu sababli
@@ -32,9 +32,15 @@ export interface AuthContext {
   telegramId: string | null;
   isBlocked: boolean;
   tokenVersion: number;
-  /** Faqat ACTIVE statusdagi biriktirmalar. SUSPENDED bu yerga tushmaydi. */
-  roles: RoleAssignment[];
-  /** Shu so'rov uchun hal qilingan faol rol. */
+  /**
+   * Foydalanuvchining yagona roli.
+   *
+   * Nomi tarixiy — ilgari bu bir nechta rol orasidan har so'rovda hal
+   * qilinadigan tanlov edi. Endi tanlov yo'q, lekin nom saqlab
+   * qolindi: `auth.activeRole.role` / `.neighborhoodId` / `.storeId`
+   * o'nlab guard va servisda ishlatiladi va ularning hech biri
+   * o'zgarishi shart emas.
+   */
   activeRole: RoleAssignment;
   /** activeRole.role asosida hisoblangan ruxsatlar to'plami. */
   permissions: ReadonlySet<string>;
@@ -42,13 +48,17 @@ export interface AuthContext {
   sessionId: string;
 }
 
-/** Redis'da cache'lanadigan qism (activeRole so'rovga bog'liq, cache'lanmaydi). */
+/** Redis'da cache'lanadigan qism. */
 export type CachedIdentity = Pick<
   AuthContext,
-  'userId' | 'telegramId' | 'isBlocked' | 'tokenVersion' | 'roles'
+  'userId' | 'telegramId' | 'isBlocked' | 'tokenVersion'
 > & {
-  /** User jadvalidagi doimiy tanlov. */
-  defaultUserRoleId: string | null;
+  /**
+   * `null` — rol SUSPENDED yoki umuman biriktirilmagan. Bunday
+   * foydalanuvchi autentifikatsiyadan o'tadi, lekin hech qanday
+   * himoyalangan amalni bajara olmaydi.
+   */
+  role: RoleAssignment | null;
 };
 
 // ─────────────────────────────────────────────────────────────────────
@@ -111,7 +121,7 @@ export interface AuthSessionDto {
   /** Access token amal qilish muddati (soniyalarda) — client refresh'ni rejalashtiradi. */
   expiresIn: number;
   user: AuthenticatedUserDto;
-  roles: RoleAssignmentDto[];
-  activeRole: RoleAssignmentDto;
+  /** Yagona rol — client shu asosda qaysi interfeysni ochishni hal qiladi. */
+  role: RoleAssignmentDto;
   permissions: string[];
 }

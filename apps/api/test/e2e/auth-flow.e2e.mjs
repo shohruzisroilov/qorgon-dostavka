@@ -7,13 +7,14 @@
  * orasidagi `instanceof` buzilishi — u aynan shu yerda topilgan).
  *
  * Ishga tushirish:
- *   1. podman/docker: postgres + redis
- *   2. pnpm --filter @qorgon/database exec prisma migrate deploy && tsx prisma/seed.ts
- *   3. pnpm --filter @qorgon/api dev
- *   4. node apps/api/test/e2e/auth-flow.e2e.mjs
+ *   pnpm db:up && pnpm db:migrate && pnpm db:seed
+ *   pnpm --filter @qorgon/api dev
+ *   node --env-file=.env apps/api/test/e2e/auth-flow.e2e.mjs
  *
- * BOT_TOKEN .env dagi TELEGRAM_BOT_TOKEN bilan bir xil bo'lishi SHART —
- * initData imzosi shu token bilan quriladi.
+ * `--env-file=.env` SHART: `initData` imzosi haqiqiy `TELEGRAM_BOT_TOKEN`
+ * bilan quriladi. Ilgari bu yerda token QATTIQ YOZILGAN o'rin bosuvchi
+ * qiymat edi ("...ReplaceWithReal"), ya'ni skript birinchi qadamdayoq
+ * imzo mos kelmasligi sababli yiqilardi.
  *
  * Skript idempotent: bir necha marta ishga tushirish mumkin. Faqat
  * /auth/telegram rate limiti (10/min) sababli ketma-ket ishga tushirishlar
@@ -22,8 +23,18 @@
 
 import { createHmac } from 'node:crypto';
 
-const BOT_TOKEN = '123456789:AAExampleBotTokenReplaceWithReal';
-const BASE = 'http://localhost:3000/api/v1';
+const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const BASE = process.env.E2E_BASE_URL ?? 'http://localhost:3000/api/v1';
+const ADMIN_USERNAME = process.env.BOOTSTRAP_ADMIN_USERNAME ?? 'admin';
+const ADMIN_PASSWORD = process.env.BOOTSTRAP_ADMIN_PASSWORD ?? 'admin_dev_parol_12345';
+
+if (!BOT_TOKEN) {
+  console.error(
+    '\n✗ TELEGRAM_BOT_TOKEN yo\'q.\n' +
+      '  Skriptni `node --env-file=.env ...` bilan ishga tushiring.\n',
+  );
+  process.exit(1);
+}
 
 function buildInitData(user) {
   const params = {
@@ -45,7 +56,10 @@ function buildInitData(user) {
 async function call(method, path, { body, token, activeRole } = {}) {
   const headers = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
+  // `X-Active-Role` ENDI SERVER TOMONIDAN O'QILMAYDI. U bu yerda ataylab
+  // qoldirilgan — 4-bo'limda uning e'tiborsiz qolishini tekshiramiz.
   if (activeRole) headers['X-Active-Role'] = activeRole;
+
   const res = await fetch(BASE + path, {
     method,
     headers,
@@ -65,13 +79,21 @@ function check(label, cond, extra = '') {
 }
 
 console.log('\n══ 1. YANGI FOYDALANUVCHI LOGIN ══');
-const newUser = { id: 555666777, first_name: 'Yangi', last_name: 'Mijoz', username: 'yangi_mijoz' };
+// Har ishga tushirishda BOSHQA telegramId: aks holda ikkinchi marta
+// ishga tushirilganda user allaqachon boshqa rolga ega bo'lishi mumkin.
+const newUser = {
+  id: 500000000 + (Date.now() % 90000000),
+  first_name: 'Yangi',
+  last_name: 'Mijoz',
+  username: 'yangi_mijoz',
+};
 const login = await call('POST', '/auth/telegram', { body: { initData: buildInitData(newUser) } });
-check('HTTP 200', login.status === 200, `oldi: ${login.status}`);
+check('HTTP 200', login.status === 200, `oldi: ${login.status} ${JSON.stringify(login.json).slice(0, 120)}`);
 const session = login.json?.data;
 check('accessToken qaytdi', typeof session?.accessToken === 'string');
 check('refreshToken qaytdi', typeof session?.refreshToken === 'string');
-check('CUSTOMER roli avtomatik berildi', session?.activeRole?.role === 'CUSTOMER', session?.activeRole?.role);
+check('CUSTOMER roli avtomatik berildi', session?.role?.role === 'CUSTOMER', session?.role?.role);
+check('javobda YAGONA rol bor (massiv emas)', session?.role !== undefined && session?.roles === undefined);
 check('permissions bo\'sh emas', (session?.permissions?.length ?? 0) > 0, `${session?.permissions?.length} ta`);
 check('order:create ruxsati bor', session?.permissions?.includes('order:create'));
 check('balance:topup ruxsati YO\'Q', !session?.permissions?.includes('balance:topup'));
@@ -85,89 +107,72 @@ console.log('\n══ 3. GET /auth/me ══');
 const me = await call('GET', '/auth/me', { token: session.accessToken });
 check('HTTP 200', me.status === 200, `oldi: ${me.status}`);
 check('userId mos', me.json?.data?.userId === session?.user?.id);
-check('roles massivi bor', Array.isArray(me.json?.data?.roles));
+check('yagona `role` maydoni qaytadi', me.json?.data?.role?.role === 'CUSTOMER');
+check('eski `roles` massivi YO\'Q', me.json?.data?.roles === undefined);
 
 console.log('\n══ 4. HUQUQ OSHIRISHGA URINISH (asosiy xavfsizlik testi) ══');
+// Ilgari server header'ni o'qib, mos kelmasa 403 berardi. Endi u umuman
+// O'QILMAYDI: rol faqat DB'dan olinadi. Ya'ni kutilgan natija — 403 emas,
+// balki header'ning HECH QANDAY TA'SIR QILMASLIGI.
 const escalate = await call('GET', '/auth/me', { token: session.accessToken, activeRole: 'ADMIN' });
-check('403 qaytdi', escalate.status === 403, `oldi: ${escalate.status}`);
-check('kod ROLE_NOT_ASSIGNED', escalate.json?.error?.code === 'ROLE_NOT_ASSIGNED', escalate.json?.error?.code);
-const escalate2 = await call('GET', '/auth/me', { token: session.accessToken, activeRole: 'SUPER_ADMIN' });
-check('SUPER_ADMIN ham 403', escalate2.status === 403);
+check('HTTP 200 (header e\'tiborsiz qoldi)', escalate.status === 200, `oldi: ${escalate.status}`);
+check('rol hamon CUSTOMER', escalate.json?.data?.role?.role === 'CUSTOMER', escalate.json?.data?.role?.role);
+check('ADMIN ruxsatlari BERILMADI', !escalate.json?.data?.permissions?.includes('settings:manage'));
+check('user:block ham yo\'q', !escalate.json?.data?.permissions?.includes('user:block'));
 
 console.log('\n══ 5. BUZILGAN TOKEN ══');
 const badToken = await call('GET', '/auth/me', { token: session.accessToken.slice(0, -4) + 'XXXX' });
 check('401 qaytdi', badToken.status === 401, `oldi: ${badToken.status}`);
 check('sir sizmadi', !JSON.stringify(badToken.json).includes('internalDetail'));
 
-console.log('\n══ 6. BOOTSTRAP ADMIN — KO\'P ROLLI ══');
-const adminUser = { id: 111222333, first_name: 'Bootstrap', last_name: 'Admin' };
-const adminLogin = await call('POST', '/auth/telegram', { body: { initData: buildInitData(adminUser) } });
+console.log('\n══ 6. ADMIN — PAROL BILAN KIRISH ══');
+// Admin Telegram orqali EMAS, sayt orqali kiradi. Ilgari bu bo'lim
+// telegramId=111222333 bilan kirishga urinardi va `BOOTSTRAP_ADMIN_TELEGRAM_ID`
+// o'rnatilmagan bo'lsa oddiy mijoz yaratib, keyingi tekshiruvlarni yiqitardi.
+const adminLogin = await call('POST', '/auth/login', {
+  body: { username: ADMIN_USERNAME, password: ADMIN_PASSWORD },
+});
 check('HTTP 200', adminLogin.status === 200, `oldi: ${adminLogin.status}`);
 const adminSession = adminLogin.json?.data;
-check('2 ta roli bor', adminSession?.roles?.length === 2, `${adminSession?.roles?.length} ta`);
-check('ADMIN roli mavjud', adminSession?.roles?.some((r) => r.role === 'ADMIN'));
-check('CUSTOMER roli mavjud', adminSession?.roles?.some((r) => r.role === 'CUSTOMER'));
-// Faol rol oldingi ishga tushirishdan qolgan bo'lishi mumkin (doimiy almashtirish
-// DB'ga yoziladi), shuning uchun uni header orqali aniq tanlaymiz.
-const asAdmin = await call('GET', '/auth/me', { token: adminSession.accessToken, activeRole: 'ADMIN' });
-check('ADMIN rolida settings:manage bor', asAdmin.json?.data?.permissions?.includes('settings:manage'));
-check('ADMIN rolida user:block bor', asAdmin.json?.data?.permissions?.includes('user:block'));
+check('roli ADMIN', adminSession?.role?.role === 'ADMIN', adminSession?.role?.role);
+check('ADMIN global — mahallaga bog\'lanmagan', adminSession?.role?.neighborhoodId === null);
+check('settings:manage bor', adminSession?.permissions?.includes('settings:manage'));
+check('user:block bor', adminSession?.permissions?.includes('user:block'));
 
-console.log('\n══ 7. ROL ALMASHTIRISH (header orqali) ══');
-const asCustomer = await call('GET', '/auth/me', { token: adminSession.accessToken, activeRole: 'CUSTOMER' });
-check('HTTP 200', asCustomer.status === 200, `oldi: ${asCustomer.status}`);
-check('faol rol CUSTOMER bo\'ldi', asCustomer.json?.data?.activeRole?.role === 'CUSTOMER');
-check('endi settings:manage YO\'Q', !asCustomer.json?.data?.permissions?.includes('settings:manage'));
-check('endi order:create BOR', asCustomer.json?.data?.permissions?.includes('order:create'));
+console.log('\n══ 7. MIJOZ ADMIN ENDPOINT\'IGA KIRA OLMAYDI ══');
+const forbidden = await call('GET', '/admin/neighborhoods', { token: session.accessToken });
+check('403 qaytdi', forbidden.status === 403, `oldi: ${forbidden.status}`);
 
-console.log('\n══ 8. DOIMIY ROL ALMASHTIRISH ══');
-const customerRoleId = adminSession.roles.find((r) => r.role === 'CUSTOMER')?.userRoleId;
+console.log('\n══ 8. ROL ALMASHTIRISH ENDPOINT\'I OLIB TASHLANGAN ══');
+// Bitta userda bitta rol bo'lgach, almashtiriladigan narsa qolmadi.
 const switched = await call('POST', '/auth/roles/switch', {
   token: adminSession.accessToken,
-  body: { userRoleId: customerRoleId },
+  body: { userRoleId: adminSession.role.userRoleId },
 });
-check('HTTP 200', switched.status === 200, `oldi: ${switched.status}`);
-check('CUSTOMER ga o\'tdi', switched.json?.data?.activeRole?.role === 'CUSTOMER');
-const meAfter = await call('GET', '/auth/me', { token: adminSession.accessToken });
-check('header\'siz ham CUSTOMER', meAfter.json?.data?.activeRole?.role === 'CUSTOMER', meAfter.json?.data?.activeRole?.role);
+check('404 qaytdi', switched.status === 404, `oldi: ${switched.status}`);
 
-console.log('\n══ 9. BEGONA userRoleId BILAN ALMASHTIRISH ══');
-const stolen = await call('POST', '/auth/roles/switch', {
-  token: session.accessToken,
-  body: { userRoleId: customerRoleId },
-});
-check('403 qaytdi', stolen.status === 403, `oldi: ${stolen.status}`);
-check('kod ROLE_NOT_ASSIGNED', stolen.json?.error?.code === 'ROLE_NOT_ASSIGNED');
-
-console.log('\n══ 10. REFRESH TOKEN ROTATSIYASI ══');
+console.log('\n══ 9. REFRESH TOKEN ROTATSIYASI ══');
 const r1 = await call('POST', '/auth/refresh', { body: { refreshToken: session.refreshToken } });
 check('HTTP 200', r1.status === 200, `oldi: ${r1.status}`);
 check('yangi refreshToken berildi', r1.json?.data?.refreshToken !== session.refreshToken);
+check('javobda yagona rol', r1.json?.data?.role?.role === 'CUSTOMER');
 
-console.log('\n══ 11. REUSE DETECTION (eski tokenni qayta ishlatish) ══');
+console.log('\n══ 10. REUSE DETECTION (eski tokenni qayta ishlatish) ══');
 const reuse = await call('POST', '/auth/refresh', { body: { refreshToken: session.refreshToken } });
 check('401 qaytdi', reuse.status === 401, `oldi: ${reuse.status}`);
 check('kod SESSION_REVOKED', reuse.json?.error?.code === 'SESSION_REVOKED', reuse.json?.error?.code);
 const afterReuse = await call('POST', '/auth/refresh', { body: { refreshToken: r1.json.data.refreshToken } });
 check('yangi token ham bekor qilindi (oila yopildi)', afterReuse.status === 401, `oldi: ${afterReuse.status}`);
 
-console.log('\n══ 12. VALIDATSIYA ══');
+console.log('\n══ 11. VALIDATSIYA ══');
 const badBody = await call('POST', '/auth/telegram', { body: { initData: '' } });
 check('bo\'sh initData → 400', badBody.status === 400, `oldi: ${badBody.status}`);
 check('kod VALIDATION_ERROR', badBody.json?.error?.code === 'VALIDATION_ERROR');
-const badSwitch = await call('POST', '/auth/roles/switch', {
-  token: adminSession.accessToken,
-  body: { userRoleId: 'uuid-emas' },
+const badLogin = await call('POST', '/auth/login', {
+  body: { username: ADMIN_USERNAME, password: 'butunlay-notogri-parol' },
 });
-check('noto\'g\'ri uuid → 400', badSwitch.status === 400, `oldi: ${badSwitch.status}`);
-
-// Testni qayta ishga tushirish mumkin bo'lishi uchun admin'ning faol rolini
-// ADMIN holatiga qaytaramiz.
-const adminRoleId = adminSession.roles.find((r) => r.role === 'ADMIN')?.userRoleId;
-await call('POST', '/auth/roles/switch', {
-  token: adminSession.accessToken,
-  body: { userRoleId: adminRoleId },
-});
+check('noto\'g\'ri parol → 401', badLogin.status === 401, `oldi: ${badLogin.status}`);
+check('xabar loginni oshkor qilmaydi', badLogin.json?.error?.message === 'Login yoki parol noto\'g\'ri');
 
 console.log(`\n${'═'.repeat(50)}`);
 console.log(failures === 0 ? `✓ BARCHA TEKSHIRUVLAR O'TDI` : `✗ ${failures} ta tekshiruv YIQILDI`);

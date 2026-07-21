@@ -1,3 +1,4 @@
+import { Select } from 'antd';
 import type { CourierStat, Neighborhood, StoreStat } from '../admin-types';
 
 interface Props {
@@ -19,31 +20,22 @@ interface Props {
 }
 
 /**
- * Statistika filtrlari.
- *
- * ══════════════════════════════════════════════════════════════════════
- *  Filtr avtomatik qo'llanmaydi
- *
- *  Har bir o'zgarishda so'rov yuborilsa, sana kiritayotgan admin
- *  "2026-0..." holatida ham so'rov jo'natardi. `/admin/stats` esa
- *  butun tizim bo'yicha agregatsiya — qimmat so'rov. Shuning uchun
- *  aniq "Filtrni qo'llash" tugmasi bor.
- *
- *  Do'kon va kuryer ro'yxatlari statistikaning O'ZIDAN olinadi
- *  (`stores` / `couriers`), alohida so'rov emas.
- * ══════════════════════════════════════════════════════════════════════
+ * Statistika filtrlari (Ant Design Select bilan).
  */
 export function StatsFilters(props: Props) {
   const small = { padding: '6px', fontSize: '12px' };
-  const labelSmall = { fontSize: '10px' };
+  const labelSmall = { fontSize: '10px', color: 'rgba(255,255,255,0.45)', display: 'block', marginBottom: 4 };
 
   return (
-    <div className="card-glass" style={{ marginBottom: '20px' }}>
-      <h4 style={{ fontSize: '14px', marginBottom: '12px', color: 'var(--color-accent)' }}>
+    <div className="card-glass" style={{ marginBottom: '20px', padding: '16px' }}>
+      <h4 style={{ fontSize: '14px', marginBottom: '12px', color: 'var(--color-accent)', fontWeight: 600 }}>
         📊 Filtrlar
       </h4>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
+      {/* `datetime-local` input'i ~180px dan tor bo'lsa sana va vaqt
+          qismlari kesiladi — shuning uchun minimal kenglik shu qiymatda,
+          sig'masa maydonlar ustma-ust tushadi. */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px', marginBottom: '12px' }}>
         <div>
           <label className="input-label" style={labelSmall}>
             Boshlanish sanasi
@@ -70,62 +62,56 @@ export function StatsFilters(props: Props) {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '16px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px', marginBottom: '16px' }}>
         <div>
           <label className="input-label" style={labelSmall}>
             Mahalla bo'yicha
           </label>
-          <select
-            className="input-glass"
-            style={small}
-            value={props.neighborhoodId}
-            onChange={(e) => props.setNeighborhoodId(e.target.value)}
-          >
-            <option value="">Barcha mahallalar</option>
-            {props.neighborhoods.map((n) => (
-              <option key={n.id} value={n.id}>
-                {n.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            allowClear
+            placeholder="Barcha mahallalar"
+            value={props.neighborhoodId || undefined}
+            onChange={(v) => props.setNeighborhoodId(v || '')}
+            style={{ width: '100%' }}
+            options={props.neighborhoods.map((n) => ({
+              value: n.id,
+              label: n.name,
+            }))}
+          />
         </div>
 
         <div>
           <label className="input-label" style={labelSmall}>
             Do'kon bo'yicha
           </label>
-          <select
-            className="input-glass"
-            style={small}
-            value={props.storeId}
-            onChange={(e) => props.setStoreId(e.target.value)}
-          >
-            <option value="">Barcha do'konlar</option>
-            {props.stores.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            allowClear
+            placeholder="Barcha do'konlar"
+            value={props.storeId || undefined}
+            onChange={(v) => props.setStoreId(v || '')}
+            style={{ width: '100%' }}
+            options={props.stores.map((s) => ({
+              value: s.id,
+              label: s.name,
+            }))}
+          />
         </div>
 
         <div style={{ gridColumn: 'span 2' }}>
           <label className="input-label" style={labelSmall}>
             Kuryer bo'yicha
           </label>
-          <select
-            className="input-glass"
-            style={small}
-            value={props.courierId}
-            onChange={(e) => props.setCourierId(e.target.value)}
-          >
-            <option value="">Barcha kuryerlar</option>
-            {props.couriers.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.fullName}
-              </option>
-            ))}
-          </select>
+          <Select
+            allowClear
+            placeholder="Barcha kuryerlar"
+            value={props.courierId || undefined}
+            onChange={(v) => props.setCourierId(v || '')}
+            style={{ width: '100%' }}
+            options={props.couriers.map((c) => ({
+              value: c.id,
+              label: c.fullName,
+            }))}
+          />
         </div>
       </div>
 

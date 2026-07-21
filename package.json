@@ -3,6 +3,12 @@
   "private": true,
   "packageManager": "pnpm@9.12.0",
   "scripts": {
+    "dev": "turbo run dev",
+    "db:up": "podman-compose -f infra/docker-compose.yml up -d",
+    "db:down": "podman-compose -f infra/docker-compose.yml down",
+    "db:generate": "pnpm --filter @qorgon/database generate",
+    "db:migrate": "pnpm --filter @qorgon/database migrate:dev",
+    "db:seed": "pnpm --filter @qorgon/database seed",
     "dev:login": "node --env-file=.env scripts/dev-login.mjs",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",

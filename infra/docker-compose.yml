@@ -9,7 +9,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: qorgon
-      POSTGRES_PASSWORD: qorgon_dev_password
+      POSTGRES_PASSWORD: shohruz2003dev
       POSTGRES_DB: qorgon_dostavka
     ports:
       - '5432:5432'

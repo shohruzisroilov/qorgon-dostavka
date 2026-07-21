@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Routes } from '../routes';
 
@@ -11,7 +10,7 @@ import { Routes } from '../routes';
  * Telegram'ning `MainButton`i ekranning asosiy amalini oladi, shuning
  * uchun bu yerda faqat ekranlar orasidagi o'tish qoladi.
  */
-export function TabBar({ chip }: { chip: ReactNode }) {
+export function TabBar() {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -40,7 +39,6 @@ export function TabBar({ chip }: { chip: ReactNode }) {
         zIndex: 90,
       }}
     >
-      {chip}
       {tabs.map((tab) => {
         const active = location.pathname === tab.path;
         return (

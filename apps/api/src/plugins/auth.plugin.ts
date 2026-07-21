@@ -87,18 +87,15 @@ async function authPlugin(fastify: FastifyInstance): Promise<void> {
       );
     }
 
-    const requestedRole = request.headers['x-active-role'];
-    const activeRole = resolveActiveRole(
-      identity,
-      typeof requestedRole === 'string' ? requestedRole : undefined,
-    );
+    // `X-Active-Role` header ENDI O'QILMAYDI. Bitta userda bitta rol
+    // bo'lgach, client tanlaydigan narsa qolmadi — rol faqat DB'dan keladi.
+    const activeRole = resolveActiveRole(identity);
 
     request.auth = {
       userId: identity.userId,
       telegramId: identity.telegramId,
       isBlocked: identity.isBlocked,
       tokenVersion: identity.tokenVersion,
-      roles: identity.roles,
       activeRole,
       // Ruxsatlar HAR SO'ROVDA faol roldan qayta hisoblanadi — client
       // yuborgan yoki tokenda saqlangan qiymatdan emas.

@@ -38,12 +38,12 @@ export interface BalanceForm {
 export interface NeighborhoodForm {
   name: string;
   region: string;
-  centerLat: string;
-  centerLng: string;
-  radiusMeters: number;
 }
 
 export interface SuperAdminForm {
-  userId: string;
+  firstName: string;
+  lastName: string;
+  username: string;
+  password?: string;
   neighborhoodId: string;
 }

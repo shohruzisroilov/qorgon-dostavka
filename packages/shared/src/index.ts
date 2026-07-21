@@ -19,8 +19,6 @@ export {
   changePasswordSchema,
   refreshTokenSchema,
   logoutSchema,
-  switchRoleSchema,
-  activeRoleHeaderSchema,
 } from './schemas/auth.schema';
 
 export type {
@@ -29,7 +27,6 @@ export type {
   ChangePasswordInput,
   RefreshTokenInput,
   LogoutInput,
-  SwitchRoleInput,
 } from './schemas/auth.schema';
 
 // ── Pagination ──────────────────────────────────────────────────────
@@ -92,3 +89,16 @@ export type {
   ListOrdersQuery,
   AssignCourierInput,
 } from './schemas/customer.schema';
+
+// ── Formatlash (ko'rsatish uchun) ────────────────────────────────────
+export {
+  CURRENCY_LABEL,
+  groupDigits,
+  onlyDigits,
+  formatMoney,
+  formatMoneyWithCurrency,
+  formatMoneyInput,
+  formatPhone,
+  formatPhoneInput,
+  normalizePhone,
+} from './format';

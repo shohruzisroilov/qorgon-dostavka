@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Layout, Menu, Button, Avatar } from 'antd';
+import { useNavigate, useLocation, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import { useAdminData } from '../useAdminData';
 import { useRealtime } from '../useRealtime';
@@ -25,55 +27,61 @@ import { InviteCodeModal } from './modals/InviteCodeModal';
 import { NeighborhoodFormModal } from './modals/NeighborhoodFormModal';
 import { SuperAdminFormModal } from './modals/SuperAdminFormModal';
 
+const { Sider, Content } = Layout;
 
 /**
- * Admin paneli.
+ * Admin paneli karkasi.
  *
- * ══════════════════════════════════════════════════════════════════════
- *  Bu fayl faqat KARKAS
- *
- *  Sarlavha, bildirishnoma banneri, real-time ulanish va oltita modal
- *  shu yerda. Panellarning mazmuni `superadmin/` va `global/` da,
- *  ma'lumot va amallar `useAdminData.ts` da (react-query).
- *
- *  Kimga qaysi panel: `App.tsx` bu komponentni faqat ADMIN yoki
- *  SUPER_ADMIN roli bilan render qiladi, boshqa rollar `/` ga
- *  yo'naltiriladi. Shuning uchun bu yerda uchinchi holat yo'q.
- * ══════════════════════════════════════════════════════════════════════
+ * Ant Design Layout, Sider, Content va Menu yordamida to'liq qorong'u minimal uslubda yozilgan.
  */
 export default function AdminApp() {
-  const { session, loading, logout, fetchApi } = useAuth();
+  const { session, logout, fetchApi } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
 
-  const role = session?.activeRole?.role;
+  const role = session?.role?.role;
   const isGlobalAdmin = role === 'ADMIN';
   const isSuperAdmin = role === 'SUPER_ADMIN';
 
   const [error, setError] = useState<string | null>(null);
   const [notification, setNotification] = useState<string | null>(null);
 
+  /**
+   * Yon menyu holati.
+   *
+   * ══════════════════════════════════════════════════════════════════
+   *  Mobilda menyu — QOPLAMA (overlay), surgich emas
+   *
+   *  `Layout` — flex qator, shuning uchun ochiq `Sider` kontentni
+   *  yonga SIQADI. 360px ekranda 260px menyu kontentga 100px qoldiradi
+   *  — amalda sahifa o'qib bo'lmas holga keladi. Shu sababli tor
+   *  ekranda sider `position: fixed` bilan kontent USTIDAN chiqadi
+   *  (`.admin-sider--overlay`), orqasida esa scrim turadi.
+   * ══════════════════════════════════════════════════════════════════
+   */
+  const [isNarrow, setIsNarrow] = useState(false);
+  const [menuCollapsed, setMenuCollapsed] = useState(false);
+
+  const menuOverlayOpen = isNarrow && !menuCollapsed;
+
+  // URL marshrutidan aktiv menyu kalitini aniqlash (boshlanishidagi "/" belgisini olib tashlaymiz)
+  const currentKey = location.pathname === '/' ? 'dashboard' : location.pathname.substring(1);
+
   const admin = useAdminData({
     fetchApi,
     isAdmin: isGlobalAdmin,
     isSuperAdmin,
-    defaultNeighborhoodId: session?.activeRole?.neighborhoodId,
+    // So'rovlar shu qiymat bo'yicha cheklanadi — ochiq bo'limga
+    // keraksiz endpoint chaqirilmaydi.
+    activeTab: currentKey,
+    defaultNeighborhoodId: session?.role?.neighborhoodId,
     onError: (message) => setError(message || null),
   });
 
-  // Boshlang'ich yuklash uchun `useEffect` KERAK EMAS: react-query
-  // `enabled` bayrog'iga qarab o'zi so'raydi va rol o'zgarganda
-  // kerakli so'rov ishga tushadi.
   const { actionLoading } = admin;
 
-  /**
-   * Real-time.
-   *
-   * Admin uchun har bir hodisaning matni muhim emas — u aniq bir
-   * buyurtmani kuzatmayapti. Muhimi ro'yxat eskirmasligi, shuning
-   * uchun ixtiyoriy hodisa ma'lumotni qayta yuklaydi.
-   */
-  const { status: realtimeStatus } = useRealtime({
-    accessToken:
-      session && session.accessToken !== 'mock-access-token' ? session.accessToken : null,
+  useRealtime({
+    accessToken: session?.accessToken ?? null,
     role,
     handlers: {
       onEvent: () => void admin.refresh(),
@@ -81,149 +89,218 @@ export default function AdminApp() {
     },
   });
 
-  // Rol almashtirish BU YERDA YO'Q. Bu sayt faqat boshqaruv uchun;
-  // admin mijoz ham bo'lsa, mijoz ekranlariga Telegram mini-app
-  // orqali kiradi. Ilgari bu tugma bor edi, chunki panel mini-app
-  // ichida yashardi.
+  // Yon menyu elementlari
+  const menuItems = isGlobalAdmin
+    ? [
+        { key: 'dashboard', icon: <IconStats />, label: 'Dashboard' },
+        { key: 'neighborhoods', icon: <IconNeighborhood />, label: 'Mahallalar' },
+        { key: 'super-admins', icon: <IconSuperAdmin />, label: 'Super Adminlar' },
+        { key: 'users', icon: <IconUsers />, label: 'Foydalanuvchilar' },
+        { key: 'settings', icon: <IconSettings />, label: 'Tariflar' },
+      ]
+    : [
+        { key: 'dashboard', icon: <IconDashboard />, label: 'Dashboard' },
+        { key: 'stores', icon: <IconStore />, label: "Do'konlar" },
+        { key: 'couriers', icon: <IconCourier />, label: 'Kuryerlar' },
+        { key: 'orders', icon: <IconOrder />, label: 'Buyurtmalar' },
+        { key: 'users', icon: <IconUsers />, label: 'Foydalanuvchilar' },
+        { key: 'settings', icon: <IconSettings />, label: 'Tariflar' },
+      ];
 
   return (
-    <div className="admin-panel admin-layout">
+    <Layout style={{ minHeight: '100vh', background: '#121214' }}>
       {notification && (
         <RealtimeBanner message={notification} onClose={() => setNotification(null)} />
       )}
 
-      {/* ── Sidebar ──────────────────────────────────────────────────── */}
-      <aside className="sidebar">
-        <div className="sidebar-brand">
-          <h2>Qo'rg'on Dostavka</h2>
-          <ConnectionDot status={realtimeStatus} />
-        </div>
+      {/* ── Sidebar (Sider) ─────────────────────────────────────────── */}
+      {/* Scrim: menyu ochiq bo'lganda kontentni xiralashtiradi va uni
+          bosish menyuni yopadi — mobil qoplama uchun kutilgan xatti-harakat. */}
+      {menuOverlayOpen && (
+        <div
+          className="admin-scrim"
+          role="presentation"
+          onClick={() => setMenuCollapsed(true)}
+        />
+      )}
 
-        <nav className="sidebar-menu">
-          {isGlobalAdmin ? (
-            <>
-              <button
-                className={`menu-item ${admin.globalTab === 'stats' ? 'active' : ''}`}
-                onClick={() => admin.setGlobalTab('stats')}
-              >
-                <IconStats />
-                <span>Statistika</span>
-              </button>
-              <button
-                className={`menu-item ${admin.globalTab === 'neighborhoods' ? 'active' : ''}`}
-                onClick={() => admin.setGlobalTab('neighborhoods')}
-              >
-                <IconNeighborhood />
-                <span>Mahallalar ({admin.neighborhoods.total})</span>
-              </button>
-              <button
-                className={`menu-item ${admin.globalTab === 'superAdmins' ? 'active' : ''}`}
-                onClick={() => admin.setGlobalTab('superAdmins')}
-              >
-                <IconSuperAdmin />
-                <span>Super Adminlar</span>
-              </button>
-              <button
-                className={`menu-item ${admin.globalTab === 'users' ? 'active' : ''}`}
-                onClick={() => admin.setGlobalTab('users')}
-              >
-                <IconUsers />
-                <span>Foydalanuvchilar ({admin.allUsers.total})</span>
-              </button>
-              <button
-                className={`menu-item ${admin.globalTab === 'settings' ? 'active' : ''}`}
-                onClick={() => admin.setGlobalTab('settings')}
-              >
-                <IconSettings />
-                <span>Tariflar</span>
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                className={`menu-item ${admin.adminTab === 'dashboard' ? 'active' : ''}`}
-                onClick={() => admin.setAdminTab('dashboard')}
-              >
-                <IconDashboard />
-                <span>Dashboard</span>
-              </button>
-              <button
-                className={`menu-item ${admin.adminTab === 'stores' ? 'active' : ''}`}
-                onClick={() => admin.setAdminTab('stores')}
-              >
-                <IconStore />
-                <span>Do'konlar ({admin.stores.total})</span>
-              </button>
-              <button
-                className={`menu-item ${admin.adminTab === 'couriers' ? 'active' : ''}`}
-                onClick={() => admin.setAdminTab('couriers')}
-              >
-                <IconCourier />
-                <span>Kuryerlar ({admin.couriers.total})</span>
-              </button>
-              <button
-                className={`menu-item ${admin.adminTab === 'orders' ? 'active' : ''}`}
-                onClick={() => admin.setAdminTab('orders')}
-              >
-                <IconOrder />
-                <span>Buyurtmalar ({admin.orders.total})</span>
-              </button>
-              <button
-                className={`menu-item ${admin.adminTab === 'users' ? 'active' : ''}`}
-                onClick={() => admin.setAdminTab('users')}
-              >
-                <IconUsers />
-                <span>Foydalanuvchilar ({admin.userRoles.total})</span>
-              </button>
-              <button
-                className={`menu-item ${admin.adminTab === 'settings' ? 'active' : ''}`}
-                onClick={() => admin.setAdminTab('settings')}
-              >
-                <IconSettings />
-                <span>Tariflar</span>
-              </button>
-            </>
-          )}
-        </nav>
-
-        <div className="sidebar-footer">
-          <div className="user-profile">
-            <IconUser />
-            <div className="user-info">
-              <span className="user-name">{session?.user.firstName}</span>
-              {session?.activeRole?.neighborhoodName && (
-                <span className="user-neighborhood">{session.activeRole.neighborhoodName}</span>
-              )}
-            </div>
+      <Sider
+        breakpoint="lg"
+        collapsedWidth="0"
+        width={260}
+        theme="dark"
+        collapsed={menuCollapsed}
+        onCollapse={setMenuCollapsed}
+        onBreakpoint={(broken) => {
+          setIsNarrow(broken);
+          // Tor ekranga o'tganda menyu yopiq boshlansin, kengga
+          // qaytganda esa o'z-o'zidan ochilsin.
+          setMenuCollapsed(broken);
+        }}
+        className={menuOverlayOpen ? 'admin-sider admin-sider--overlay' : 'admin-sider'}
+        style={{
+          background: '#121214',
+          borderRight: '1px solid #2e2e33',
+          zIndex: 1001,
+        }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '24px 16px' }}>
+          {/* Brend nomi */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24, padding: '0 8px' }}>
+            <h2 style={{
+              fontSize: 16,
+              fontWeight: 800,
+              margin: 0,
+              background: 'linear-gradient(135deg, #a78bfa, #818cf8)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+            }}>
+              Qo'rg'on Dostavka
+            </h2>
           </div>
-          <button className="btn-logout" onClick={logout}>
-            <IconLogout />
-            <span>Chiqish</span>
-          </button>
-        </div>
-      </aside>
 
-      {/* ── Asosiy kontent ───────────────────────────────────────────── */}
-      <div className="main-area">
-        <main className="content-container">
-          {loading || admin.initialLoading ? (
-            <div className="loading-state">
-              <IconRefresh />
+          {/* Menyu */}
+          <div style={{ flex: 1, overflowY: 'auto' }}>
+            <Menu
+              theme="dark"
+              mode="inline"
+              selectedKeys={[currentKey]}
+              onClick={({ key }) => {
+                navigate(key === 'dashboard' ? '/' : `/${key}`);
+                // Qoplama rejimida menyu o'zi yopilishi SHART — aks holda
+                // u yangi sahifa ustida ochiq qolib, uni to'sib turadi.
+                if (isNarrow) setMenuCollapsed(true);
+              }}
+              items={menuItems}
+              style={{ background: 'transparent', borderRight: 0 }}
+            />
+          </div>
+
+          {/* Profil va Chiqish */}
+          <div style={{ borderTop: '1px solid #27272a', paddingTop: 16, marginTop: 'auto' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 8px 16px 8px' }}>
+              <Avatar icon={<IconUser />} style={{ backgroundColor: '#6366f1' }} />
+              <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                <span style={{ fontSize: 13, fontWeight: 600, color: '#fafafa', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
+                  {session?.user.firstName}
+                </span>
+                {session?.role?.neighborhoodName && (
+                  <span style={{ fontSize: 11, color: 'rgba(255, 255, 255, 0.45)', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
+                    {session.role.neighborhoodName}
+                  </span>
+                )}
+              </div>
+            </div>
+            <Button
+              type="primary"
+              danger
+              icon={<IconLogout />}
+              onClick={logout}
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: 6,
+                fontWeight: 600,
+              }}
+            >
+              Chiqish
+            </Button>
+          </div>
+        </div>
+      </Sider>
+
+      {/* ── Asosiy Kontent qismi (Router bilan) ─────────────────────── */}
+      {/* `minWidth: 0` — flex bolasining standart `min-width: auto` qiymati
+          uni ichidagi eng keng elementdan (masalan jadval) kichrayishga
+          qo'ymaydi va butun sahifa gorizontal siljiydi. Nolga tushirish
+          jadvalning O'ZI siljishiga imkon beradi. */}
+      <Layout style={{ background: '#121214', minWidth: 0 }}>
+        <Content className="admin-content">
+          {admin.initialLoading ? (
+            <div className="loading-state" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '100px 0', color: 'rgba(255,255,255,0.45)' }}>
+              <span style={{ display: 'inline-block', animation: 'spin 1.5s linear infinite' }}>
+                <IconRefresh />
+              </span>
               <p style={{ marginTop: '12px' }}>Yuklanmoqda...</p>
             </div>
           ) : isGlobalAdmin ? (
-            <GlobalAdminPanel admin={admin} error={error} loading={actionLoading} />
+            <Routes>
+              <Route path="/" element={<GlobalAdminPanel tab="stats" admin={admin} error={error} loading={actionLoading} />} />
+              <Route path="/neighborhoods" element={<GlobalAdminPanel tab="neighborhoods" admin={admin} error={error} loading={actionLoading} />} />
+              <Route path="/super-admins" element={<GlobalAdminPanel tab="superAdmins" admin={admin} error={error} loading={actionLoading} />} />
+              <Route path="/users" element={<GlobalAdminPanel tab="users" admin={admin} error={error} loading={actionLoading} />} />
+              <Route path="/settings" element={<GlobalAdminPanel tab="settings" admin={admin} error={error} loading={actionLoading} />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
           ) : (
-            <SuperAdminPanel
-              admin={admin}
-              neighborhoodName={session?.activeRole?.neighborhoodName}
-              defaultNeighborhoodId={session?.activeRole?.neighborhoodId}
-              error={error}
-              loading={actionLoading}
-            />
+            <Routes>
+              <Route path="/" element={
+                <SuperAdminPanel
+                  tab="dashboard"
+                  admin={admin}
+                  neighborhoodName={session?.role?.neighborhoodName}
+                  defaultNeighborhoodId={session?.role?.neighborhoodId}
+                  error={error}
+                  loading={actionLoading}
+                />
+              } />
+              <Route path="/stores" element={
+                <SuperAdminPanel
+                  tab="stores"
+                  admin={admin}
+                  neighborhoodName={session?.role?.neighborhoodName}
+                  defaultNeighborhoodId={session?.role?.neighborhoodId}
+                  error={error}
+                  loading={actionLoading}
+                />
+              } />
+              <Route path="/couriers" element={
+                <SuperAdminPanel
+                  tab="couriers"
+                  admin={admin}
+                  neighborhoodName={session?.role?.neighborhoodName}
+                  defaultNeighborhoodId={session?.role?.neighborhoodId}
+                  error={error}
+                  loading={actionLoading}
+                />
+              } />
+              <Route path="/orders" element={
+                <SuperAdminPanel
+                  tab="orders"
+                  admin={admin}
+                  neighborhoodName={session?.role?.neighborhoodName}
+                  defaultNeighborhoodId={session?.role?.neighborhoodId}
+                  error={error}
+                  loading={actionLoading}
+                />
+              } />
+              <Route path="/users" element={
+                <SuperAdminPanel
+                  tab="users"
+                  admin={admin}
+                  neighborhoodName={session?.role?.neighborhoodName}
+                  defaultNeighborhoodId={session?.role?.neighborhoodId}
+                  error={error}
+                  loading={actionLoading}
+                />
+              } />
+              <Route path="/settings" element={
+                <SuperAdminPanel
+                  tab="settings"
+                  admin={admin}
+                  neighborhoodName={session?.role?.neighborhoodName}
+                  defaultNeighborhoodId={session?.role?.neighborhoodId}
+                  error={error}
+                  loading={actionLoading}
+                />
+              } />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
           )}
-        </main>
-      </div>
+        </Content>
+      </Layout>
 
       {/* ── Modallar ─────────────────────────────────────────────────── */}
 
@@ -283,67 +360,40 @@ export default function AdminApp() {
           form={admin.superAdminForm}
           setForm={admin.setSuperAdminForm}
           neighborhoods={admin.neighborhoodOptions}
+          editing={Boolean(admin.editingSuperAdmin)}
           loading={actionLoading}
           onSubmit={admin.handleAddSuperAdmin}
-          onClose={() => admin.setSuperAdminModalOpen(false)}
+          onClose={() => {
+            admin.setSuperAdminModalOpen(false);
+            admin.setEditingSuperAdmin(null);
+          }}
         />
       )}
-    </div>
+    </Layout>
   );
 }
 
-/** Real-time ulanish holati — sarlavhadagi rangli nuqta. */
-function ConnectionDot({ status }: { status: string }) {
-  const color =
-    status === 'connected'
-      ? 'var(--color-success)'
-      : status === 'connecting'
-        ? 'var(--color-warning, #f59e0b)'
-        : 'var(--color-danger)';
 
-  const title =
-    status === 'connected'
-      ? 'Real-time ulangan'
-      : status === 'connecting'
-        ? 'Ulanmoqda...'
-        : status === 'unauthorized'
-          ? "Ruxsat yo'q — qayta kiring"
-          : 'Ulanish uzildi, qayta urinilmoqda...';
-
-  return (
-    <span
-      title={title}
-      style={{
-        display: 'inline-block',
-        width: '8px',
-        height: '8px',
-        borderRadius: '50%',
-        background: color,
-      }}
-    />
-  );
-}
 
 function RealtimeBanner({ message, onClose }: { message: string; onClose: () => void }) {
   return (
     <div
-      className="fade-in"
       style={{
         position: 'fixed',
         top: '16px',
         left: '16px',
         right: '16px',
-        background: 'rgba(15, 19, 42, 0.95)',
-        border: '1px solid var(--color-primary-light)',
+        background: '#18181b',
+        border: '1px solid #27272a',
         padding: '16px',
-        borderRadius: 'var(--radius-md)',
+        borderRadius: '6px',
         zIndex: 2000,
-        boxShadow: 'var(--shadow-lg)',
+        boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
       }}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <p style={{ fontWeight: 'bold', color: '#fff', fontSize: '15px' }}>🔔 {message}</p>
-        <button onClick={onClose} style={{ background: 'transparent', color: 'var(--text-secondary)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <p style={{ fontWeight: 600, color: '#fafafa', fontSize: '14px', margin: 0 }}>🔔 {message}</p>
+        <button onClick={onClose} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'rgba(255, 255, 255, 0.45)' }}>
           ✕
         </button>
       </div>

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { Permission, listCouriersQuerySchema } from '@qorgon/shared';
+import { Permission, listCouriersQuerySchema, phoneNumberSchema } from '@qorgon/shared';
 import { getAuth } from '../../plugins/auth.plugin';
 
 const idParamSchema = z.object({ id: z.string().uuid() });
@@ -8,14 +8,22 @@ const idParamSchema = z.object({ id: z.string().uuid() });
 const createCourierBodySchema = z.object({
   fullName: z.string().min(2).max(100),
   vehicleType: z.string().max(50).optional(),
-  phoneNumber: z.string().max(20).optional(),
+  // MUHIM: aynan `phoneNumberSchema` — erkin matn EMAS. Kuryer aynan shu
+  // raqam orqali haqiqiy foydalanuvchiga bog'lanadi (role-claim.service.ts),
+  // shuning uchun ikkala tomon ham bir xil `+998XXXXXXXXX` ko'rinishida
+  // saqlanishi shart. Aks holda taqqoslash jimgina ishlamay qo'yadi.
+  phoneNumber: phoneNumberSchema.optional(),
   neighborhoodId: z.string().uuid(),
 });
 
 const updateCourierBodySchema = z.object({
   fullName: z.string().min(2).max(100),
   vehicleType: z.string().max(50).optional(),
-  phoneNumber: z.string().max(20).optional(),
+  // MUHIM: aynan `phoneNumberSchema` — erkin matn EMAS. Kuryer aynan shu
+  // raqam orqali haqiqiy foydalanuvchiga bog'lanadi (role-claim.service.ts),
+  // shuning uchun ikkala tomon ham bir xil `+998XXXXXXXXX` ko'rinishida
+  // saqlanishi shart. Aks holda taqqoslash jimgina ishlamay qo'yadi.
+  phoneNumber: phoneNumberSchema.optional(),
 });
 
 const updateCourierStatusSchema = z.object({
@@ -32,7 +40,10 @@ export async function adminCourierRoutes(fastify: FastifyInstance): Promise<void
     {
       preHandler: [
         fastify.requireAuth,
-        fastify.requirePermission(Permission.COURIER_READ_NEIGHBORHOOD),
+        fastify.requireAnyPermission(
+          Permission.COURIER_READ_NEIGHBORHOOD,
+          Permission.COURIER_MANAGE_ALL,
+        ),
       ],
     },
     async (request, reply) => {
@@ -73,7 +84,10 @@ export async function adminCourierRoutes(fastify: FastifyInstance): Promise<void
     {
       preHandler: [
         fastify.requireAuth,
-        fastify.requirePermission(Permission.COURIER_MANAGE_NEIGHBORHOOD),
+        fastify.requireAnyPermission(
+          Permission.COURIER_MANAGE_NEIGHBORHOOD,
+          Permission.COURIER_MANAGE_ALL,
+        ),
       ],
     },
     async (request, reply) => {
@@ -91,7 +105,10 @@ export async function adminCourierRoutes(fastify: FastifyInstance): Promise<void
     {
       preHandler: [
         fastify.requireAuth,
-        fastify.requirePermission(Permission.COURIER_MANAGE_NEIGHBORHOOD),
+        fastify.requireAnyPermission(
+          Permission.COURIER_MANAGE_NEIGHBORHOOD,
+          Permission.COURIER_MANAGE_ALL,
+        ),
       ],
     },
     async (request, reply) => {

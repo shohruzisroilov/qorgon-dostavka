@@ -16,43 +16,7 @@ export type { ViewType } from './form-types';
  * uchun mock ham, haqiqiy ma'lumot ham bir xil ko'rinadi va qolgan
  * kodda "mock'mi?" degan shart takrorlanmaydi.
  */
-const MOCK_TOKEN = 'mock-access-token';
 
-const MOCK_STORE = {
-  id: 'store-123',
-  name: "Qo'rg'on Minimarket",
-  category: 'Oziq-ovqat',
-  status: 'ACTIVE',
-  phoneNumber: '+998991234567',
-  address: "Navoiy ko'chasi, 22-uy",
-  neighborhoodId: 'n-1',
-  isOpen: true,
-};
-
-const MOCK_BALANCE = {
-  id: 'bal-123',
-  amount: '45000.00',
-  currency: 'UZS',
-  minThreshold: '10000.00',
-  isSufficient: true,
-};
-
-const MOCK_ORDER = {
-  id: 'ord-pending',
-  orderCode: '483920',
-  status: 'WAITING_FOR_STORE',
-  storeId: 'store-123',
-  storeName: "Qo'rg'on Minimarket",
-  customerName: 'Anvar Karimov',
-  customerPhone: '+998901234567',
-  subtotalAmount: '0.00',
-  deliveryFee: '0.00',
-  totalAmount: '0.00',
-  deliveryAddress: "Navoiy ko'chasi, 12-uy",
-  customerNote: null,
-  expiresAt: new Date(Date.now() + 4 * 60_000).toISOString(),
-  createdAt: new Date().toISOString(),
-};
 
 /**
  * Mini App holati.
@@ -74,17 +38,17 @@ const MOCK_ORDER = {
  * ══════════════════════════════════════════════════════════════════════
  */
 const useAppState = () => {
-  const { session, switchRole, redeemInvite, fetchApi } = useAuth();
+  const { session, redeemInvite, fetchApi } = useAuth();
   const queryClient = useQueryClient();
 
-  const role = session?.activeRole?.role;
+  const role = session?.role?.role;
   const isStoreOwner = role === 'STORE_OWNER';
   const isCourier = role === 'COURIER';
   const isSuperAdmin = role === 'SUPER_ADMIN';
   const isAdmin = role === 'ADMIN';
   const isCustomer = role === 'CUSTOMER';
 
-  const isMock = session?.accessToken === MOCK_TOKEN;
+
 
   const [currentView, setCurrentView] = useState<ViewType>('dashboard');
   const [localError, setLocalError] = useState<string | null>(null);
@@ -100,23 +64,7 @@ const useAppState = () => {
     queryKey: ['app', 'dashboard', role],
     enabled: Boolean(session) && !isAdmin && !isSuperAdmin,
     queryFn: async () => {
-      if (isMock) {
-        return {
-          orders: isCustomer ? [] : [MOCK_ORDER],
-          stores: [] as StoreTileLike[],
-          storeData: isStoreOwner ? MOCK_STORE : null,
-          courierData: isCourier
-            ? {
-                id: 'courier-123',
-                fullName: 'Test Kuryer',
-                phoneNumber: '+998901234567',
-                vehicleType: 'Moped',
-                isOnline: true,
-              }
-            : null,
-          balance: isCustomer ? null : MOCK_BALANCE,
-        };
-      }
+
 
       // Mijozda balans yo'q — u faqat buyurtma va do'konlarni ko'radi.
       if (isCustomer) {
@@ -141,7 +89,7 @@ const useAppState = () => {
       const courierData =
         isCourier && session
           ? {
-              id: session.activeRole?.courierId,
+              id: session.role?.courierId,
               fullName: `${session.user.firstName} ${session.user.lastName ?? ''}`.trim(),
               phoneNumber: session.user.phoneNumber,
               vehicleType: 'Moped',
@@ -175,20 +123,7 @@ const useAppState = () => {
     queryKey: ['app', 'transactions'],
     enabled: currentView === 'history' && Boolean(session),
     queryFn: async () => {
-      if (isMock) {
-        return [
-          {
-            id: 'tx-1',
-            type: 'COMMISSION_DEDUCTION',
-            direction: 'DEBIT',
-            amount: '2000.00',
-            balanceAfter: '43000.00',
-            relatedOrderCode: '483900',
-            note: 'Yetkazilgan buyurtma komissiyasi',
-            createdAt: new Date().toISOString(),
-          },
-        ];
-      }
+
       const res = await fetchApi('/balances/me/transactions?limit=20');
       return res.data ?? [];
     },
@@ -199,19 +134,7 @@ const useAppState = () => {
     queryKey: ['app', 'couriers'],
     enabled: currentView === 'couriers' && Boolean(session),
     queryFn: async () => {
-      if (isMock) {
-        return [
-          {
-            id: 'c-1',
-            fullName: 'Anvar Karimov',
-            phoneNumber: '+998901112233',
-            vehicleType: 'Velosiped',
-            isOnline: true,
-            activeOrderCount: 0,
-            isAvailable: true,
-          },
-        ];
-      }
+
       const res = await fetchApi('/couriers');
       return res.data ?? [];
     },
@@ -219,8 +142,7 @@ const useAppState = () => {
 
   // ── Real-time ─────────────────────────────────────────────────────
   const { realtimeStatus, liveNotification, setLiveNotification, orderTimers } = useLiveUpdates({
-    // Mock rejimda ulanmaymiz — server yo'q.
-    accessToken: session && !isMock ? session.accessToken : null,
+    accessToken: session?.accessToken ?? null,
     role,
     onRefresh: () => void refresh(),
   });
@@ -251,7 +173,7 @@ const useAppState = () => {
 
   const shiftMutation = useMutation({
     mutationFn: async (vars: { isOpen: boolean; isOnline: boolean }) => {
-      if (isMock) return;
+
       if (isStoreOwner) {
         await fetchApi(vars.isOpen ? '/stores/me/close' : '/stores/me/open', { method: 'POST' });
       } else if (isCourier) {
@@ -391,16 +313,8 @@ const useAppState = () => {
 
     redeemCode: (code: string) => redeemMutation.mutateAsync(code),
 
-    switchToRole: async (targetRole: string) => {
-      setLocalError(null);
-      const found = session?.roles.find((r) => r.role === targetRole);
-      if (!found) return;
-      try {
-        await switchRole(found.userRoleId);
-      } catch (err) {
-        reportError(err);
-      }
-    },
+    // `switchToRole` olib tashlandi: foydalanuvchida bitta rol bor va
+    // uni faqat administrator o'zgartira oladi.
 
     // ── Smena ───────────────────────────────────────────────────────
     handleToggleSmena: () =>

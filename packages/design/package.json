@@ -15,7 +15,8 @@
     "lint": "oxlint"
   },
   "dependencies": {
-    "@qorgon/types": "workspace:*"
+    "@qorgon/types": "workspace:*",
+    "@qorgon/shared": "workspace:*"
   },
   "peerDependencies": {
     "react": "^19.0.0"

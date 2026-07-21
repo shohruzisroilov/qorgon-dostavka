@@ -1,3 +1,4 @@
+import { MoneyInput } from './inputs';
 import { Field } from './ui';
 import type { AdminSettings } from './admin-types';
 
@@ -49,21 +50,19 @@ export function SettingsTab({ settings, setSettings, loading, onSubmit, scope }:
           : `Faqat "${scope.name}" uchun. Bu yerda o'zgartirilgan qiymat standart tarif ustiga yoziladi.`}
       </p>
 
-      <Field label="Do'kon komissiya haqi (UZS)">
-        <input
-          type="text"
-          className="input-glass"
+      <Field label="Do'kon komissiya haqi">
+        <MoneyInput
           value={settings.commissionStoreAmount}
-          onChange={(e) => setSettings({ ...settings, commissionStoreAmount: e.target.value })}
+          onChange={(commissionStoreAmount) => setSettings({ ...settings, commissionStoreAmount })}
         />
       </Field>
 
-      <Field label="Kuryer komissiya haqi (UZS)">
-        <input
-          type="text"
-          className="input-glass"
+      <Field label="Kuryer komissiya haqi">
+        <MoneyInput
           value={settings.commissionCourierAmount}
-          onChange={(e) => setSettings({ ...settings, commissionCourierAmount: e.target.value })}
+          onChange={(commissionCourierAmount) =>
+            setSettings({ ...settings, commissionCourierAmount })
+          }
         />
       </Field>
 

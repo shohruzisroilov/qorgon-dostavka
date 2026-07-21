@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, Form, Input, Modal, Select, Tag, Typography } from 'antd';
 import type { TableProps } from 'antd';
+import { formatMoneyWithCurrency } from '@qorgon/shared';
 import { DataTable } from '../DataTable';
 import type { TableQuery } from '../../useTableQuery';
 import type { AdminOrder } from '../admin-types';
@@ -21,7 +22,7 @@ const STATUS_COLOR: Record<string, string> = {
   IN_PROGRESS: 'processing',
 };
 
-const uzs = (v: string) => `${Number(v).toLocaleString('uz-UZ')} so'm`;
+const uzs = (v: string) => formatMoneyWithCurrency(v);
 
 /**
  * Mahalladagi buyurtmalar.

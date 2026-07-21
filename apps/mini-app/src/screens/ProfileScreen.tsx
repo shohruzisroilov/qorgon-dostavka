@@ -8,17 +8,10 @@ import {
   LoadingAnnouncer,
   Screen,
   Section,
-  Sheet,
 } from '@qorgon/design';
+import { formatPhone } from '@qorgon/shared';
 import { Glyph } from './shared';
-import { confirmAction, haptic } from '../telegram/telegram';
-
-export interface RoleOption {
-  role: string;
-  /** Do'kon yoki mahalla nomi — bir odamda bir necha rol bo'lishi mumkin. */
-  context?: string | null;
-  status: 'ACTIVE' | 'PENDING' | 'BLOCKED';
-}
+import { confirmAction } from '../telegram/telegram';
 
 const ROLE_LABELS: Record<string, string> = {
   CUSTOMER: 'Mijoz',
@@ -40,12 +33,10 @@ export interface ProfileScreenProps {
   fullName: string;
   phone?: string | null;
   neighborhoodName?: string | null;
-  roles: RoleOption[];
   activeRole: string | undefined;
   loading: boolean;
   error: string | null;
   onRetry: () => void;
-  onSwitchRole: (role: string) => void;
   onOpenInvite: () => void;
   onOpenBalance?: () => void;
   onLogout: () => void;
@@ -55,12 +46,10 @@ export function ProfileScreen({
   fullName,
   phone,
   neighborhoodName,
-  roles,
   activeRole,
   loading,
   error,
   onRetry,
-  onSwitchRole,
   onOpenInvite,
   onOpenBalance,
   onLogout,
@@ -85,7 +74,7 @@ export function ProfileScreen({
           </span>
           {phone && (
             <span className="qd-muted" data-selectable>
-              {phone}
+              {formatPhone(phone)}
             </span>
           )}
           {neighborhoodName && (
@@ -96,15 +85,15 @@ export function ProfileScreen({
         </div>
       </Card>
 
-      <Section title="Rollaringiz">
+      <Section title="Rolingiz">
         {loading ? (
           <>
             <LoadingAnnouncer />
             <Card>
-              <ListSkeleton rows={3} />
+              <ListSkeleton rows={1} />
             </Card>
           </>
-        ) : roles.length === 0 ? (
+        ) : !activeRole ? (
           <EmptyState
             icon={<Glyph.Key />}
             title="Sizda faol rol yo'q"
@@ -112,48 +101,15 @@ export function ProfileScreen({
             action={{ label: 'Taklif kodini kiritish', onClick: onOpenInvite }}
           />
         ) : (
+          // Rolni foydalanuvchi o'zi tanlamaydi va almashtira olmaydi —
+          // shuning uchun bu ro'yxat emas, oddiy ko'rsatkich.
           <Card>
-            {roles.map((r) => (
-              <button
-                key={`${r.role}-${r.context ?? ''}`}
-                type="button"
-                className="qd-row"
-                disabled={r.status !== 'ACTIVE' || r.role === activeRole}
-                onClick={() => {
-                  haptic.tap();
-                  onSwitchRole(r.role);
-                }}
-                style={{
-                  width: '100%',
-                  background: 'none',
-                  border: 'none',
-                  borderBottom: '1px solid var(--border)',
-                  cursor: r.status === 'ACTIVE' && r.role !== activeRole ? 'pointer' : 'default',
-                  textAlign: 'left',
-                }}
-              >
-                <span className="qd-stack" style={{ gap: 3, alignItems: 'flex-start' }}>
-                  <span style={{ fontWeight: 600 }}>{roleLabel(r.role)}</span>
-                  {r.context && (
-                    <span className="qd-muted" style={{ fontSize: 'var(--text-caption)' }}>
-                      {r.context}
-                    </span>
-                  )}
-                </span>
-
-                {r.role === activeRole ? (
-                  <Badge tone="go" dot>
-                    Faol
-                  </Badge>
-                ) : r.status === 'ACTIVE' ? (
-                  <Glyph.Chevron />
-                ) : (
-                  <Badge tone={r.status === 'BLOCKED' ? 'stop' : 'wait'}>
-                    {r.status === 'BLOCKED' ? 'Bloklangan' : 'Tasdiq kutilmoqda'}
-                  </Badge>
-                )}
-              </button>
-            ))}
+            <div className="qd-spread">
+              <span style={{ fontWeight: 600 }}>{roleLabel(activeRole)}</span>
+              <Badge tone="go" dot>
+                Faol
+              </Badge>
+            </div>
           </Card>
         )}
       </Section>
@@ -179,74 +135,5 @@ export function ProfileScreen({
         </Button>
       </Section>
     </Screen>
-  );
-}
-
-// ═══════════════════════════════════════════════════════════════════
-// ROL ALMASHTIRGICH
-// ═══════════════════════════════════════════════════════════════════
-
-/**
- * Rol almashtirish — alohida sahifa emas, pastdan chiquvchi panel.
- *
- * Bu tez-tez bajariladigan amal (do'konchi kunda bir necha marta
- * mijozga o'tadi). To'liq sahifa navigatsiyasi uni kerakligidan
- * sekinroq qiladi.
- */
-export function RoleSwitcherSheet({
-  open,
-  roles,
-  activeRole,
-  error,
-  onClose,
-  onSelect,
-}: {
-  open: boolean;
-  roles: RoleOption[];
-  activeRole: string | undefined;
-  error?: string | null;
-  onClose: () => void;
-  onSelect: (role: string) => void;
-}) {
-  return (
-    <Sheet open={open} title="Rolni almashtirish" onClose={onClose}>
-      {error && (
-        <p style={{ color: 'var(--stop)', fontSize: 'var(--text-label)', marginBottom: 'var(--sp-3)' }} role="alert">
-          {error}
-        </p>
-      )}
-
-      <div className="qd-stack">
-        {roles
-          .filter((r) => r.status === 'ACTIVE')
-          .map((r) => (
-            <button
-              key={`${r.role}-${r.context ?? ''}`}
-              type="button"
-              className="qd-card qd-card--interactive"
-              onClick={() => {
-                haptic.tap();
-                onSelect(r.role);
-              }}
-            >
-              <div className="qd-spread">
-                <span className="qd-stack" style={{ gap: 3, alignItems: 'flex-start' }}>
-                  <span style={{ fontWeight: 600 }}>{roleLabel(r.role)}</span>
-                  {r.context && (
-                    <span className="qd-muted" style={{ fontSize: 'var(--text-caption)' }}>
-                      {r.context}
-                    </span>
-                  )}
-                </span>
-                {r.role === activeRole && (
-                  <Badge tone="go" dot>
-                    Faol
-                  </Badge>
-                )}
-              </div>
-            </button>
-          ))}
-      </div>
-    </Sheet>
   );
 }

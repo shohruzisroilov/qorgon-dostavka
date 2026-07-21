@@ -4,17 +4,29 @@
  * Qamrab oladi: onboarding → do'konlar → buyurtma → status → timer →
  * bekor qilish → tarix, va qamrov izolyatsiyasi.
  *
- * TOZA DB TALAB QILINADI (test do'kon egasini biriktiradi):
- *   pnpm --filter @qorgon/database exec prisma migrate reset --force
- *   pnpm --filter @qorgon/database exec tsx prisma/seed.ts
+ * Skript o'z fixture'larini O'ZI yaratadi: bootstrap ADMIN bilan kirib,
+ * mahalla, super admin va do'konni tayyorlaydi. Ilgari u qo'lda berilgan
+ * `TEST_STORE_ID` va telegramId=900000001 li tayyor super admin mavjud
+ * deb hisoblardi — ikkalasi ham seed'da yo'q, ya'ni skriptni ishga
+ * tushirib bo'lmasdi.
+ *
+ * Ishga tushirish:
+ *   pnpm db:up && pnpm db:migrate && pnpm db:seed
  *   pnpm --filter @qorgon/api dev
- *   TEST_STORE_ID=... TEST_COURIER_ID=... node apps/api/test/e2e/customer-flow.e2e.mjs
+ *   node --env-file=.env apps/api/test/e2e/customer-flow.e2e.mjs
  */
 
 import { createHmac } from 'node:crypto';
 
-const BOT_TOKEN = '123456789:AAExampleBotTokenReplaceWithReal';
-const BASE = 'http://localhost:3000/api/v1';
+const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const BASE = process.env.E2E_BASE_URL ?? 'http://localhost:3000/api/v1';
+const ADMIN_USERNAME = process.env.BOOTSTRAP_ADMIN_USERNAME ?? 'admin';
+const ADMIN_PASSWORD = process.env.BOOTSTRAP_ADMIN_PASSWORD ?? 'admin_dev_parol_12345';
+
+if (!BOT_TOKEN) {
+  console.error('\n✗ TELEGRAM_BOT_TOKEN yo\'q. `node --env-file=.env ...` bilan ishga tushiring.\n');
+  process.exit(1);
+}
 
 function buildInitData(user) {
   const params = {
@@ -32,10 +44,9 @@ function buildInitData(user) {
   return sp.toString();
 }
 
-async function call(method, path, { body, token, activeRole } = {}) {
+async function call(method, path, { body, token } = {}) {
   const headers = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (activeRole) headers['X-Active-Role'] = activeRole;
   const res = await fetch(BASE + path, {
     method,
     headers,
@@ -59,18 +70,114 @@ function check(label, cond, extra = '') {
   console.log(`  ${cond ? '✓' : '✗ FAIL'} ${label}${extra ? ' — ' + extra : ''}`);
 }
 
-const STORE_ID = process.env.TEST_STORE_ID;
-if (!STORE_ID) {
-  console.error('\n✗ TEST_STORE_ID kerak\n');
-  process.exit(1);
+const stamp = Date.now() % 100000000;
+
+// ── Fixture'lar: mahalla, super admin, do'kon ───────────────────────
+async function passwordLogin(username, password) {
+  const r = await call('POST', '/auth/login', { body: { username, password } });
+  if (r.status !== 200) throw new Error(`Login yiqildi (${r.status}): ${JSON.stringify(r.json)}`);
+  return r.json.data;
 }
 
-const stamp = Date.now() % 100000000;
+const admin = await passwordLogin(ADMIN_USERNAME, ADMIN_PASSWORD);
+
+const nbRes = await call('POST', '/admin/neighborhoods', {
+  token: admin.accessToken,
+  body: { name: `E2E-Mijoz-${stamp}` },
+});
+if (nbRes.status !== 201) throw new Error(`Mahalla yaratilmadi: ${JSON.stringify(nbRes.json)}`);
+const NEIGHBORHOOD_ID = nbRes.json.data.id;
+const NEIGHBORHOOD_NAME = nbRes.json.data.name;
+
+// Ikkinchi mahalla — qamrov izolyatsiyasini tekshirish uchun (mijoz
+// boshqa mahalla do'koniga buyurtma bera olmasligi kerak).
+const otherNbRes = await call('POST', '/admin/neighborhoods', {
+  token: admin.accessToken,
+  body: { name: `E2E-Boshqa-${stamp}` },
+});
+if (otherNbRes.status !== 201) throw new Error(`Mahalla-B yaratilmadi: ${JSON.stringify(otherNbRes.json)}`);
+const OTHER_NEIGHBORHOOD_ID = otherNbRes.json.data.id;
+
+const saUsername = `e2e.mijoz.sa.${stamp}`;
+const saPassword = 'e2e_parol_12345678';
+const saRes = await call('POST', '/admin/super-admins', {
+  token: admin.accessToken,
+  body: {
+    mode: 'new',
+    neighborhoodId: NEIGHBORHOOD_ID,
+    username: saUsername,
+    password: saPassword,
+    firstName: 'SA-Mijoz',
+  },
+});
+if (saRes.status !== 201 && saRes.status !== 200) {
+  throw new Error(`Super admin yaratilmadi: ${JSON.stringify(saRes.json)}`);
+}
+
+const storeRes = await call('POST', '/admin/stores', {
+  token: admin.accessToken,
+  body: { name: `E2E Do'kon ${stamp}`, neighborhoodId: NEIGHBORHOOD_ID },
+});
+if (storeRes.status !== 201 && storeRes.status !== 200) {
+  throw new Error(`Do'kon yaratilmadi: ${JSON.stringify(storeRes.json)}`);
+}
+const STORE_ID = storeRes.json.data.id;
+
+/*
+  Mijoz do'konni FAQAT `status=ACTIVE` VA `isOpen=true` bo'lganda ko'radi.
+  Ikkalasi turli odamning ishi:
+
+    `status`  — ADMIN ruxsati ("bu do'kon ishlashi mumkinmi")
+    `isOpen`  — do'konchining O'Z smenasi ("hozir qabul qilyapmanmi")
+
+  Shuning uchun bu yerda to'liq zanjir quriladi: admin do'konni
+  faollashtiradi → invite kod orqali egasi biriktiriladi → egasining
+  balansi to'ldiriladi (smenani yoqish uchun balans chegarasi bor) →
+  egasi smenani ochadi.
+*/
+const activateRes = await call('POST', `/admin/stores/${STORE_ID}/status`, {
+  token: admin.accessToken,
+  body: { status: 'ACTIVE' },
+});
+if (activateRes.status !== 200) {
+  throw new Error(`Do'kon faollashmadi: ${JSON.stringify(activateRes.json)}`);
+}
+
+// Do'kon egasi — invite kod orqali.
+const saSession = await passwordLogin(saUsername, saPassword);
+const ownerInvite = await call('POST', '/invite-codes', {
+  token: saSession.accessToken,
+  body: { type: 'STORE_OWNER', storeId: STORE_ID },
+});
+if (ownerInvite.status !== 201) {
+  throw new Error(`Do'kon egasi kodi yaratilmadi: ${JSON.stringify(ownerInvite.json)}`);
+}
+
+const storeOwner = await login({ id: 830000000 + stamp, first_name: 'Dokonchi' });
+const ownerRedeem = await call('POST', '/invite-codes/redeem', {
+  token: storeOwner.accessToken,
+  body: { code: ownerInvite.json.data.code },
+});
+if (ownerRedeem.status !== 200) {
+  throw new Error(`Do'kon egasi biriktirilmadi: ${JSON.stringify(ownerRedeem.json)}`);
+}
+
+// Balansni to'ldiramiz — busiz smenani yoqib bo'lmaydi.
+const topUp = await call('POST', `/balances/${STORE_ID}/adjust`, {
+  token: admin.accessToken,
+  body: { amount: '100000', type: 'ADMIN_ADJUSTMENT', direction: 'CREDIT', note: 'e2e' },
+});
+if (topUp.status !== 200) throw new Error(`Balans to'ldirilmadi: ${JSON.stringify(topUp.json)}`);
+
+// Egasi qayta kiradi (roli almashgan) va smenani ochadi.
+const ownerSession = await login({ id: 830000000 + stamp, first_name: 'Dokonchi' });
+const openRes = await call('POST', '/stores/me/open', { token: ownerSession.accessToken });
+if (openRes.status !== 200) throw new Error(`Do'kon ochilmadi: ${JSON.stringify(openRes.json)}`);
 
 // ═══════════════════════════════════════════════════════════════════
 console.log('\n══ 1. YANGI MIJOZ — ONBOARDING KERAK ══');
 const customer = await login({ id: 800000000 + stamp, first_name: 'Alisher', last_name: 'Test' });
-check('CUSTOMER roli berildi', customer.activeRole.role === 'CUSTOMER');
+check('CUSTOMER roli berildi', customer.role.role === 'CUSTOMER', customer.role.role);
 
 let me = await call('GET', '/users/me', { token: customer.accessToken });
 check('HTTP 200', me.status === 200, `oldi: ${me.status}`);
@@ -93,15 +200,22 @@ check('buyurtma bera olmaydi → 403', orderBefore.status === 403, `oldi: ${orde
 
 // ═══════════════════════════════════════════════════════════════════
 console.log('\n══ 3. MAHALLALAR RO\'YXATI (onboarding 3-qadam) ══');
-const nbs = await call('GET', '/neighborhoods?isActive=true', { token: customer.accessToken });
+// Qidiruv AYNAN shu ishga tushirish tamg'asi bo'yicha: ro'yxat
+// sahifalanadi va bazada mahalla ko'payib ketganda umumiy "E2E-"
+// prefiksi ham birinchi sahifaga sig'may qolardi.
+const nbs = await call('GET', `/neighborhoods?isActive=true&search=${stamp}`, {
+  token: customer.accessToken,
+});
 check('HTTP 200', nbs.status === 200, `oldi: ${nbs.status}`);
 check('mahallalar bor', (nbs.json?.data?.length ?? 0) >= 2, `${nbs.json?.data?.length} ta`);
 check('meta bor', typeof nbs.json?.meta?.total === 'number');
 
-const testNb = nbs.json.data.find((n) => n.name === 'Test Mahalla');
-const otherNb = nbs.json.data.find((n) => n.name === 'Boshqa Mahalla');
-check('Test Mahalla topildi', !!testNb);
-check('Boshqa Mahalla topildi', !!otherNb);
+// Nom bo'yicha emas, ID bo'yicha: nomlar seed'dan emas, shu skript
+// yaratgan fixture'lardan keladi.
+const testNb = nbs.json.data.find((n) => n.id === NEIGHBORHOOD_ID);
+const otherNb = nbs.json.data.find((n) => n.id === OTHER_NEIGHBORHOOD_ID);
+check('o\'z mahallasi ro\'yxatda', !!testNb, NEIGHBORHOOD_NAME);
+check('ikkinchi mahalla ro\'yxatda', !!otherNb);
 
 // ═══════════════════════════════════════════════════════════════════
 console.log('\n══ 4. ONBOARDING SUBMIT ══');
@@ -124,7 +238,7 @@ const setNb = await call('PATCH', '/users/me', {
 });
 check('mahalla saqlandi', setNb.status === 200, `oldi: ${setNb.status}`);
 check('isProfileComplete = true', setNb.json?.data?.isProfileComplete === true);
-check('mahalla nomi qaytdi', setNb.json?.data?.neighborhoodName === 'Test Mahalla', setNb.json?.data?.neighborhoodName);
+check('mahalla nomi qaytdi', setNb.json?.data?.neighborhoodName === NEIGHBORHOOD_NAME, setNb.json?.data?.neighborhoodName);
 
 // ═══════════════════════════════════════════════════════════════════
 console.log('\n══ 5. QAYTA KIRISHDA ONBOARDING SO\'RALMAYDI (talab #2) ══');
@@ -145,12 +259,12 @@ check('telefon raqami bor (qo\'ng\'iroq uchun)', stores.json?.data?.[0]?.phoneNu
 
 // ═══════════════════════════════════════════════════════════════════
 console.log('\n══ 7. BUYURTMA YARATISH ══');
-const shortNote = await call('POST', '/orders', {
-  token: relogin.accessToken,
-  body: { storeId: STORE_ID, deliveryAddress: 'Navoiy 12', customerNote: 'x' },
-});
-check('qisqa tavsif → 400', shortNote.status === 400, `oldi: ${shortNote.status}`);
-
+// `customerNote` ATAYLAB ixtiyoriy va uzunlik chegarasi yo'q:
+// bu katalogli do'kon emas, mijoz nima olishini telefonda kelishadi
+// (qarang: `createOrderSchema` izohi). Ilgari bu yerda "qisqa tavsif
+// → 400" tekshiruvi bor edi — u eskirgan qoidani tekshirar va
+// yo'l-yo'lakay ortiqcha buyurtma yaratib, keyingi tekshiruvni
+// "faol buyurtma bor" xatosi bilan yiqitardi.
 const shortAddr = await call('POST', '/orders', {
   token: relogin.accessToken,
   body: { storeId: STORE_ID, deliveryAddress: 'a', customerNote: '2 kg olma' },
@@ -169,7 +283,7 @@ check('HTTP 201', order.status === 201, `oldi: ${order.status} ${JSON.stringify(
 const o = order.json?.data;
 check('6 xonali kod', /^\d{6}$/.test(o?.orderCode ?? ''), o?.orderCode);
 check('kod 0 bilan boshlanmaydi', !o?.orderCode?.startsWith('0'), o?.orderCode);
-check('status PENDING_STORE_CONFIRMATION', o?.status === 'PENDING_STORE_CONFIRMATION', o?.status);
+check('status WAITING_FOR_STORE', o?.status === 'WAITING_FOR_STORE', o?.status);
 check('expiresAt to\'ldirilgan (timer)', !!o?.expiresAt, o?.expiresAt);
 check('summa 0 (do\'konchi belgilaydi)', o?.subtotalAmount === '0');
 check('do\'kon nomi bor', !!o?.storeName);
@@ -191,7 +305,9 @@ console.log('\n══ 9. BUYURTMA STATUSI ══');
 const detail = await call('GET', `/orders/${o.id}`, { token: relogin.accessToken });
 check('HTTP 200', detail.status === 200, `oldi: ${detail.status}`);
 check('statusHistory bor', (detail.json?.data?.statusHistory?.length ?? 0) >= 1);
-check('birinchi yozuv yaratilish', detail.json?.data?.statusHistory?.[0]?.toStatus === 'PENDING_STORE_CONFIRMATION');
+// Birinchi yozuv — YARATILISH (`NEW`). Buyurtmaning o'zi darhol
+// `WAITING_FOR_STORE` ga o'tadi, lekin tarixda ikkala qadam ham qoladi.
+check('birinchi yozuv yaratilish', detail.json?.data?.statusHistory?.[0]?.toStatus === 'NEW', detail.json?.data?.statusHistory?.[0]?.toStatus);
 
 // ═══════════════════════════════════════════════════════════════════
 console.log('\n══ 10. IDOR HIMOYASI ══');
@@ -229,7 +345,7 @@ const cancelled = await call('POST', `/orders/${o.id}/cancel`, {
   body: { reason: 'Fikrimdan qaytdim' },
 });
 check('bekor qilindi', cancelled.status === 200, `oldi: ${cancelled.status}`);
-check('status CANCELLED_BY_CUSTOMER', cancelled.json?.data?.status === 'CANCELLED_BY_CUSTOMER');
+check('status CANCELLED', cancelled.json?.data?.status === 'CANCELLED', cancelled.json?.data?.status);
 check('timer to\'xtadi (expiresAt null)', cancelled.json?.data?.expiresAt === null);
 
 const cancelTwice = await call('POST', `/orders/${o.id}/cancel`, { token: relogin.accessToken });
@@ -254,28 +370,16 @@ const order2 = await call('POST', '/orders', {
 });
 check('yangi buyurtma yaratildi', order2.status === 201, `oldi: ${order2.status}`);
 
-// Do'kon egasi — invite code orqali biriktiramiz
-const sa = await login({ id: 900000001, first_name: 'SuperAdmin' });
-const inviteRes = await call('POST', '/invite-codes', {
-  token: sa.accessToken,
-  body: { type: 'STORE_OWNER', storeId: STORE_ID },
-});
-check('do\'kon egasi uchun kod', inviteRes.status === 201, `oldi: ${inviteRes.status} ${JSON.stringify(inviteRes.json?.error ?? '')}`);
-
-const owner = await login({ id: 830000000 + stamp, first_name: 'Dokonchi' });
-const redeemed = await call('POST', '/invite-codes/redeem', {
-  token: owner.accessToken,
-  body: { code: inviteRes.json.data.code },
-});
-check('STORE_OWNER roli olindi', redeemed.status === 200, `oldi: ${redeemed.status}`);
+// Do'kon egasi tayyorgarlik bosqichida biriktirilgan.
+const owner = ownerSession;
+check('do\'kon egasi STORE_OWNER', owner.role.role === 'STORE_OWNER', owner.role.role);
 
 const confirmed = await call('POST', `/orders/${order2.json.data.id}/confirm`, {
   token: owner.accessToken,
-  activeRole: 'STORE_OWNER',
   body: { subtotalAmount: '45000', deliveryFee: '5000' },
 });
 check('tasdiqlandi', confirmed.status === 200, `oldi: ${confirmed.status} ${JSON.stringify(confirmed.json?.error ?? '')}`);
-check('status CONFIRMED_BY_STORE', confirmed.json?.data?.status === 'CONFIRMED_BY_STORE');
+check('status STORE_ACCEPTED', confirmed.json?.data?.status === 'STORE_ACCEPTED', confirmed.json?.data?.status);
 check('summa yozildi', confirmed.json?.data?.subtotalAmount === '45000', confirmed.json?.data?.subtotalAmount);
 check('total = subtotal + fee', confirmed.json?.data?.totalAmount === '50000', confirmed.json?.data?.totalAmount);
 check('timer to\'xtadi', confirmed.json?.data?.expiresAt === null);

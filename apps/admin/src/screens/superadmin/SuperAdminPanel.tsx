@@ -14,6 +14,7 @@ interface Props {
   defaultNeighborhoodId: string | null | undefined;
   error: string | null;
   loading: boolean;
+  tab: string;
 }
 
 /**
@@ -38,6 +39,7 @@ export function SuperAdminPanel({
   defaultNeighborhoodId,
   error,
   loading,
+  tab,
 }: Props) {
   const items = [
     {
@@ -194,7 +196,7 @@ export function SuperAdminPanel({
     },
   ];
 
-  const activeItem = items.find((item) => item.key === admin.adminTab);
+  const activeItem = items.find((item) => item.key === tab);
 
   return (
     <div>

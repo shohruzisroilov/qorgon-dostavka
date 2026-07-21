@@ -6,21 +6,36 @@
  * (biznes qoida #9). Bu mock bilan tekshirib bo'lmaydi — haqiqiy Postgres
  * qulflari kerak.
  *
- * TOZA DB TALAB QILINADI: test do'kon va kuryerni egallaydi, shuning uchun
- * qayta ishga tushirishdan oldin DB tiklanishi kerak.
+ * ══════════════════════════════════════════════════════════════════════
+ *  Skript o'z fixture'larini O'ZI yaratadi
+ *
+ *  Ilgari u tayyor ikkita super admin (telegramId 900000001/900000002) va
+ *  qo'lda berilgan `TEST_STORE_ID` / `TEST_COURIER_ID` mavjud deb
+ *  hisoblardi. Seed esa faqat bootstrap ADMIN yaratadi — ya'ni skriptni
+ *  ishga tushirib bo'lmasdi.
+ *
+ *  Endi u bootstrap ADMIN bilan kirib, kerakli mahalla, super admin,
+ *  do'kon va kuryerni o'zi yaratadi. Nomlar vaqt tamg'asi bilan, shuning
+ *  uchun qayta ishga tushirish DB'ni tiklashni talab qilmaydi.
+ * ══════════════════════════════════════════════════════════════════════
  *
  * Ishga tushirish:
- *   1. podman: postgres + redis
- *   2. pnpm --filter @qorgon/database exec prisma migrate reset --force
- *   3. pnpm --filter @qorgon/database exec tsx prisma/seed.ts
- *   4. pnpm --filter @qorgon/api dev
- *   5. TEST_STORE_ID=... TEST_COURIER_ID=... node apps/api/test/e2e/invite-code.e2e.mjs
+ *   pnpm db:up && pnpm db:migrate && pnpm db:seed
+ *   pnpm --filter @qorgon/api dev
+ *   node --env-file=.env apps/api/test/e2e/invite-code.e2e.mjs
  */
 
 import { createHmac } from 'node:crypto';
 
-const BOT_TOKEN = '123456789:AAExampleBotTokenReplaceWithReal';
-const BASE = 'http://localhost:3000/api/v1';
+const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const BASE = process.env.E2E_BASE_URL ?? 'http://localhost:3000/api/v1';
+const ADMIN_USERNAME = process.env.BOOTSTRAP_ADMIN_USERNAME ?? 'admin';
+const ADMIN_PASSWORD = process.env.BOOTSTRAP_ADMIN_PASSWORD ?? 'admin_dev_parol_12345';
+
+if (!BOT_TOKEN) {
+  console.error('\n✗ TELEGRAM_BOT_TOKEN yo\'q. `node --env-file=.env ...` bilan ishga tushiring.\n');
+  process.exit(1);
+}
 
 function buildInitData(user) {
   const params = {
@@ -38,10 +53,9 @@ function buildInitData(user) {
   return sp.toString();
 }
 
-async function call(method, path, { body, token, activeRole } = {}) {
+async function call(method, path, { body, token } = {}) {
   const headers = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (activeRole) headers['X-Active-Role'] = activeRole;
   const res = await fetch(BASE + path, {
     method,
     headers,
@@ -65,31 +79,78 @@ function check(label, cond, extra = '') {
   console.log(`  ${cond ? '✓' : '✗ FAIL'} ${label}${extra ? ' — ' + extra : ''}`);
 }
 
-// ── Sessiyalar ──────────────────────────────────────────────────────
+// ── Fixture'larni yaratish ──────────────────────────────────────────
 console.log('\n══ 0. TAYYORGARLIK ══');
-const superAdmin = await login({ id: 900000001, first_name: 'SuperAdmin', last_name: 'Test' });
-const otherSuperAdmin = await login({ id: 900000002, first_name: 'SuperAdmin', last_name: 'Boshqa' });
-// Har ishga tushirishda yangi foydalanuvchilar — rol biriktirish takrorlanmasin.
+
 const stamp = Date.now() % 100000000;
+
+/** Parol bilan kirish (admin va super adminlar shu yo'ldan kiradi). */
+async function passwordLogin(username, password) {
+  const r = await call('POST', '/auth/login', { body: { username, password } });
+  if (r.status !== 200) throw new Error(`Login yiqildi (${r.status}): ${JSON.stringify(r.json)}`);
+  return r.json.data;
+}
+
+const admin = await passwordLogin(ADMIN_USERNAME, ADMIN_PASSWORD);
+check('bootstrap ADMIN kirdi', admin.role.role === 'ADMIN', admin.role.role);
+
+/** Mahalla yaratadi va id'sini qaytaradi. */
+async function createNeighborhood(name) {
+  const r = await call('POST', '/admin/neighborhoods', { token: admin.accessToken, body: { name } });
+  if (r.status !== 201) throw new Error(`Mahalla yaratilmadi (${r.status}): ${JSON.stringify(r.json)}`);
+  return r.json.data.id;
+}
+
+const NB_A = await createNeighborhood(`E2E-A-${stamp}`);
+const NB_B = await createNeighborhood(`E2E-B-${stamp}`);
+check('ikki mahalla yaratildi', NB_A && NB_B && NB_A !== NB_B);
+
+/** Super admin yaratadi va uning sessiyasini qaytaradi. */
+async function createSuperAdmin(suffix, neighborhoodId) {
+  const username = `e2e.sa.${suffix}.${stamp}`;
+  const password = 'e2e_parol_12345678';
+  const r = await call('POST', '/admin/super-admins', {
+    token: admin.accessToken,
+    body: { mode: 'new', neighborhoodId, username, password, firstName: `SA-${suffix}` },
+  });
+  if (r.status !== 201 && r.status !== 200) {
+    throw new Error(`Super admin yaratilmadi (${r.status}): ${JSON.stringify(r.json)}`);
+  }
+  return passwordLogin(username, password);
+}
+
+const superAdmin = await createSuperAdmin('a', NB_A);
+const otherSuperAdmin = await createSuperAdmin('b', NB_B);
+
+check('SUPER_ADMIN roli faol', superAdmin.role.role === 'SUPER_ADMIN', superAdmin.role.role);
+check('SUPER_ADMIN o\'z mahallasiga bog\'langan', superAdmin.role.neighborhoodId === NB_A);
+check('ikkinchi SUPER_ADMIN boshqa mahallada', otherSuperAdmin.role.neighborhoodId === NB_B);
+
+// Do'kon va kuryer — A mahallasida, ADMIN tomonidan.
+const storeRes = await call('POST', '/admin/stores', {
+  token: admin.accessToken,
+  body: { name: `E2E Do'kon ${stamp}`, neighborhoodId: NB_A },
+});
+if (storeRes.status !== 201 && storeRes.status !== 200) {
+  throw new Error(`Do'kon yaratilmadi (${storeRes.status}): ${JSON.stringify(storeRes.json)}`);
+}
+const STORE_ID = storeRes.json.data.id;
+
+const courierRes = await call('POST', '/admin/couriers', {
+  token: admin.accessToken,
+  body: { fullName: `E2E Kuryer ${stamp}`, neighborhoodId: NB_A },
+});
+if (courierRes.status !== 201 && courierRes.status !== 200) {
+  throw new Error(`Kuryer yaratilmadi (${courierRes.status}): ${JSON.stringify(courierRes.json)}`);
+}
+const COURIER_ID = courierRes.json.data.id;
+
+check('do\'kon va kuryer yaratildi', !!STORE_ID && !!COURIER_ID);
+
+// Telegram orqali kiradigan oddiy mijozlar.
 const shopkeeper = await login({ id: 700000000 + stamp, first_name: 'Dokonchi' });
 const outsider = await login({ id: 710000000 + stamp, first_name: 'Begona' });
-
-check('SUPER_ADMIN roli faol', superAdmin.activeRole.role === 'SUPER_ADMIN', superAdmin.activeRole.role);
-check('SUPER_ADMIN mahallaga bog\'langan', !!superAdmin.activeRole.neighborhoodId);
-check('yangi user CUSTOMER', shopkeeper.activeRole.role === 'CUSTOMER');
-
-const NB_A = superAdmin.activeRole.neighborhoodId;
-const NB_B = otherSuperAdmin.activeRole.neighborhoodId;
-check('ikki mahalla har xil', NB_A !== NB_B);
-
-// Do'kon va kuryer id'larini olish uchun — hozircha Stores moduli yo'q,
-// shuning uchun invite-code ro'yxatidan emas, to'g'ridan-to'g'ri env orqali.
-const STORE_ID = process.env.TEST_STORE_ID;
-const COURIER_ID = process.env.TEST_COURIER_ID;
-if (!STORE_ID || !COURIER_ID) {
-  console.error('\n✗ TEST_STORE_ID va TEST_COURIER_ID kerak (seed chiqishidan oling)\n');
-  process.exit(1);
-}
+check('yangi user CUSTOMER', shopkeeper.role.role === 'CUSTOMER', shopkeeper.role.role);
 
 // ── 1. Ruxsatlar ────────────────────────────────────────────────────
 console.log('\n══ 1. RUXSAT TEKSHIRUVI ══');
@@ -192,16 +253,17 @@ check('kod INVITE_CODE_ALREADY_USED', secondUse.json?.error?.code === 'INVITE_CO
 // ── 8. Rol darhol kuchga kiradi (cache invalidatsiya) ───────────────
 console.log('\n══ 8. ROL DARHOL KUCHGA KIRADI ══');
 const meAfter = await call('GET', '/auth/me', { token: outsider.accessToken });
-const hasStoreOwner = meAfter.json?.data?.roles?.some((r) => r.role === 'STORE_OWNER');
-check('yangi rol /auth/me da darhol ko\'rindi', hasStoreOwner, JSON.stringify(meAfter.json?.data?.roles?.map((r) => r.role)));
+// Yagona rol modeli: kod ishlatilgach CUSTOMER roli STORE_OWNER ga
+// ALMASHADI (qo'shilmaydi).
+check('rol STORE_OWNER ga almashdi', meAfter.json?.data?.role?.role === 'STORE_OWNER',
+  meAfter.json?.data?.role?.role);
 
 const asStoreOwner = await call('GET', '/auth/me', {
   token: outsider.accessToken,
-  activeRole: 'STORE_OWNER',
 });
 check('STORE_OWNER roliga o\'ta oladi', asStoreOwner.status === 200, `oldi: ${asStoreOwner.status}`);
 check('store:manage:own ruxsati bor', asStoreOwner.json?.data?.permissions?.includes('store:manage:own'));
-check('storeId auth kontekstida', asStoreOwner.json?.data?.activeRole?.storeId === STORE_ID);
+check('storeId auth kontekstida', asStoreOwner.json?.data?.role?.storeId === STORE_ID);
 
 // ── 9. Do'kon allaqachon egallangan ─────────────────────────────────
 console.log('\n══ 9. TAKRORIY KOD YARATISH ══');

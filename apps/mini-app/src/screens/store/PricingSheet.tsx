@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button, Field, Money, Sheet } from '@qorgon/design';
+import { formatMoneyInput, onlyDigits } from '@qorgon/shared';
 import type { OrderView } from '../shared';
 
 /**
@@ -19,6 +20,8 @@ export function PricingSheet({
   onClose: () => void;
   onSubmit: (subtotal: string, deliveryFee: string) => void;
 }) {
+  // Holatda FAQAT raqamlar saqlanadi (`"12000"`), ekranda esa guruhlab
+  // ko'rsatiladi (`"12 000"`). Serverga ham xom raqam ketadi.
   const [subtotal, setSubtotal] = useState('');
   const [fee, setFee] = useState('5000');
   const [error, setError] = useState<string | null>(null);
@@ -67,22 +70,27 @@ export function PricingSheet({
         </p>
       )}
 
+      {/*
+        `type="number"` ATAYLAB ishlatilmaydi: u probel bilan
+        guruhlashga yo'l qo'ymaydi. `inputMode="numeric"` telefonda
+        baribir raqamli klaviatura ochadi.
+      */}
       <Field
         label="Mahsulotlar summasi"
-        type="number"
+        type="text"
         inputMode="numeric"
         placeholder="0"
-        value={subtotal}
+        value={formatMoneyInput(subtotal)}
         error={error}
-        onChange={(e) => setSubtotal(e.currentTarget.value)}
+        onChange={(e) => setSubtotal(onlyDigits(e.currentTarget.value))}
       />
 
       <Field
         label="Yetkazish narxi"
-        type="number"
+        type="text"
         inputMode="numeric"
-        value={fee}
-        onChange={(e) => setFee(e.currentTarget.value)}
+        value={formatMoneyInput(fee)}
+        onChange={(e) => setFee(onlyDigits(e.currentTarget.value))}
       />
 
       <div className="qd-spread" style={{ paddingTop: 'var(--sp-2)' }}>

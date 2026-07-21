@@ -1,5 +1,7 @@
-import { Button, Select, Space, Tag } from 'antd';
+import { Button, Select, Space, Tag, Tooltip } from 'antd';
 import type { TableProps } from 'antd';
+import { Pencil, Wallet, Link, ShieldOff, ShieldCheck } from 'lucide-react';
+import { formatPhone } from '@qorgon/shared';
 import { DataTable } from '../DataTable';
 import type { TableQuery } from '../../useTableQuery';
 import type { AdminCourier } from '../admin-types';
@@ -47,8 +49,15 @@ export function CouriersTab({
       title: 'Telefon',
       dataIndex: 'phoneNumber',
       key: 'phoneNumber',
+      // `href` da XOM raqam qoladi: `tel:` sxemasi probelli qiymatni
+      // ba'zi qurilmalarda noto'g'ri tushunadi. Ko'rinadigan matngina
+      // formatlanadi.
       render: (phone: string | null) =>
-        phone ? <a href={`tel:${phone}`}>{phone}</a> : <span style={{ opacity: 0.5 }}>—</span>,
+        phone ? (
+          <a href={`tel:${phone}`}>{formatPhone(phone)}</a>
+        ) : (
+          <span style={{ opacity: 0.5 }}>—</span>
+        ),
     },
     {
       title: 'Smena',
@@ -72,22 +81,23 @@ export function CouriersTab({
       fixed: 'right',
       render: (_, courier) => (
         <Space size="small" wrap>
-          <Button size="small" onClick={() => onEdit(courier)}>
-            Tahrirlash
-          </Button>
-          <Button size="small" onClick={() => onAdjustBalance(courier)}>
-            Balans ±
-          </Button>
-          <Button size="small" type="primary" ghost onClick={() => onCreateInvite(courier.id)}>
-            Invite
-          </Button>
-          <Button
-            size="small"
-            danger={courier.status === 'ACTIVE'}
-            onClick={() => onToggleStatus(courier.id, courier.status)}
-          >
-            {courier.status === 'ACTIVE' ? 'Bloklash' : 'Aktivlashtirish'}
-          </Button>
+          <Tooltip title="Tahrirlash">
+            <Button size="small" icon={<Pencil size={14} />} onClick={() => onEdit(courier)} />
+          </Tooltip>
+          <Tooltip title="Balans ±">
+            <Button size="small" icon={<Wallet size={14} />} onClick={() => onAdjustBalance(courier)} />
+          </Tooltip>
+          <Tooltip title="Invite yaratish">
+            <Button size="small" type="primary" ghost icon={<Link size={14} />} onClick={() => onCreateInvite(courier.id)} />
+          </Tooltip>
+          <Tooltip title={courier.status === 'ACTIVE' ? 'Bloklash' : 'Aktivlashtirish'}>
+            <Button
+              size="small"
+              danger={courier.status === 'ACTIVE'}
+              icon={courier.status === 'ACTIVE' ? <ShieldOff size={14} /> : <ShieldCheck size={14} />}
+              onClick={() => onToggleStatus(courier.id, courier.status)}
+            />
+          </Tooltip>
         </Space>
       ),
     },

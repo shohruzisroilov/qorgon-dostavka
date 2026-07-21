@@ -8,6 +8,7 @@ import {
 } from '@qorgon/types';
 import { SettingKey } from '@qorgon/database';
 import { AppError, ErrorCode } from '../../shared/errors/app-error';
+import { assertNeighborhoodScope } from '../../shared/guards/scope.guard';
 import { paginated, toPrismaPagination } from '../../shared/utils/pagination';
 import { AuditAction, AuditService } from '../../shared/services/audit.service';
 import { SettingsService } from '../settings/settings.service';
@@ -551,15 +552,17 @@ export class BalanceService {
     if (!balance) throw AppError.notFound('Balans topilmadi');
     const resolvedBalanceId = balance.id;
 
-    const ownerNeighborhoodId = balance.store?.neighborhoodId ?? balance.courier?.neighborhoodId ?? null;
-    if (auth.activeRole.role === RoleName.ADMIN) {
-      if (ownerNeighborhoodId !== auth.activeRole.neighborhoodId) {
-        throw AppError.forbidden(
-          ErrorCode.OUT_OF_SCOPE,
-          'Bu balansga kirish huquqingiz yo\'q',
-        );
-      }
-    }
+    // ADMIN — global, cheklovsiz. SUPER_ADMIN — faqat o'z mahallasi.
+    //
+    // Ilgari bu shart TESKARI edi: tekshiruv `role === ADMIN` da
+    // bajarilardi, SUPER_ADMIN esa umuman chetlab o'tardi. Oqibati
+    // ikki tomonlama edi — SUPER_ADMIN ISTALGAN mahalladagi balansni
+    // o'zgartira olardi, ADMIN esa hech qaysisini (uning
+    // `neighborhoodId` si har doim `null`, ya'ni shart doim buzilardi).
+    const ownerNeighborhoodId =
+      balance.store?.neighborhoodId ?? balance.courier?.neighborhoodId ?? null;
+
+    assertNeighborhoodScope(auth, ownerNeighborhoodId);
 
     const transactionId = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "Balance" WHERE id = ${resolvedBalanceId}::uuid FOR UPDATE`;

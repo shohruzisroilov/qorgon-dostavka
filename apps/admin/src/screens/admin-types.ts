@@ -65,6 +65,7 @@ export interface AdminUserRole {
   id: string;
   fullName: string;
   telegramUsername: string | null;
+  username: string | null;
   roleName: string;
   status: RoleStatus;
 }
@@ -87,14 +88,13 @@ export interface Neighborhood {
   id: string;
   name: string;
   region: string | null;
-  centerLat: number | string | null;
-  centerLng: number | string | null;
-  radiusMeters: number | null;
 }
 
 export interface GlobalUserRole {
   id: string;
   roleName: string;
+  /** Global rollar (ADMIN) uchun `null`. */
+  neighborhoodId: string | null;
   /** Global rollar (ADMIN) uchun `null`. */
   neighborhoodName: string | null;
   status: RoleStatus;
@@ -105,10 +105,12 @@ export interface GlobalUser {
   firstName: string;
   lastName: string | null;
   telegramUsername: string | null;
+  username: string | null;
   phoneNumber: string | null;
   isBlocked: boolean;
   createdAt: string;
-  roles: GlobalUserRole[];
+  /** Yagona rol. `null` — hech qanday rol biriktirilmagan. */
+  role: GlobalUserRole | null;
 }
 
 export interface OverallStats {

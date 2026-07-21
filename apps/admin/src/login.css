@@ -1,84 +1,338 @@
-/*
- * Kirish ekrani.
- *
- * `admin.css` dan alohida: u panel ichidagi uslublar bo'lib,
- * `.admin-panel` ostiga qamalgan. Kirish ekranida esa panel yo'q.
- */
+/* =========================================================================
+   Kirish ekrani — "panjara"
+   =========================================================================
+
+   ── Yo'nalish ───────────────────────────────────────────────────────────
+   "Qo'rg'on" — qal'a. Tizim esa mahalla bo'yicha bo'lingan: har super
+   admin o'z mahallasining darvozasi ortida turadi. Shundan kelib chiqib
+   imzo element — PANJARA: girih (sakkiz burchakli yulduz) naqshi
+   kartaning orqasida turadi va faqat yorug'lik tushgan joyda ko'rinadi,
+   o'yma to'siq ortidagi chiroq kabi.
+
+   Bitta jasorat — shu naqsh. Qolgan hamma narsa jim: bitta ustun, aniq
+   oraliqlar, panel bilan bir xil ranglar.
+
+   ── Ranglar panelga BOG'LANGAN ──────────────────────────────────────────
+   Ilgari bu fayl mavjud bo'lmagan CSS o'zgaruvchilariga murojaat qilardi
+   (`--surface-sunken`, `--color-primary-light`) va har safar zaxira
+   qiymatga tushardi: ko'k-siyoh fon (#0f132a) va binafsha tugma
+   (#7c3aed). Panel esa zinc (#121214) va indigo (#818cf8) da. Natijada
+   kirish ekrani bilan panel ikki xil mahsulotdek ko'rinardi.
+
+   Endi qiymatlar shu yerda, ochiq va panelniki bilan bir xil.
+   ========================================================================= */
 
 .login-page {
+  --lg-void: #0b0b0e;
+  --lg-card: #16161a;
+  --lg-line: #2a2a30;
+  --lg-ink: #e8e8ec;
+  --lg-muted: #85858f;
+  --lg-indigo: #818cf8;
+  --lg-danger: #f87171;
+
+  position: relative;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 24px;
-  background: var(--surface-sunken, #0f132a);
-  color: var(--text-primary, #fff);
+  gap: 22px;
+  padding: 32px 20px;
+  overflow: hidden;
+  background: var(--lg-void);
+  color: var(--lg-ink);
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
-.login-card {
-  width: 100%;
-  max-width: 360px;
+/* ── Imzo: panjara ─────────────────────────────────────────────────── */
+
+/*
+  Naqsh butun ekranni qoplaydi, lekin mask uni faqat markazda —
+  kartaning atrofida — ko'rsatadi. Shu tufayli u "fon rasmi" emas,
+  yorug'lik ochib bergan detal bo'lib qoladi va chetlarda ko'zni
+  charchatmaydi.
+*/
+.login-lattice {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  color: var(--lg-indigo);
+  /* Past shaffoflik + tor mask: naqsh "oboy" emas, yorug'lik ochib
+     bergan detal bo'lib qolishi kerak. Sarlavha ustidagi o'qilishni
+     ham shu saqlaydi. */
+  opacity: 0.34;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 42% 40% at 50% 50%, #000 0%, transparent 70%);
+  mask-image: radial-gradient(ellipse 42% 40% at 50% 50%, #000 0%, transparent 70%);
+  animation: lattice-drift 120s linear infinite;
+}
+
+/*
+  Vinyetka ATAYLAB yo'q.
+
+  Chekkalarni qoraytirish uchun qo'shilgan radial gradient shu darajada
+  qorong'i fonda ko'zga tashlanadigan halqa-polosalar (banding) hosil
+  qilardi. Naqsh maskasi chetlarni allaqachon so'ndiradi va sahifa foni
+  o'zi ham aynan shu rang — qo'shimcha qatlam faqat zarar keltirardi.
+*/
+
+/* Siljish aynan bitta katak (80px) — takrorlanish joyi bilinmasin. */
+@keyframes lattice-drift {
+  to {
+    transform: translate(80px, 80px);
+  }
+}
+
+/* Naqsh ortidagi "chiroq". */
+.login-glow {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  width: min(660px, 130vw);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(99, 102, 241, 0.3) 0%,
+    rgba(67, 56, 202, 0.1) 40%,
+    transparent 66%
+  );
+}
+
+/* ── Brend ─────────────────────────────────────────────────────────── */
+
+.login-brand {
+  position: relative;
   display: flex;
   flex-direction: column;
-  padding: 32px 28px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.login-mark {
+  color: var(--lg-indigo);
+  /* Belgi — panjaradagi yulduzning o'zi. Bir xil geometriya naqsh
+     bilan brendni bog'laydi. */
+  filter: drop-shadow(0 0 14px rgba(129, 140, 248, 0.45));
 }
 
 .login-title {
   font-family: Manrope, system-ui, sans-serif;
-  font-size: 22px;
+  font-size: 26px;
   font-weight: 800;
-  margin-bottom: 4px;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  margin: 0;
+  color: #fafafa;
 }
 
 .login-subtitle {
-  font-size: 13px;
-  opacity: 0.65;
-  margin-bottom: 24px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--lg-muted);
+  margin: 0;
+}
+
+/* ── Karta ─────────────────────────────────────────────────────────── */
+
+.login-card {
+  position: relative;
+  width: 100%;
+  max-width: 384px;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 26px 24px;
+  border-radius: 14px;
+  border: 1px solid var(--lg-line);
+  background: linear-gradient(180deg, #17171c 0%, #131316 100%);
+  /* Ichki yuqori chiziq — karta yorug'lik ostida turgandek ko'rinadi. */
+  box-shadow:
+    0 28px 64px -24px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .login-label {
-  font-size: 12px;
-  opacity: 0.75;
-  margin-bottom: 6px;
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--lg-muted);
+  margin-bottom: 7px;
+}
+
+.login-field {
+  position: relative;
+  margin-bottom: 16px;
 }
 
 .login-input {
+  width: 100%;
+  box-sizing: border-box;
   padding: 11px 13px;
-  margin-bottom: 16px;
-  border-radius: 9px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.05);
-  color: inherit;
+  border-radius: 8px;
+  border: 1px solid var(--lg-line);
+  background: #0f0f12;
+  color: var(--lg-ink);
+  font-family: inherit;
   font-size: 15px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* Parol maydonida ko'rsatish tugmasiga joy. */
+.login-input--password {
+  padding-right: 46px;
+}
+
+.login-input::placeholder {
+  color: #55555e;
+}
+
+.login-input:hover {
+  border-color: #3a3a42;
 }
 
 .login-input:focus {
-  outline: 2px solid var(--color-primary-light, #8b5cf6);
-  outline-offset: 1px;
+  outline: none;
+  border-color: var(--lg-indigo);
+  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.18);
+}
+
+.login-input[aria-invalid='true'] {
+  border-color: var(--lg-danger);
+}
+
+/* Parolni ko'rsatish/yashirish — bezak emas, amal: xato terilgan
+   parol kirishdagi eng ko'p uchraydigan to'siq. */
+.login-reveal {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--lg-muted);
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.login-reveal:hover {
+  color: var(--lg-ink);
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .login-error {
   font-size: 13px;
-  color: var(--color-danger, #ef4444);
-  margin-bottom: 14px;
+  line-height: 1.4;
+  color: var(--lg-danger);
+  margin: -10px 0 14px;
+}
+
+/* Serverdan kelgan xato butun urinishga tegishli — shuning uchun u
+   maydon tagida emas, alohida chiziqli blokda. */
+.login-error--server {
+  margin: 2px 0 16px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.28);
+  background: rgba(248, 113, 113, 0.08);
 }
 
 .login-button {
   padding: 12px;
   border: none;
-  border-radius: 9px;
-  background: var(--color-primary-light, #7c3aed);
-  color: #fff;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #8b93f9 0%, var(--lg-indigo) 100%);
+  color: #10101a;
+  font-family: inherit;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
+  transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+  box-shadow: 0 6px 18px -6px rgba(129, 140, 248, 0.6);
+}
+
+.login-button:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 8px 22px -6px rgba(129, 140, 248, 0.75);
+}
+
+.login-button:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .login-button:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Klaviatura bilan yuradiganlar uchun fokus HAR DOIM ko'rinadi. */
+.login-input:focus-visible,
+.login-button:focus-visible,
+.login-reveal:focus-visible {
+  outline: 2px solid var(--lg-indigo);
+  outline-offset: 2px;
+}
+
+/* ── Izoh ──────────────────────────────────────────────────────────── */
+
+/* Ro'yxatdan o'tish yo'q — bu haqiqiy savolga oldindan javob beradi. */
+.login-note {
+  position: relative;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #6b6b74;
+  text-align: center;
+  max-width: 320px;
+  margin: 0;
+}
+
+/* ── Yuklanish holati (App.tsx) ────────────────────────────────────── */
+
+.login-loading {
+  position: relative;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--lg-muted);
+}
+
+/* ── Moslashuv ─────────────────────────────────────────────────────── */
+
+@media (max-width: 420px) {
+  .login-card {
+    padding: 24px 20px 20px;
+  }
+
+  .login-title {
+    font-size: 23px;
+  }
+}
+
+/* Harakatni kamaytirish so'ralgan bo'lsa — naqsh qimirlamaydi. */
+@media (prefers-reduced-motion: reduce) {
+  .login-lattice {
+    animation: none;
+  }
+
+  .login-button,
+  .login-input,
+  .login-reveal {
+    transition: none;
+  }
 }

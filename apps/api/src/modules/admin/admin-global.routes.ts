@@ -1,13 +1,12 @@
-import type { FastifyInstance } from 'fastify';
-import { z } from 'zod';
+import { Prisma } from '@prisma/client';
 import {
-  Permission,
-  newPasswordSchema,
-  listNeighborhoodsQuerySchema,
   listAllUsersQuerySchema,
+  listNeighborhoodsQuerySchema,
+  newPasswordSchema
 } from '@qorgon/shared';
 import { RoleName } from '@qorgon/types';
-import { Prisma } from '@prisma/client';
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
 import { getAuth } from '../../plugins/auth.plugin';
 import { AppError, ErrorCode } from '../../shared/errors/app-error';
 import { paginated, toPrismaPagination } from '../../shared/utils/pagination';
@@ -17,9 +16,6 @@ const idParamSchema = z.object({ id: z.string().uuid() });
 const createNeighborhoodSchema = z.object({
   name: z.string().min(2).max(100),
   region: z.string().max(100).optional(),
-  centerLat: z.string().optional(),
-  centerLng: z.string().optional(),
-  radiusMeters: z.number().int().positive().optional(),
 });
 
 /**
@@ -58,6 +54,29 @@ const addSuperAdminSchema = z.discriminatedUnion('mode', [
 ]);
 
 const resetPasswordSchema = z.object({ password: newPasswordSchema });
+
+/**
+ * Mavjud SUPER_ADMIN'ni tahrirlash.
+ *
+ * Barcha maydonlar ixtiyoriy — forma faqat o'zgarganini yuborishi
+ * mumkin. `password` berilmasa, parol TEGILMAYDI: tahrirlash oynasida
+ * bo'sh qoldirilgan parol maydoni "parolni tozalash" degani emas.
+ */
+const updateSuperAdminSchema = z.object({
+  firstName: z.string().trim().min(1, 'Ismni kiriting').max(100).optional(),
+  lastName: z.string().trim().max(100).optional(),
+  username: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(3, 'Login kamida 3 belgi')
+    .max(64)
+    .regex(/^[a-z0-9._-]+$/, 'Login faqat harf, raqam, nuqta, tire va _ dan iborat')
+    .optional(),
+  phoneNumber: z.string().trim().max(32).optional(),
+  neighborhoodId: z.string().uuid().optional(),
+  password: newPasswordSchema.optional(),
+});
 
 const statsQuerySchema = z.object({
   startDate: z.string().datetime().optional(),
@@ -121,9 +140,6 @@ export async function adminGlobalRoutes(fastify: FastifyInstance): Promise<void>
         data: {
           name: body.name,
           region: body.region ?? null,
-          centerLat: body.centerLat ? new Prisma.Decimal(body.centerLat) : null,
-          centerLng: body.centerLng ? new Prisma.Decimal(body.centerLng) : null,
-          radiusMeters: body.radiusMeters ?? null,
         },
       });
       return reply.code(201).send({ data: created });
@@ -141,12 +157,61 @@ export async function adminGlobalRoutes(fastify: FastifyInstance): Promise<void>
         data: {
           name: body.name,
           region: body.region ?? null,
-          centerLat: body.centerLat ? new Prisma.Decimal(body.centerLat) : null,
-          centerLng: body.centerLng ? new Prisma.Decimal(body.centerLng) : null,
-          radiusMeters: body.radiusMeters ?? null,
         },
       });
       return reply.send({ data: updated });
+    },
+  );
+
+  fastify.delete(
+    '/admin/neighborhoods/:id',
+    { preHandler: [fastify.requireAuth, requireGlobalAdmin] },
+    async (request, reply) => {
+      const { id } = idParamSchema.parse(request.params);
+
+      /*
+        Mahallaga bog'langan HAMMA narsa tekshiriladi.
+
+        Ilgari bu yerda faqat `UserRole` sanalardi. Lekin `Store`,
+        `Courier` va `Order` ham `onDelete: Restrict` bilan bog'langan
+        (qarang: schema.prisma) — ya'ni do'koni bor, lekin foydalanuvchisi
+        yo'q mahallani o'chirishga urinilganda tekshiruv o'tib ketardi va
+        Prisma foreign key xatosi bilan yiqilardi. Foydalanuvchi esa 500
+        "Ichki xatolik yuz berdi" ni ko'rardi — nima qilish kerakligi
+        haqida hech qanday ma'lumotsiz.
+
+        `SystemSettings` ataylab sanalmaydi: u `onDelete: Cascade`,
+        ya'ni mahalla bilan birga o'zi ham o'chadi.
+      */
+      const [userRoles, stores, couriers, orders] = await Promise.all([
+        fastify.prisma.userRole.count({ where: { neighborhoodId: id } }),
+        fastify.prisma.store.count({ where: { neighborhoodId: id } }),
+        fastify.prisma.courier.count({ where: { neighborhoodId: id } }),
+        fastify.prisma.order.count({ where: { neighborhoodId: id } }),
+      ]);
+
+      const blockers = [
+        { count: userRoles, label: 'foydalanuvchi' },
+        { count: stores, label: "do'kon" },
+        { count: couriers, label: 'kuryer' },
+        { count: orders, label: 'buyurtma' },
+      ].filter((b) => b.count > 0);
+
+      if (blockers.length > 0) {
+        // Nimaga bog'langani ANIQ aytiladi: "3 ta do'kon, 1 ta kuryer".
+        // Umumiy "o'chirib bo'lmaydi" xabari admin'ni qidiruvga majbur
+        // qilardi.
+        const detail = blockers.map((b) => `${b.count} ta ${b.label}`).join(', ');
+
+        return reply.code(409).send({
+          message:
+            `Bu mahallani o'chirib bo'lmaydi — unga ${detail} bog'langan. ` +
+            'Avval ularni boshqa mahallaga ko\'chiring yoki o\'chiring.',
+        });
+      }
+
+      await fastify.prisma.neighborhood.delete({ where: { id } });
+      return reply.code(204).send();
     },
   );
 
@@ -265,6 +330,91 @@ export async function adminGlobalRoutes(fastify: FastifyInstance): Promise<void>
     },
   );
 
+  /**
+   * SUPER_ADMIN'ni tahrirlash.
+   *
+   * `:id` — `UserRole.id` (o'chirish endpoint'i bilan bir xil), chunki
+   * jadvaldagi qator aynan rol biriktirmasi.
+   *
+   * Ikki jadvalga yoziladi: ism/login/parol `User` ga, mahalla esa
+   * `UserRole` ga — mahalla rolning xususiyati, odamning emas.
+   */
+  fastify.patch(
+    '/admin/super-admins/:id',
+    { preHandler: [fastify.requireAuth, requireGlobalAdmin] },
+    async (request, reply) => {
+      const { id } = idParamSchema.parse(request.params);
+      const body = updateSuperAdminSchema.parse(request.body);
+
+      const userRole = await fastify.prisma.userRole.findUnique({
+        where: { id },
+        select: { id: true, userId: true, role: { select: { name: true } } },
+      });
+
+      if (!userRole) throw AppError.notFound('Biriktirma topilmadi');
+
+      // Bu endpoint faqat super adminlar uchun. Busiz global ADMIN'ning
+      // o'z yozuvini shu yerdan tahrirlab, tasodifan mahallaga
+      // bog'lab qo'yish mumkin edi.
+      if (userRole.role.name !== RoleName.SUPER_ADMIN) {
+        throw AppError.validation('Bu biriktirma Super Admin emas');
+      }
+
+      if (body.neighborhoodId) {
+        const neighborhood = await fastify.prisma.neighborhood.findUnique({
+          where: { id: body.neighborhoodId },
+          select: { id: true },
+        });
+        if (!neighborhood) throw AppError.notFound('Mahalla topilmadi');
+      }
+
+      if (body.username) {
+        // Login band emasligini oldindan tekshiramiz — P2002 o'rniga
+        // tushunarli xabar chiqsin. O'z loginini qoldirish mumkin.
+        const taken = await fastify.prisma.user.findUnique({
+          where: { username: body.username },
+          select: { id: true },
+        });
+        if (taken && taken.id !== userRole.userId) {
+          throw AppError.validation('Bu login allaqachon band');
+        }
+      }
+
+      const userData: Prisma.UserUpdateInput = {};
+      if (body.firstName !== undefined) userData.firstName = body.firstName;
+      if (body.lastName !== undefined) userData.lastName = body.lastName || null;
+      if (body.username !== undefined) userData.username = body.username;
+      if (body.phoneNumber !== undefined) userData.phoneNumber = body.phoneNumber || null;
+
+      if (body.password) {
+        userData.passwordHash = await fastify.passwordService.hash(body.password);
+        // Parol almashgach barcha eski sessiyalar kuchsizlanadi —
+        // `/admin/users/:id/password` bilan bir xil xatti-harakat.
+        userData.tokenVersion = { increment: 1 };
+      }
+
+      await fastify.prisma.$transaction(async (tx) => {
+        if (Object.keys(userData).length > 0) {
+          await tx.user.update({ where: { id: userRole.userId }, data: userData });
+        }
+
+        if (body.neighborhoodId) {
+          await tx.userRole.update({
+            where: { id },
+            data: { neighborhoodId: body.neighborhoodId },
+          });
+        }
+      });
+
+      // MAJBURIY: mahalla yoki parol o'zgargan bo'lsa, cache'dagi eski
+      // kontekst super admin'ni TTL tugaguncha (5 daq) eski mahallada
+      // ishlashda davom ettirardi — ya'ni scope izolyatsiyasi buzilardi.
+      await fastify.identityService.invalidate(userRole.userId);
+
+      return reply.send({ success: true });
+    },
+  );
+
   fastify.delete(
     '/admin/super-admins/:id',
     { preHandler: [fastify.requireAuth, requireGlobalAdmin] },
@@ -308,7 +458,7 @@ export async function adminGlobalRoutes(fastify: FastifyInstance): Promise<void>
           take,
           orderBy: { createdAt: 'desc' },
           include: {
-            userRoles: {
+            userRole: {
               include: {
                 role: { select: { name: true } },
                 neighborhood: { select: { name: true } },
@@ -322,19 +472,27 @@ export async function adminGlobalRoutes(fastify: FastifyInstance): Promise<void>
       return reply.send(
         paginated(
           users.map((u) => ({
-          id: u.id,
-          firstName: u.firstName,
-          lastName: u.lastName,
-          telegramUsername: u.telegramUsername,
-          phoneNumber: u.phoneNumber,
+            id: u.id,
+            firstName: u.firstName,
+            lastName: u.lastName,
+            username: u.username,
+            telegramUsername: u.telegramUsername,
+            phoneNumber: u.phoneNumber,
             isBlocked: u.isBlocked,
             createdAt: u.createdAt.toISOString(),
-            roles: u.userRoles.map((ur) => ({
-              id: ur.id,
-              roleName: ur.role.name,
-              neighborhoodName: ur.neighborhood?.name ?? null,
-              status: ur.status,
-            })),
+            // Yagona rol. `null` bo'lishi mumkin — masalan admin rolni
+            // o'chirgan, lekin foydalanuvchi yozuvi qolgan holatda.
+            role: u.userRole
+              ? {
+                  id: u.userRole.id,
+                  roleName: u.userRole.role.name,
+                  // Tahrirlash oynasida mahallani oldindan tanlash uchun
+                  // ID kerak — nom yetarli emas.
+                  neighborhoodId: u.userRole.neighborhoodId,
+                  neighborhoodName: u.userRole.neighborhood?.name ?? null,
+                  status: u.userRole.status,
+                }
+              : null,
           })),
           { page: query.page, limit: query.limit, total },
         ),

@@ -11,15 +11,19 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@ant-design/v5-patch-for-react-19": "^1.0.3",
     "@hookform/resolvers": "3.10.0",
     "@qorgon/design": "workspace:*",
     "@qorgon/shared": "workspace:*",
     "@qorgon/types": "workspace:*",
     "@tanstack/react-query": "5.101.2",
     "antd": "5",
+    "lucide-react": "^1.25.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "react-hook-form": "7.82.0"
+    "react-hook-form": "7.82.0",
+    "react-router-dom": "^7.18.1",
+    "recharts": "^3.9.2"
   },
   "devDependencies": {
     "@types/node": "^24.13.2",

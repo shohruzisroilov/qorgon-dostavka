@@ -9,8 +9,6 @@
 //   2. InviteCode: storeId va courierId'dan aynan bittasi to'ldirilgan bo'lishi kerak (XOR)
 //   3. Order.orderCode — aynan 6 ta raqamdan iborat bo'lishi kerak (regex: ^[0-9]{6}$)
 //   4. BalanceTransaction.amount — har doim musbat bo'lishi kerak (> 0)
-//   5. UserRole — (userId, roleId) juftligi neighborhoodId NULL bo'lganda ham
-//      (masalan ADMIN roli uchun) unique bo'lishi kerak (partial unique index)
 
 generator client {
   provider = "prisma-client-js"
@@ -102,9 +100,22 @@ enum BalanceTransactionDirection {
 ///  Admin sayti (ADMIN, SUPER_ADMIN) — login va parol orqali:
 ///    `username`/`passwordHash` bor, `telegramId` bo'lmasligi mumkin.
 ///
-///  Shuning uchun `telegramId` endi ixtiyoriy. Bir odam ikkalasiga
-///  ham ega bo'lishi mumkin (masalan mahalla admini ayni paytda
-///  mijoz ham).
+///  Shuning uchun `telegramId` ixtiyoriy.
+///
+/// ══════════════════════════════════════════════════════════════════════
+///  BITTA FOYDALANUVCHI — BITTA ROL
+///
+///  Har bir User'da aynan bitta `UserRole` bo'ladi (`UserRole.userId`
+///  unique). Yangi kirgan har kim CUSTOMER bo'ladi; SUPER_ADMIN uni
+///  kuryer yoki do'konchi qilib belgilasa, CUSTOMER roli O'RNIGA
+///  yangisi qo'yiladi — qo'shimcha rol sifatida emas.
+///
+///  Shu sababli `activeUserRoleId` ham, rol almashtirish oqimi ham
+///  yo'q: "qaysi rol faol" degan savol tug'ilmaydi.
+///
+///  Shaxsni aniqlovchi ikki maydon — `telegramId` va `phoneNumber`.
+///  Ikkalasi ham alohida unique: kuryer/do'kon yozuvi telefon raqami
+///  orqali haqiqiy foydalanuvchiga bog'lanadi (role-claim.service.ts).
 /// ══════════════════════════════════════════════════════════════════════
 model User {
   id String @id @default(uuid()) @db.Uuid
@@ -123,7 +134,6 @@ model User {
   firstName        String
   lastName         String?
   phoneNumber      String?  @unique
-  activeUserRoleId  String?  @unique @db.Uuid
   isBlocked         Boolean  @default(false)
   // Har bir chiqarilgan access token shu qiymatni o'z ichiga oladi. Uni oshirish
   // barcha mavjud access tokenlarni bir zumda kuchsizlantiradi ("hamma qurilmadan
@@ -134,8 +144,10 @@ model User {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
-  activeUserRole UserRole?  @relation("ActiveUserRole", fields: [activeUserRoleId], references: [id], onDelete: SetNull)
-  userRoles      UserRole[] @relation("UserRoleAssignments")
+  /// Aynan bitta yozuv. Prisma 1-1 munosabatni faqat shu tomonda
+  /// ixtiyoriy qilib ifodalay oladi; "kamida bitta" kafolatini
+  /// `findOrCreateUser` tranzaksiyasi beradi.
+  userRole UserRole? @relation("UserRoleAssignment")
 
   storesCreated                Store[]              @relation("StoresCreatedByAdmin")
   couriersCreated               Courier[]            @relation("CouriersCreatedByAdmin")
@@ -159,9 +171,15 @@ model Role {
   userRoles UserRole[]
 }
 
+/// Foydalanuvchining YAGONA rol biriktirmasi.
+///
+/// `userId` unique — bitta odamda bir vaqtda bittadan ortiq rol
+/// bo'lishi mumkin emas. Rol o'zgarishi (CUSTOMER → COURIER) shu
+/// yozuvni yangilash orqali sodir bo'ladi, yangi qator qo'shish
+/// orqali emas.
 model UserRole {
   id             String         @id @default(uuid()) @db.Uuid
-  userId         String         @db.Uuid
+  userId         String         @unique @db.Uuid
   roleId         String         @db.Uuid
   neighborhoodId String?        @db.Uuid
   storeId        String?        @unique @db.Uuid
@@ -171,15 +189,12 @@ model UserRole {
   updatedAt      DateTime       @updatedAt
   suspendedAt    DateTime?
 
-  user          User          @relation("UserRoleAssignments", fields: [userId], references: [id], onDelete: Cascade)
-  role          Role          @relation(fields: [roleId], references: [id], onDelete: Restrict)
-  neighborhood  Neighborhood? @relation(fields: [neighborhoodId], references: [id], onDelete: Restrict)
-  store         Store?        @relation(fields: [storeId], references: [id], onDelete: SetNull)
-  courier       Courier?      @relation(fields: [courierId], references: [id], onDelete: SetNull)
-  activeForUser User?         @relation("ActiveUserRole")
+  user         User          @relation("UserRoleAssignment", fields: [userId], references: [id], onDelete: Cascade)
+  role         Role          @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  neighborhood Neighborhood? @relation(fields: [neighborhoodId], references: [id], onDelete: Restrict)
+  store        Store?        @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  courier      Courier?      @relation(fields: [courierId], references: [id], onDelete: SetNull)
 
-  @@unique([userId, roleId, neighborhoodId])
-  @@index([userId])
   @@index([roleId])
   @@index([neighborhoodId])
   @@index([status])
@@ -190,15 +205,12 @@ model UserRole {
 // ─────────────────────────────────────────────────────────────────────────
 
 model Neighborhood {
-  id           String   @id @default(uuid()) @db.Uuid
-  name         String
-  region       String?
-  centerLat    Decimal? @db.Decimal(9, 6)
-  centerLng    Decimal? @db.Decimal(9, 6)
-  radiusMeters Int?
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  region    String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   userRoles UserRole[]
   stores    Store[]

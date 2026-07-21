@@ -1,5 +1,7 @@
-import { Button, Select, Space, Tag } from 'antd';
+import { Button, Select, Space, Tag, Tooltip } from 'antd';
 import type { TableProps } from 'antd';
+import { Pencil, Wallet, Link, ShieldOff, ShieldCheck } from 'lucide-react';
+import { formatPhone } from '@qorgon/shared';
 import { DataTable } from '../DataTable';
 import type { TableQuery } from '../../useTableQuery';
 import type { AdminStore } from '../admin-types';
@@ -38,10 +40,15 @@ export function StoresTab({
       title: 'Telefon',
       dataIndex: 'phoneNumber',
       key: 'phoneNumber',
-      // Telefon havola: admin ko'pincha do'konga qo'ng'iroq qilishi
-      // kerak bo'ladi va raqamni qo'lda ko'chirish ortiqcha ish.
+      // `href` da XOM raqam qoladi: `tel:` sxemasi probelli qiymatni
+      // ba'zi qurilmalarda noto'g'ri tushunadi. Ko'rinadigan matngina
+      // formatlanadi.
       render: (phone: string | null) =>
-        phone ? <a href={`tel:${phone}`}>{phone}</a> : <span style={{ opacity: 0.5 }}>—</span>,
+        phone ? (
+          <a href={`tel:${phone}`}>{formatPhone(phone)}</a>
+        ) : (
+          <span style={{ opacity: 0.5 }}>—</span>
+        ),
     },
     {
       title: 'Manzil',
@@ -63,22 +70,23 @@ export function StoresTab({
       fixed: 'right',
       render: (_, store) => (
         <Space size="small" wrap>
-          <Button size="small" onClick={() => onEdit(store)}>
-            Tahrirlash
-          </Button>
-          <Button size="small" onClick={() => onAdjustBalance(store)}>
-            Balans ±
-          </Button>
-          <Button size="small" type="primary" ghost onClick={() => onCreateInvite(store.id)}>
-            Invite
-          </Button>
-          <Button
-            size="small"
-            danger={store.status === 'ACTIVE'}
-            onClick={() => onToggleStatus(store.id, store.status)}
-          >
-            {store.status === 'ACTIVE' ? 'Bloklash' : 'Aktivlashtirish'}
-          </Button>
+          <Tooltip title="Tahrirlash">
+            <Button size="small" icon={<Pencil size={14} />} onClick={() => onEdit(store)} />
+          </Tooltip>
+          <Tooltip title="Balans ±">
+            <Button size="small" icon={<Wallet size={14} />} onClick={() => onAdjustBalance(store)} />
+          </Tooltip>
+          <Tooltip title="Invite yaratish">
+            <Button size="small" type="primary" ghost icon={<Link size={14} />} onClick={() => onCreateInvite(store.id)} />
+          </Tooltip>
+          <Tooltip title={store.status === 'ACTIVE' ? 'Bloklash' : 'Aktivlashtirish'}>
+            <Button
+              size="small"
+              danger={store.status === 'ACTIVE'}
+              icon={store.status === 'ACTIVE' ? <ShieldOff size={14} /> : <ShieldCheck size={14} />}
+              onClick={() => onToggleStatus(store.id, store.status)}
+            />
+          </Tooltip>
         </Space>
       ),
     },

@@ -14,79 +14,45 @@ function role(partial: Partial<RoleAssignment> & { role: RoleName }): RoleAssign
   };
 }
 
-function identity(roles: RoleAssignment[], defaultUserRoleId: string | null = null): CachedIdentity {
+function identity(assigned: RoleAssignment | null): CachedIdentity {
   return {
     userId: 'user-1',
     telegramId: '12345',
     isBlocked: false,
     tokenVersion: 0,
-    defaultUserRoleId,
-    roles,
+    role: assigned,
   };
 }
 
-describe('resolveActiveRole — huquq oshirish (privilege escalation) himoyasi', () => {
-  it('biriktirilmagan rol so\'ralganda 403 beradi (jimgina fallback QILMAYDI)', () => {
-    const id = identity([role({ role: RoleName.CUSTOMER })]);
+describe('resolveActiveRole — bitta user, bitta rol', () => {
+  it('biriktirilgan rolni qaytaradi', () => {
+    const courier = role({ role: RoleName.COURIER, neighborhoodId: 'n-1', courierId: 'c-1' });
 
-    // Klassik hujum: client o'zini ADMIN deb e'lon qiladi.
-    expect(() => resolveActiveRole(id, RoleName.ADMIN)).toThrowError(AppError);
+    expect(resolveActiveRole(identity(courier))).toEqual(courier);
+  });
 
+  it('rol yo\'q bo\'lsa NO_ACTIVE_ROLE beradi', () => {
     try {
-      resolveActiveRole(id, RoleName.ADMIN);
+      resolveActiveRole(identity(null));
+      expect.unreachable();
     } catch (e) {
-      expect((e as AppError).code).toBe(ErrorCode.ROLE_NOT_ASSIGNED);
+      expect((e as AppError).code).toBe(ErrorCode.NO_ACTIVE_ROLE);
       expect((e as AppError).statusCode).toBe(403);
     }
   });
 
-  it('SUSPENDED rol identity.roles ga tushmagani uchun tanlanmaydi', () => {
-    // IdentityService faqat ACTIVE rollarni yuklaydi, shuning uchun
-    // suspend qilingan COURIER bu yerda umuman ko'rinmaydi.
-    const id = identity([role({ role: RoleName.CUSTOMER })]);
-    expect(() => resolveActiveRole(id, RoleName.COURIER)).toThrowError(AppError);
+  it('SUSPENDED rol identity ga umuman tushmaydi', () => {
+    // `IdentityService` suspend qilingan biriktirmani `null` ga
+    // aylantiradi — ya'ni bu yerda u "rol yo'q" dan farq qilmaydi va
+    // foydalanuvchi hech qanday himoyalangan amalni bajara olmaydi.
+    expect(() => resolveActiveRole(identity(null))).toThrowError(AppError);
   });
 
-  it('mavjud rol so\'ralganda o\'shani qaytaradi', () => {
-    const courier = role({ role: RoleName.COURIER, neighborhoodId: 'n-1', courierId: 'c-1' });
-    const id = identity([role({ role: RoleName.CUSTOMER }), courier]);
-
-    expect(resolveActiveRole(id, RoleName.COURIER)).toEqual(courier);
-  });
-
-  it('hech qanday faol rol bo\'lmasa NO_ACTIVE_ROLE beradi', () => {
-    try {
-      resolveActiveRole(identity([]));
-      expect.unreachable();
-    } catch (e) {
-      expect((e as AppError).code).toBe(ErrorCode.NO_ACTIVE_ROLE);
-    }
-  });
-});
-
-describe('resolveActiveRole — default tanlash', () => {
-  it('header berilmasa defaultUserRoleId ishlatiladi', () => {
-    const courier = role({ role: RoleName.COURIER, userRoleId: 'ur-courier' });
-    const id = identity([role({ role: RoleName.CUSTOMER }), courier], 'ur-courier');
-
-    expect(resolveActiveRole(id).role).toBe(RoleName.COURIER);
-  });
-
-  it('defaultUserRoleId suspend qilingan bo\'lsa CUSTOMER ga tushadi', () => {
-    // `roles`da yo'q (suspend qilingan), lekin User.activeUserRoleId hali eski.
-    const id = identity([role({ role: RoleName.CUSTOMER })], 'ur-suspended-courier');
-
-    expect(resolveActiveRole(id).role).toBe(RoleName.CUSTOMER);
-  });
-
-  it('bir xil rol bir nechta mahallada bo\'lsa aniq tanlovni talab qiladi', () => {
-    const id = identity([
-      role({ role: RoleName.COURIER, userRoleId: 'ur-a', neighborhoodId: 'n-a' }),
-      role({ role: RoleName.COURIER, userRoleId: 'ur-b', neighborhoodId: 'n-b' }),
-    ]);
-
-    // Faqat rol nomi yetarli emas — noto'g'ri mahalla tanlansa scope
-    // izolyatsiyasi buzilardi.
-    expect(() => resolveActiveRole(id, RoleName.COURIER)).toThrowError(AppError);
+  it('client rolni TAKLIF QILA OLMAYDI — funksiya faqat identity ni oladi', () => {
+    // Regressiya himoyasi: ilgari `resolveActiveRole(identity, requestedRole)`
+    // ikkinchi argument qabul qilardi va `X-Active-Role` header'i orqali
+    // rol tanlanardi. Endi bunday kanal yo'q — imzoning o'zi buni
+    // kafolatlaydi.
+    expect(resolveActiveRole).toHaveLength(1);
   });
 });

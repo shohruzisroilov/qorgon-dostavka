@@ -44,9 +44,24 @@ export function DataTable<T extends object>({
   filters,
   rowKey,
 }: Props<T>) {
+  const page = query.params.page ?? 1;
+  const limit = query.params.limit ?? 10;
+
+  const numberedColumns = [
+    {
+      title: 'N',
+      key: 'row_number',
+      width: 60,
+      align: 'center' as const,
+      render: (_text: any, _record: any, index: number) => (page - 1) * limit + index + 1,
+    },
+    ...(columns ?? []),
+  ];
+
   return (
     <div>
       <div
+        className="admin-toolbar"
         style={{
           display: 'flex',
           justifyContent: 'space-between',
@@ -60,13 +75,15 @@ export function DataTable<T extends object>({
         {action}
       </div>
 
-      <Space style={{ marginBottom: 16 }} wrap>
+      {/* `admin-filters` — 992px dan tor ekranda qidiruv va filtrlarni
+          to'liq kenglikka cho'zadi (qarang: admin.css). */}
+      <Space className="admin-filters" style={{ marginBottom: 16 }} wrap>
         <Input.Search
           placeholder={searchPlaceholder}
           allowClear
           defaultValue={query.params.search}
           onSearch={query.setSearch}
-          style={{ width: 280 }}
+          style={{ width: 280, maxWidth: '100%' }}
         />
         {filters}
         {query.params.search && (
@@ -77,7 +94,7 @@ export function DataTable<T extends object>({
       </Space>
 
       <Table<T>
-        columns={columns}
+        columns={numberedColumns}
         dataSource={query.rows}
         loading={query.loading}
         rowKey={rowKey ?? ((row: any) => row.id)}

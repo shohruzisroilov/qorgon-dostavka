@@ -1,5 +1,6 @@
-import { Button, Space, Tag } from 'antd';
+import { Button, Space, Tag, Tooltip } from 'antd';
 import type { TableProps } from 'antd';
+import { Pencil, UserX } from 'lucide-react';
 import { DataTable } from '../DataTable';
 import type { TableQuery } from '../../useTableQuery';
 import type { GlobalUser } from '../admin-types';
@@ -7,22 +8,28 @@ import type { GlobalUser } from '../admin-types';
 interface Props {
   query: TableQuery<GlobalUser>;
   onCreate: () => void;
+  onEdit: (user: GlobalUser) => void;
   onRevoke: (userRoleId: string) => void;
 }
 
 interface Assignment {
+  /** `UserRole.id` — tahrirlash va bekor qilish endpoint'lari shuni oladi. */
   id: string;
   fullName: string;
+  username: string | null;
   neighborhoodName: string | null;
   status: string;
+  /** Tahrirlash oynasini to'ldirish uchun xom yozuv. */
+  user: GlobalUser;
 }
 
 /**
  * Tayinlangan SUPER_ADMIN'lar.
  *
- * Ro'yxat foydalanuvchilardan emas, ularning ROLLARIDAN yig'iladi:
- * bitta odam bir nechta mahallada super-admin bo'lishi mumkin va har
- * biri alohida qator sifatida chiqib, alohida bekor qilinadi.
+ * Har bir userda bitta rol bo'lgani uchun bitta odam — ko'pi bilan
+ * bitta qator. Ro'yxat baribir rol yozuvidan quriladi (`user.role.id`),
+ * chunki tahrirlash va bekor qilish endpoint'lari aynan `UserRole` ni
+ * oladi.
  *
  * DIQQAT: filtrlash SAHIFA ICHIDA bo'ladi — server barcha
  * foydalanuvchilarni qaytaradi va biz undan super-adminlarni
@@ -30,16 +37,20 @@ interface Assignment {
  * ko'rsatmaydi. Super-admin soni kichik bo'lgani uchun bu hozircha
  * yetarli; o'sib ketsa, backend'ga `roleName` filtri qo'shiladi.
  */
-export function SuperAdminsTab({ query, onCreate, onRevoke }: Props) {
+export function SuperAdminsTab({ query, onCreate, onEdit, onRevoke }: Props) {
   const assignments: Assignment[] = query.rows.flatMap((user) =>
-    user.roles
-      .filter((role) => role.roleName === 'SUPER_ADMIN')
-      .map((role) => ({
-        id: role.id,
-        fullName: `${user.firstName} ${user.lastName ?? ''}`.trim(),
-        neighborhoodName: role.neighborhoodName,
-        status: role.status,
-      })),
+    user.role?.roleName === 'SUPER_ADMIN'
+      ? [
+          {
+            id: user.role.id,
+            fullName: `${user.firstName} ${user.lastName ?? ''}`.trim(),
+            username: user.username,
+            neighborhoodName: user.role.neighborhoodName,
+            status: user.role.status,
+            user,
+          },
+        ]
+      : [],
   );
 
   const columns: TableProps<Assignment>['columns'] = [
@@ -48,6 +59,19 @@ export function SuperAdminsTab({ query, onCreate, onRevoke }: Props) {
       dataIndex: 'fullName',
       key: 'fullName',
       render: (v: string) => <span style={{ fontWeight: 600 }}>{v}</span>,
+    },
+    {
+      title: 'Login',
+      dataIndex: 'username',
+      key: 'username',
+      // Login — bu odam saytga aynan shu bilan kiradi, shuning uchun
+      // uni boshqa matndan ajratib turadigan monospace shrift.
+      render: (v: string | null) =>
+        v ? (
+          <span style={{ fontFamily: 'ui-monospace, monospace', fontSize: 13 }}>{v}</span>
+        ) : (
+          <span style={{ opacity: 0.5 }}>—</span>
+        ),
     },
     {
       title: 'Mahalla',
@@ -67,11 +91,15 @@ export function SuperAdminsTab({ query, onCreate, onRevoke }: Props) {
       title: 'Amallar',
       key: 'actions',
       fixed: 'right',
+      width: 100,
       render: (_, row) => (
         <Space size="small">
-          <Button size="small" danger onClick={() => onRevoke(row.id)}>
-            Huquqni olish
-          </Button>
+          <Tooltip title="Tahrirlash">
+            <Button size="small" icon={<Pencil size={14} />} onClick={() => onEdit(row.user)} />
+          </Tooltip>
+          <Tooltip title="Huquqni olish">
+            <Button size="small" danger icon={<UserX size={14} />} onClick={() => onRevoke(row.id)} />
+          </Tooltip>
         </Space>
       ),
     },
@@ -82,11 +110,11 @@ export function SuperAdminsTab({ query, onCreate, onRevoke }: Props) {
       title="Super Adminlar"
       query={{ ...query, rows: assignments } as unknown as TableQuery<Assignment>}
       columns={columns}
-      searchPlaceholder="Ism bo'yicha qidirish"
+      searchPlaceholder="Ism yoki login bo'yicha qidirish"
       rowKey={(row) => row.id}
       action={
         <Button type="primary" onClick={onCreate}>
-          + Super Admin tayinlash
+          + Super Admin qo'shish
         </Button>
       }
     />

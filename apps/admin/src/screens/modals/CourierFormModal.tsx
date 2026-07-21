@@ -1,3 +1,5 @@
+import { Input, Button } from 'antd';
+import { PhoneInput } from '../inputs';
 import { Field, Modal } from '../ui';
 import type { CourierForm } from '../../form-types';
 
@@ -10,7 +12,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** Kuryer qo'shish / tahrirlash oynasi. */
+/** Kuryer qo'shish / tahrirlash oynasi (Ant Design inputlari bilan). */
 export function CourierFormModal({ form, setForm, editing, loading, onSubmit, onClose }: Props) {
   return (
     <Modal
@@ -19,19 +21,16 @@ export function CourierFormModal({ form, setForm, editing, loading, onSubmit, on
       onSubmit={onSubmit}
     >
       <Field label="F.I.SH">
-        <input
-          type="text"
-          className="input-glass"
+        <Input
           required
+          placeholder="Kuryer ism-familiyasi"
           value={form.fullName}
           onChange={(e) => setForm({ ...form, fullName: e.target.value })}
         />
       </Field>
 
       <Field label="Transport turi">
-        <input
-          type="text"
-          className="input-glass"
+        <Input
           placeholder="Velosiped, Mashina, Moped..."
           value={form.vehicleType}
           onChange={(e) => setForm({ ...form, vehicleType: e.target.value })}
@@ -39,18 +38,20 @@ export function CourierFormModal({ form, setForm, editing, loading, onSubmit, on
       </Field>
 
       <Field label="Telefon raqam" last>
-        <input
-          type="text"
-          className="input-glass"
-          placeholder="Masalan: +998907654321"
+        <PhoneInput
           value={form.phoneNumber}
-          onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })}
+          onChange={(phoneNumber) => setForm({ ...form, phoneNumber })}
         />
       </Field>
 
-      <button type="submit" className="btn-primary" disabled={loading}>
-        {loading ? 'Saqlanmoqda...' : 'Saqlash'}
-      </button>
+      <Button
+        type="primary"
+        htmlType="submit"
+        loading={loading}
+        style={{ width: '100%', marginTop: 8 }}
+      >
+        {editing ? 'Saqlash' : "Qo'shish"}
+      </Button>
     </Modal>
   );
 }

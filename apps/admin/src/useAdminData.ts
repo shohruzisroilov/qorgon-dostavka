@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { App as AntApp } from 'antd';
 import { useTableQuery } from './useTableQuery';
 import type {
   AdminTabType,
@@ -83,12 +84,58 @@ export function useAdminData(params: {
   fetchApi: FetchApi;
   isAdmin: boolean;
   isSuperAdmin: boolean;
+  /**
+   * Ochiq bo'lim (URL'dan olingan menyu kaliti).
+   *
+   * ══════════════════════════════════════════════════════════════════
+   *  So'rovlar SHU QIYMAT bilan cheklanadi
+   *
+   *  Ilgari `enabled` faqat ROLGA bog'liq edi, ya'ni panel ochilishi
+   *  bilan o'sha rolning BARCHA endpoint'lari birdan chaqirilardi —
+   *  super admin uchun beshta, global admin uchun ham beshta. Ochilgan
+   *  bo'limga esa ulardan bittasi kerak, qolgani behuda kutish va
+   *  serverga ortiqcha yuk edi.
+   *
+   *  Bundan tashqari har mutatsiya va har realtime hodisadan keyin
+   *  `invalidateQueries(['admin'])` chaqiriladi. react-query faqat
+   *  FAOL (enabled) so'rovlarni darhol qayta yuklaydi, shuning uchun
+   *  bo'lim bo'yicha cheklash bu yerda ham ortiqcha trafikni kesadi.
+   * ══════════════════════════════════════════════════════════════════
+   */
+  activeTab: string;
   /** Yangi do'kon/kuryer sukut bo'yicha adminning mahallasiga tegishli. */
   defaultNeighborhoodId: string | null | undefined;
   /** Xatoni umumiy holatga uzatadi — banner bitta joyda ko'rsatiladi. */
   onError: (message: string) => void;
 }) {
-  const { fetchApi, isAdmin, isSuperAdmin, defaultNeighborhoodId, onError } = params;
+  const { fetchApi, isAdmin, isSuperAdmin, activeTab, defaultNeighborhoodId, onError } = params;
+
+  /** Shu bo'lim ochiqmi? */
+  const on = (...tabs: string[]) => tabs.includes(activeTab);
+
+  /**
+   * Tasdiqlash oynasi va bildirishnomalar.
+   *
+   * ══════════════════════════════════════════════════════════════════
+   *  STATIK `Modal.confirm()` ISHLATIB BO'LMAYDI
+   *
+   *  Loyihada React 19 va antd 5 birga ishlatiladi. Bu juftlikda
+   *  antd'ning statik metodlari (`Modal.confirm`, `message.error`)
+   *  JIMGINA ISHLAMAYDI — oyna DOM'ga umuman qo'shilmaydi, faqat
+   *  konsolga ogohlantirish chiqadi:
+   *
+   *    [antd: compatible] antd v5 support React is 16 ~ 18
+   *
+   *  Aynan shu sababli "mahallani o'chirish" tugmasi ishlamay
+   *  qolgan edi: tasdiqlash oynasi chiqmagach, `onOk` hech qachon
+   *  chaqirilmasdi va so'rov ham yuborilmasdi. Backend butunlay
+   *  sog'lom edi.
+   *
+   *  `App.useApp()` esa React kontekstidan foydalanadi — ishlaydi va
+   *  ustiga `ConfigProvider` mavzusini ham to'g'ri oladi.
+   * ══════════════════════════════════════════════════════════════════
+   */
+  const { modal } = AntApp.useApp();
   const queryClient = useQueryClient();
 
   // ── UI holati (server holati EMAS) ────────────────────────────────
@@ -110,9 +157,17 @@ export function useAdminData(params: {
 
   const [neighborhoodModalOpen, setNeighborhoodModalOpen] = useState(false);
   const [editingNeighborhood, setEditingNeighborhood] = useState<Neighborhood | null>(null);
-  const [neighborhoodForm, setNeighborhoodForm] = useState<NeighborhoodForm>({ name: '', region: '', centerLat: '', centerLng: '', radiusMeters: 5000 });
+  const [neighborhoodForm, setNeighborhoodForm] = useState<NeighborhoodForm>({ name: '', region: '' });
   const [superAdminModalOpen, setSuperAdminModalOpen] = useState(false);
-  const [superAdminForm, setSuperAdminForm] = useState<SuperAdminForm>({ userId: '', neighborhoodId: '' });
+  /** `null` — yangi hisob yaratilyapti. Aks holda tahrirlanayotgan qator. */
+  const [editingSuperAdmin, setEditingSuperAdmin] = useState<GlobalUser | null>(null);
+  const [superAdminForm, setSuperAdminForm] = useState<SuperAdminForm>({
+    firstName: '',
+    lastName: '',
+    username: '',
+    password: '',
+    neighborhoodId: '',
+  });
 
   const [storeModalOpen, setStoreModalOpen] = useState(false);
   const [editingStore, setEditingStore] = useState<AdminStore | null>(null);
@@ -132,40 +187,47 @@ export function useAdminData(params: {
   // bilan. Ilgari beshta endpoint bitta so'rovga birlashtirilgan edi
   // va hammasi birdan yuklanardi — bu sahifalashni imkonsiz qilardi,
   // chunki bitta so'rovda beshta turli sahifa bo'lolmaydi.
+  //
+  // `enabled` da rol VA ochiq bo'lim — ikkalasi ham shart.
 
+  // Dashboard uchta sonni ko'rsatadi (do'kon/kuryer/buyurtma), shuning
+  // uchun u yerda ham shu uchta so'rov kerak. Yon foydasi: o'sha
+  // bo'limlarga o'tilganda ro'yxat kesh'da tayyor turadi.
   const stores = useTableQuery<AdminStore>({
     key: 'stores',
-    enabled: isSuperAdmin,
+    enabled: isSuperAdmin && on('dashboard', 'stores'),
     fetchPage: (qs) => fetchApi(`/admin/stores?${qs}`),
   });
 
   const couriers = useTableQuery<AdminCourier>({
     key: 'couriers',
-    enabled: isSuperAdmin,
+    enabled: isSuperAdmin && on('dashboard', 'couriers'),
     fetchPage: (qs) => fetchApi(`/admin/couriers?${qs}`),
   });
 
   const orders = useTableQuery<AdminOrder>({
     key: 'orders',
-    enabled: isSuperAdmin,
+    enabled: isSuperAdmin && on('dashboard', 'orders'),
     fetchPage: (qs) => fetchApi(`/admin/orders?${qs}`),
   });
 
   const userRoles = useTableQuery<AdminUserRole>({
     key: 'user-roles',
-    enabled: isSuperAdmin,
+    enabled: isSuperAdmin && on('users'),
     fetchPage: (qs) => fetchApi(`/admin/users?${qs}`),
   });
 
   const neighborhoods = useTableQuery<Neighborhood>({
     key: 'neighborhoods',
-    enabled: isAdmin,
+    enabled: isAdmin && on('neighborhoods'),
     fetchPage: (qs) => fetchApi(`/admin/neighborhoods?${qs}`),
   });
 
+  // Super adminlar ro'yxati ham shu endpoint'dan quriladi
+  // (`SuperAdminsTab` uni SUPER_ADMIN roli bo'yicha filtrlaydi).
   const allUsers = useTableQuery<GlobalUser>({
     key: 'all-users',
-    enabled: isAdmin,
+    enabled: isAdmin && on('users', 'super-admins'),
     fetchPage: (qs) => fetchApi(`/admin/users/all?${qs}`),
   });
 
@@ -176,7 +238,7 @@ export function useAdminData(params: {
    */
   const statsQuery = useQuery({
     queryKey: ['admin', 'stats', appliedFilters],
-    enabled: isAdmin,
+    enabled: isAdmin && on('dashboard'),
     queryFn: async () => {
       const res = await fetchApi(buildStatsUrl(appliedFilters));
       return (res.data ?? null) as GlobalStats | null;
@@ -186,7 +248,7 @@ export function useAdminData(params: {
   /** Tariflar — ikkala rol uchun ham bitta endpoint, qamrovi `auth` dan. */
   const settingsQuery = useQuery({
     queryKey: ['admin', 'settings'],
-    enabled: isAdmin || isSuperAdmin,
+    enabled: (isAdmin || isSuperAdmin) && on('settings'),
     queryFn: async () => {
       const res = await fetchApi('/admin/settings');
       return (res.data ?? null) as AdminSettings | null;
@@ -199,10 +261,13 @@ export function useAdminData(params: {
    *
    * Jadvaldagidan alohida: u sahifalangan va qidiruv bilan
    * cheklangan bo'lishi mumkin, bu yerda esa to'liq ro'yxat kerak.
+   *
+   * Ikki joyda kerak: dashboard'dagi statistika filtri va super admin
+   * tayinlash oynasi. Boshqa bo'limlarda so'ralmaydi.
    */
   const neighborhoodOptionsQuery = useQuery({
     queryKey: ['admin', 'neighborhood-options'],
-    enabled: isAdmin,
+    enabled: isAdmin && on('dashboard', 'super-admins'),
     queryFn: async () => {
       const res = await fetchApi('/admin/neighborhoods?limit=100');
       return (res.data ?? []) as Neighborhood[];
@@ -255,9 +320,6 @@ export function useAdminData(params: {
       const body = {
         name: neighborhoodForm.name,
         region: neighborhoodForm.region,
-        centerLat: neighborhoodForm.centerLat || undefined,
-        centerLng: neighborhoodForm.centerLng || undefined,
-        radiusMeters: Number(neighborhoodForm.radiusMeters),
       };
 
       if (editingNeighborhood) {
@@ -276,18 +338,49 @@ export function useAdminData(params: {
     }),
   });
 
-  const addSuperAdminMutation = useMutation({
+  const deleteNeighborhoodMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await fetchApi(`/admin/neighborhoods/${id}`, { method: 'DELETE' });
+    },
+    onError: reportError,
+    onSuccess: settle(),
+  });
+
+  const superAdminMutation = useMutation({
     mutationFn: async () => {
+      if (editingSuperAdmin?.role) {
+        // Tahrirlash: `UserRole.id` bo'yicha. Parol bo'sh bo'lsa
+        // umuman yuborilmaydi — server uni tegmaydi.
+        await fetchApi(`/admin/super-admins/${editingSuperAdmin.role.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            firstName: superAdminForm.firstName,
+            lastName: superAdminForm.lastName || '',
+            username: superAdminForm.username,
+            neighborhoodId: superAdminForm.neighborhoodId,
+            ...(superAdminForm.password ? { password: superAdminForm.password } : {}),
+          }),
+        });
+        return;
+      }
+
       await fetchApi('/admin/super-admins', {
         method: 'POST',
-        // Mavjud foydalanuvchini ko'tarish rejimi. Backend'da
-        // login/parol bilan YANGI hisob yaratish ham bor
-        // (`mode: 'new'`), lekin unga forma hali qo'shilmagan.
-        body: JSON.stringify({ mode: 'existing', ...superAdminForm }),
+        body: JSON.stringify({
+          mode: 'new',
+          neighborhoodId: superAdminForm.neighborhoodId,
+          username: superAdminForm.username,
+          password: superAdminForm.password,
+          firstName: superAdminForm.firstName,
+          lastName: superAdminForm.lastName || undefined,
+        }),
       });
     },
     onError: reportError,
-    onSuccess: settle(() => setSuperAdminModalOpen(false)),
+    onSuccess: settle(() => {
+      setSuperAdminModalOpen(false);
+      setEditingSuperAdmin(null);
+    }),
   });
 
   const removeSuperAdminMutation = useMutation({
@@ -300,6 +393,16 @@ export function useAdminData(params: {
 
   // ── Mutatsiyalar: super admin ─────────────────────────────────────
 
+  /*
+    Bo'sh telefon serverga `undefined` bo'lib ketishi SHART.
+
+    Server sxemasi `phoneNumberSchema.optional()` — ya'ni maydon
+    berilmasa o'tadi, lekin BO'SH SATR berilsa validatsiyadan
+    yiqiladi ("+998 bilan boshlanishi kerak"). Telefon esa
+    do'kon va kuryerda ixtiyoriy.
+  */
+  const optionalPhone = (value: string) => value.trim() || undefined;
+
   const storeMutation = useMutation({
     mutationFn: async () => {
       if (editingStore) {
@@ -309,7 +412,7 @@ export function useAdminData(params: {
             name: storeForm.name,
             category: storeForm.category,
             address: storeForm.address,
-            phoneNumber: storeForm.phoneNumber,
+            phoneNumber: optionalPhone(storeForm.phoneNumber),
           }),
         });
       } else {
@@ -317,6 +420,7 @@ export function useAdminData(params: {
           method: 'POST',
           body: JSON.stringify({
             ...storeForm,
+            phoneNumber: optionalPhone(storeForm.phoneNumber),
             neighborhoodId: storeForm.neighborhoodId || defaultNeighborhoodId,
           }),
         });
@@ -352,7 +456,7 @@ export function useAdminData(params: {
           body: JSON.stringify({
             fullName: courierForm.fullName,
             vehicleType: courierForm.vehicleType,
-            phoneNumber: courierForm.phoneNumber,
+            phoneNumber: optionalPhone(courierForm.phoneNumber),
           }),
         });
       } else {
@@ -360,6 +464,7 @@ export function useAdminData(params: {
           method: 'POST',
           body: JSON.stringify({
             ...courierForm,
+            phoneNumber: optionalPhone(courierForm.phoneNumber),
             neighborhoodId: courierForm.neighborhoodId || defaultNeighborhoodId,
           }),
         });
@@ -469,7 +574,7 @@ export function useAdminData(params: {
   /** Istalgan mutatsiya ishlayaptimi — tugmalarni bloklash uchun. */
   const actionLoading = [
     neighborhoodMutation,
-    addSuperAdminMutation,
+    superAdminMutation,
     removeSuperAdminMutation,
     storeMutation,
     toggleStoreStatusMutation,
@@ -534,6 +639,7 @@ export function useAdminData(params: {
     neighborhoodModalOpen, setNeighborhoodModalOpen,
     editingNeighborhood, setEditingNeighborhood, neighborhoodForm, setNeighborhoodForm,
     superAdminModalOpen, setSuperAdminModalOpen, superAdminForm, setSuperAdminForm,
+    editingSuperAdmin, setEditingSuperAdmin,
     storeModalOpen, setStoreModalOpen, editingStore, setEditingStore,
     storeForm, setStoreForm,
     courierModalOpen, setCourierModalOpen, editingCourier, setEditingCourier,
@@ -564,13 +670,49 @@ export function useAdminData(params: {
       e.preventDefault();
       neighborhoodMutation.mutate();
     },
+    handleDeleteNeighborhood: (id: string) => {
+      modal.confirm({
+        title: 'Mahallani o\'chirish',
+        content: 'Haqiqatan ham ushbu mahallani o\'chirmoqchimisiz?',
+        okText: 'Ha, o\'chirish',
+        cancelText: 'Bekor qilish',
+        okButtonProps: { danger: true },
+        onOk: async () => {
+          try {
+            await deleteNeighborhoodMutation.mutateAsync(id);
+          } catch {
+            // Xato allaqachon `onError` orqali bannerga yozildi.
+            //
+            // Uni bu yerda YUTAMIZ, chunki `onOk` rad etilgan promise
+            // qaytarsa antd oynani OCHIQ qoldiradi — banner esa
+            // oynaning ortida ko'rinmay qolardi va foydalanuvchi
+            // "hech narsa bo'lmadi" deb o'ylardi. Oyna yopilsa,
+            // sabab (masalan "bu mahallaga 3 ta foydalanuvchi
+            // bog'langan") darhol ko'zga tashlanadi.
+          }
+        },
+      });
+    },
     handleAddSuperAdmin: (e: React.FormEvent) => {
       e.preventDefault();
-      addSuperAdminMutation.mutate();
+      superAdminMutation.mutate();
     },
     handleRemoveSuperAdmin: (userRoleId: string) => {
-      if (!confirm('Haqiqatan ham ushbu foydalanuvchidan Super Admin huquqini olmoqchimisiz?')) return;
-      removeSuperAdminMutation.mutate(userRoleId);
+      modal.confirm({
+        title: 'Super Admin huquqini olish',
+        content: 'Haqiqatan ham ushbu foydalanuvchidan Super Admin huquqini olmoqchimisiz?',
+        okText: 'Ha, olib tashlash',
+        cancelText: 'Bekor qilish',
+        okButtonProps: { danger: true },
+        onOk: async () => {
+          try {
+            await removeSuperAdminMutation.mutateAsync(userRoleId);
+          } catch {
+            // Yuqoridagi bilan bir xil sabab: oyna yopilsin, banner
+            // ko'rinsin.
+          }
+        },
+      });
     },
     handleAdminCreateOrUpdateStore: (e: React.FormEvent) => {
       e.preventDefault();

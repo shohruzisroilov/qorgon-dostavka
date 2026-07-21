@@ -65,7 +65,7 @@ export async function adminUserRoutes(fastify: FastifyInstance): Promise<void> {
           orderBy: { createdAt: 'desc' },
           include: {
             user: {
-              select: { id: true, firstName: true, lastName: true, telegramUsername: true },
+              select: { id: true, firstName: true, lastName: true, telegramUsername: true, username: true },
             },
             role: { select: { name: true } },
           },
@@ -80,6 +80,7 @@ export async function adminUserRoutes(fastify: FastifyInstance): Promise<void> {
             userId: ur.userId,
             fullName: `${ur.user.firstName} ${ur.user.lastName ?? ''}`.trim(),
             telegramUsername: ur.user.telegramUsername,
+            username: ur.user.username,
             roleName: ur.role.name,
             status: ur.status,
             neighborhoodId: ur.neighborhoodId,

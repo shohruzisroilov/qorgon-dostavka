@@ -1,85 +1,48 @@
 import type { ReactNode } from 'react';
-import { IconClose } from './icons';
-
-/**
- * Admin panelning takrorlanuvchi UI bo'laklari.
- *
- * ══════════════════════════════════════════════════════════════════════
- *  Nega bu fayl bor
- *
- *  Modal fon qatlami (`position: fixed`, qora fon, markazlash) ilgari
- *  OLTI joyda so'zma-so'z takrorlangan edi. Birini o'zgartirsangiz —
- *  masalan `zIndex` ni — qolgan beshtasi eskicha qolardi va oynalar
- *  bir-birining ustiga noto'g'ri tushardi.
- *
- *  Bir xil ko'rinadigan narsa bir xil manbadan kelishi kerak.
- * ══════════════════════════════════════════════════════════════════════
- */
-
-const overlayStyle: React.CSSProperties = {
-  position: 'fixed',
-  top: 0,
-  left: 0,
-  right: 0,
-  bottom: 0,
-  background: 'rgba(0,0,0,0.7)',
-  zIndex: 1000,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: '16px',
-};
-
-const panelStyle: React.CSSProperties = {
-  width: '100%',
-  maxWidth: '400px',
-  marginBottom: 0,
-};
+import { Modal as AntModal, Card } from 'antd';
 
 interface ModalProps {
   title: string;
   onClose: () => void;
   children: ReactNode;
-  /**
-   * Forma modallari uchun. Berilsa qobiq `<form>` bo'ladi va yopish
-   * tugmasi `type="button"` oladi — aks holda u formani yuborib
-   * yuborardi.
-   */
   onSubmit?: (e: React.FormEvent) => void;
 }
 
+/**
+ * Ant Design Modal o'ramasi.
+ *
+ * Loyihadagi barcha form modallarini to'liq Ant Design uslubiga o'tkazadi.
+ */
 export function Modal({ title, onClose, children, onSubmit }: ModalProps) {
-  const header = (
-    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
-      <h3 style={{ fontSize: '18px' }}>{title}</h3>
-      <button
-        type="button"
-        onClick={onClose}
-        style={{ background: 'transparent', color: 'var(--text-secondary)' }}
-      >
-        <IconClose />
-      </button>
-    </div>
-  );
-
   return (
-    <div style={overlayStyle}>
-      {onSubmit ? (
-        <form onSubmit={onSubmit} className="card-glass fade-in" style={panelStyle}>
-          {header}
-          {children}
-        </form>
-      ) : (
-        <div className="card-glass fade-in" style={panelStyle}>
-          {header}
-          {children}
-        </div>
-      )}
-    </div>
+    <AntModal
+      title={<span style={{ fontSize: 16, fontWeight: 600 }}>{title}</span>}
+      open={true}
+      onCancel={onClose}
+      footer={null}
+      destroyOnClose
+      width={400}
+      // `width` qat'iy 400px beradi — tor ekranda modal ko'rinish
+      // maydonidan chiqib ketadi. `maxWidth` uni har qanday holatda
+      // ekran ichida ushlab turadi (media query'ga bog'liq emas).
+      style={{ maxWidth: 'calc(100vw - 24px)' }}
+    >
+      <div style={{ paddingTop: 12 }}>
+        {onSubmit ? (
+          <form onSubmit={onSubmit}>
+            {children}
+          </form>
+        ) : (
+          <div>
+            {children}
+          </div>
+        )}
+      </div>
+    </AntModal>
   );
 }
 
-/** Modal ichidagi bitta maydon — label va input bir xil oraliqda tursin. */
+/** Modal ichidagi maydon */
 export function Field({
   label,
   children,
@@ -87,31 +50,44 @@ export function Field({
 }: {
   label: string;
   children: ReactNode;
-  /** Oxirgi maydon tugmadan oldin kengroq bo'shliq oladi. */
   last?: boolean;
 }) {
   return (
-    <div style={{ marginBottom: last ? '20px' : '12px' }}>
-      <label className="input-label">{label}</label>
+    <div style={{ marginBottom: last ? 20 : 12 }}>
+      <label 
+        style={{ 
+          display: 'block', 
+          fontSize: 13, 
+          color: 'rgba(255, 255, 255, 0.45)', 
+          marginBottom: 6, 
+          fontWeight: 500 
+        }}
+      >
+        {label}
+      </label>
       {children}
     </div>
   );
 }
 
-/** Ro'yxat bo'sh bo'lganda — oq joy o'rniga tushuntirish. */
+/** Bo'sh holat kartasi */
 export function EmptyState({ children }: { children: ReactNode }) {
   return (
-    <div
-      className="card-glass"
-      style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '30px' }}
+    <Card 
+      style={{ 
+        textAlign: 'center', 
+        color: 'rgba(255, 255, 255, 0.45)', 
+        padding: '24px 0',
+        background: '#1a1a1e',
+        border: '1px solid #2e2e33'
+      }}
     >
       {children}
-    </div>
+    </Card>
   );
 }
 
-
-/** Statistika katakchasi. */
+/** Statistika kartasi */
 export function StatCard({
   label,
   value,
@@ -122,37 +98,54 @@ export function StatCard({
   label: string;
   value: ReactNode;
   color?: string;
-  /** 2 — ikki ustunni egallaydi. */
   span?: 1 | 2;
-  /** Pul summalari uzun bo'lgani uchun kichikroq shrift oladi. */
   small?: boolean;
 }) {
   return (
-    <div
-      className="card-glass"
-      style={{ margin: 0, padding: '12px', gridColumn: span === 2 ? 'span 2' : undefined }}
+    <Card
+      size="small"
+      style={{ 
+        gridColumn: span === 2 ? 'span 2' : undefined,
+        background: '#1a1a1e',
+        border: '1px solid #2e2e33'
+      }}
+      styles={{ body: { padding: 12 } }}
     >
-      <p style={{ fontSize: '10px', color: 'var(--text-secondary)' }}>{label}</p>
-      <h3 style={{ fontSize: small ? '16px' : '20px', fontWeight: '800', color }}>{value}</h3>
-    </div>
+      <div style={{ fontSize: 11, color: 'rgba(255, 255, 255, 0.45)', marginBottom: 4 }}>
+        {label}
+      </div>
+      <div 
+        style={{ 
+          fontSize: small ? 16 : 20, 
+          fontWeight: 700, 
+          color: color || '#e4e4e7' 
+        }}
+      >
+        {value}
+      </div>
+    </Card>
   );
 }
 
-/** Ikki ustunli katakcha to'ri — statistika bloklari uchun. */
+/**
+ * Statistika to'ri.
+ *
+ * `auto-fit` + `minmax` — media query'siz moslashuvchan to'r: kartalar
+ * 150px dan tor bo'lmaydi va joy yetgancha ustun hosil qilinadi. Ilgari
+ * bu qat'iy `1fr 1fr` edi, ya'ni keng monitorda ham ikkita cho'zilgan
+ * karta, telefonda esa ikkita siqilgan karta chiqardi.
+ */
 export function StatGrid({ children }: { children: ReactNode }) {
   return (
     <div
       style={{
         display: 'grid',
-        gridTemplateColumns: '1fr 1fr',
-        gap: '10px',
-        marginBottom: '20px',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+        gap: 12,
+        marginBottom: 16,
       }}
     >
       {children}
     </div>
   );
 }
-
-
-

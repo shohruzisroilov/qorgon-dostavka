@@ -1,372 +1,356 @@
-/**
- * VAQTINCHALIK — eski admin panel uslublari.
- *
- * ══════════════════════════════════════════════════════════════════════
- *  Bu fayl o'chirilishi kerak.
- *
- *  Admin panel alohida desktop ilovaga (`apps/admin`) ko'chirilmoqda.
- *  Ko'chib bo'lgunga qadar mavjud admin ekranlari ishlashda davom
- *  etishi kerak — shuning uchun eski uslublar shu yerda saqlanadi.
- *
- *  MUHIM: hammasi `.admin-panel` ichiga QAMALGAN va o'z rang
- *  o'zgaruvchilarini shu yerda e'lon qiladi. Aks holda eski qora fon va
- *  `user-select: none` kabi global qoidalar yangi dizayn tizimiga
- *  sizib chiqib, mini-app ekranlarini buzardi.
- *
- *  Yangi kod bu sinflardan FOYDALANMASLIGI kerak.
- * ══════════════════════════════════════════════════════════════════════
- */
+/* =========================================================================
+   Qo'rg'on Dostavka — Admin Panel Softer Dark/Zinc Uslublari (Responsive)
+   ========================================================================= */
 
-.admin-panel {
-  --bg-primary: #070913;
-  --bg-secondary: #0f132a;
-  --bg-glass: rgba(15, 19, 42, 0.65);
-  --border-glass: rgba(255, 255, 255, 0.08);
-  --border-glass-focus: rgba(255, 255, 255, 0.2);
-
-  --color-primary: #7c3aed;
-  --color-primary-light: #9f67ff;
-  --color-primary-gradient: linear-gradient(135deg, #7c3aed, #4f46e5);
-  --color-accent: #f59e0b;
-  --color-success: #10b981;
-  --color-danger: #ef4444;
-  --color-info: #3b82f6;
-
-  --text-primary: #ffffff;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.15);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.3);
-
-  --radius-sm: 8px;
-  --radius-md: 16px;
-  --radius-lg: 24px;
-
-  --transition-fast: 0.15s ease;
-  --transition-normal: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  min-height: 100vh;
-  font-family: 'Manrope', -apple-system, sans-serif;
-  user-select: none;
+:root {
+  color-scheme: dark;
 }
 
-.admin-panel .app-container {
-  max-width: 480px;
-  margin: 0 auto;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg-primary);
-  padding: 16px 16px 24px;
-}
-
-.admin-panel h1,
-.admin-panel h2,
-.admin-panel h3,
-.admin-panel h4 {
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.admin-panel .fade-in { animation: qd-fade-in 0.25s forwards; }
-
-.admin-panel .card-glass {
-  background: var(--bg-glass);
-  border: 1px solid var(--border-glass);
-  border-radius: var(--radius-md);
-  padding: 20px;
-  box-shadow: var(--shadow-md);
-  margin-bottom: 16px;
-}
-
-.admin-panel button {
-  font-weight: 600;
-  cursor: pointer;
-  border: none;
-  outline: none;
-  transition: all var(--transition-fast);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.admin-panel .btn-primary {
-  background: var(--color-primary-gradient);
-  color: #fff;
-  border-radius: var(--radius-md);
-  padding: 14px 20px;
-  font-size: 16px;
-  width: 100%;
-}
-
-.admin-panel .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
-
-.admin-panel .btn-secondary {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text-primary);
-  border: 1px solid var(--border-glass);
-  border-radius: var(--radius-md);
-  padding: 12px 20px;
-  font-size: 15px;
-  width: 100%;
-}
-
-.admin-panel .btn-danger {
-  background: rgba(239, 68, 68, 0.15);
-  color: var(--color-danger);
-  border: 1px solid rgba(239, 68, 68, 0.25);
-  border-radius: var(--radius-md);
-  padding: 12px 20px;
-  font-size: 15px;
-  width: 100%;
-}
-
-.admin-panel .btn-small { padding: 8px 12px; font-size: 13px; border-radius: var(--radius-sm); }
-
-.admin-panel .input-glass {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border-glass);
-  border-radius: var(--radius-md);
-  color: var(--text-primary);
-  padding: 14px;
-  font-size: 16px;
-  width: 100%;
-  outline: none;
-}
-
-.admin-panel .input-glass:focus { border-color: var(--color-primary-light); }
-
-.admin-panel .input-label {
-  display: block;
-  font-size: 14px;
-  color: var(--text-secondary);
-  margin-bottom: 6px;
-  font-weight: 500;
-}
-
-.admin-panel .badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 4px 10px;
-  border-radius: 9999px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.admin-panel .badge-pending { background: rgba(245, 158, 11, 0.15); color: var(--color-accent); border: 1px solid rgba(245, 158, 11, 0.25); }
-.admin-panel .badge-active { background: rgba(16, 185, 129, 0.15); color: var(--color-success); border: 1px solid rgba(16, 185, 129, 0.25); }
-.admin-panel .badge-info { background: rgba(59, 130, 246, 0.15); color: var(--color-info); border: 1px solid rgba(59, 130, 246, 0.25); }
-.admin-panel .badge-danger { background: rgba(239, 68, 68, 0.15); color: var(--color-danger); border: 1px solid rgba(239, 68, 68, 0.25); }
-
-.admin-panel .app-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--border-glass);
-}
-
-.admin-panel .app-title { font-size: 20px; font-weight: 800; }
-
-.admin-panel .role-switcher {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--border-glass);
-  border-radius: var(--radius-sm);
-  padding: 6px 12px;
-  font-size: 13px;
-  color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.admin-panel.admin-layout {
-  display: flex;
-  min-height: 100vh;
-  background: var(--bg-primary);
-}
-
-.admin-panel .sidebar {
-  width: 280px;
-  background: var(--bg-secondary);
-  border-right: 1px solid var(--border-glass);
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  position: sticky;
-  top: 0;
-  padding: 24px 16px;
-  box-sizing: border-box;
-}
-
-.admin-panel .sidebar-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 32px;
-  padding: 0 8px;
-}
-
-.admin-panel .sidebar-brand h2 {
-  font-size: 18px;
-  font-weight: 800;
+body {
   margin: 0;
-  background: linear-gradient(135deg, #a78bfa, #818cf8);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.admin-panel .sidebar-menu {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  flex: 1;
-}
-
-.admin-panel .sidebar-menu .menu-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-  background: transparent;
-  border: none;
-  font-size: 14px;
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-  width: 100%;
-}
-
-.admin-panel .sidebar-menu .menu-item:hover {
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-primary);
-}
-
-.admin-panel .sidebar-menu .menu-item.active {
-  background: var(--color-primary-gradient);
-  color: #ffffff;
-  font-weight: 600;
-  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.25);
-}
-
-.admin-panel .sidebar-menu .menu-item svg {
-  opacity: 0.85;
-}
-
-.admin-panel .sidebar-menu .menu-item.active svg {
-  opacity: 1;
-}
-
-.admin-panel .sidebar-footer {
-  border-top: 1px solid var(--border-glass);
-  padding-top: 16px;
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.admin-panel .user-profile {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px;
-}
-
-.admin-panel .user-profile svg {
-  color: var(--color-primary-light);
-  width: 20px;
-  height: 20px;
-}
-
-.admin-panel .user-info {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.admin-panel .user-name {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-primary);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-
-.admin-panel .user-neighborhood {
-  font-size: 12px;
-  color: var(--text-muted);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-
-.admin-panel .btn-logout {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  padding: 10px;
-  border-radius: var(--radius-sm);
-  background: rgba(239, 68, 68, 0.1);
-  color: var(--color-danger);
-  border: 1px solid rgba(239, 68, 68, 0.2);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.admin-panel .btn-logout:hover {
-  background: rgba(239, 68, 68, 0.2);
-}
-
-.admin-panel .main-area {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-  overflow-x: hidden;
+  padding: 0;
+  background-color: #121214;
+  color: #e4e4e7;
+  font-family: 'Inter', -apple-system, sans-serif;
   overflow-y: auto;
 }
 
-.admin-panel .content-container {
-  flex: 1;
-  padding: 24px;
-  width: 100%;
-  max-width: 1400px;
-  margin: 0 auto;
-  box-sizing: border-box;
+/* ── Minimalist Scrollbar ─────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #2e2e33;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
 }
 
-.admin-panel .loading-state {
-  display: flex;
-  flex-direction: column;
+/* ── Ant Design moslashtirishlari ────────────────────────────────── */
+.ant-layout {
+  background: #121214 !important;
+}
+
+.ant-layout-sider {
+  background: #121214 !important;
+}
+
+.ant-menu {
+  font-family: inherit;
+}
+
+.ant-menu-item .ant-menu-item-icon,
+.ant-menu-item svg {
+  margin-right: 12px !important;
+}
+
+.ant-card {
+  background: #1a1a1e !important;
+  border: 1px solid #2e2e33 !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+.ant-statistic-title {
+  color: rgba(255, 255, 255, 0.45) !important;
+  font-size: 12px !important;
+}
+
+.ant-statistic-content {
+  color: #e4e4e7 !important;
+  font-weight: 700 !important;
+}
+
+.ant-table {
+  background: transparent !important;
+}
+
+.ant-table-thead > tr > th {
+  background: #1a1a1e !important;
+  color: rgba(255, 255, 255, 0.65) !important;
+  border-bottom: 1px solid #2e2e33 !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+}
+
+.ant-table-tbody > tr > td {
+  border-bottom: 1px solid #2e2e33 !important;
+  font-size: 13px !important;
+}
+
+.ant-table-tbody > tr:hover > td {
+  background: rgba(255, 255, 255, 0.02) !important;
+}
+
+/* ── Responsive Sider Zero-Width Trigger ─────────────────────────── */
+.ant-layout-sider-zero-width-trigger {
+  background: #1a1a1e !important;
+  border: 1px solid #2e2e33 !important;
+  border-left: none !important;
+  color: #e4e4e7 !important;
+  top: 16px !important;
+  border-radius: 0 4px 4px 0 !important;
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.15) !important;
+}
+
+/* ── Mavjud input va tugmalarni AntD uslubiga moslash ──────────────── */
+.input-glass {
+  background: #1a1a1e;
+  border: 1px solid #2e2e33;
+  border-radius: 6px;
+  color: #e4e4e7;
+  padding: 8px 12px;
+  font-size: 14px;
+  width: 100%;
+  box-sizing: border-box;
+  outline: none;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.input-glass:hover {
+  border-color: rgba(129, 140, 248, 0.5);
+}
+
+.input-glass:focus {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.2);
+}
+
+.input-glass::placeholder {
+  color: rgba(255, 255, 255, 0.25);
+}
+
+/* Sana tanlash oynasini dark modega o'tkazish */
+input[type="datetime-local"].input-glass {
+  color-scheme: dark;
+  cursor: pointer;
+}
+
+/* Select elementini chiroyli o'zbekcha chevron-down strelkasi bilan bezash */
+select.input-glass {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e4e4e7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+  padding-right: 36px;
+  cursor: pointer;
+}
+
+select.input-glass option {
+  background-color: #1a1a1e;
+  color: #e4e4e7;
+}
+
+/* Modallardagi asosiy tugmalar uchun mikr-animatsiyalar va soya */
+.btn-primary {
+  background: #818cf8;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  width: 100%;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 100px 0;
-  color: var(--text-secondary);
+  font-family: inherit;
+  box-shadow: 0 2px 4px rgba(129, 140, 248, 0.25);
 }
 
-.admin-panel .loading-state svg {
-  animation: spin 1.5s linear infinite;
-  width: 32px;
-  height: 32px;
+.btn-primary:hover {
+  background: #6366f1;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+}
+
+.btn-primary:active {
+  transform: scale(0.98);
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* ── Badges ──────────────────────────────────────────────────────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.badge-pending {
+  background: rgba(245, 158, 11, 0.1);
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.2);
+}
+
+.badge-active {
+  background: rgba(16, 185, 129, 0.1);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.badge-danger {
+  background: rgba(239, 68, 68, 0.1);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.badge-info {
+  background: rgba(59, 130, 246, 0.1);
+  color: #60a5fa;
+  border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
+/* =========================================================================
+   RESPONSIVE
+   =========================================================================
+   Yagona to'siq nuqtasi — 992px (`lg`). U AntD `Sider` ning
+   `breakpoint="lg"` qiymatiga mos keladi: CSS va JS bir xil chegarada
+   ishlashi shart, aks holda menyu qoplama rejimiga o'tgani bilan
+   kontent hali ham unga joy ajratib turadi.
+   ========================================================================= */
+
+/* ── Kontent maydoni ─────────────────────────────────────────────── */
+.admin-content {
+  padding: 24px 32px;
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+  /* Flex bolasi ichidagi keng jadvaldan kichrayaolsin — busiz butun
+     sahifa gorizontal siljiydi. */
+  min-width: 0;
+}
+
+/* ── Yon menyu ───────────────────────────────────────────────────── */
+.admin-sider {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+/*
+  Tor ekranda menyu kontent USTIDAN chiqadi.
+
+  `position: fixed` bo'lgani uchun u `Layout` flex oqimidan chiqadi va
+  kontentni siqmaydi. `100dvh` — mobil brauzerlarda manzil paneli
+  yig'ilganda `100vh` ekrandan oshib ketadi va menyu pastki qismi
+  (Chiqish tugmasi) kesilib qoladi.
+*/
+.admin-sider--overlay {
+  position: fixed;
+  left: 0;
+  top: 0;
+  height: 100dvh;
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.45);
+}
+
+.admin-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1000; /* sider (1001) dan past, qolgan hammasidan baland */
+  animation: qd-fade-in 0.15s ease-out forwards;
+}
+
+@media (max-width: 992px) {
+  /*
+    Menyu tugmasiga joy YUQORIDAN ajratiladi, chapdan emas.
+
+    Trigger sider'ning yuqori chap burchagida (`top: 16px`) turadi va
+    bo'yi ~42px. Ilgari unga chap padding bilan joy berilardi, lekin u
+    butun sahifa balandligi bo'ylab ta'sir qilardi — 375px ekranda
+    kenglikning 15% i behuda ketardi, tugma esa faqat tepada. Vertikal
+    joy mobil qurilmada arzonroq.
+  */
+  .admin-content {
+    padding: 68px 16px 24px;
+  }
+
+  /* Sarlavha + amal tugmasi: tor ekranda ustma-ust va to'liq kenglikda. */
+  .admin-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-toolbar > * {
+    width: 100%;
+  }
+
+  /* Qidiruv va filtrlar tor ekranda to'liq kenglikni egallasin —
+     yonma-yon siqilgan 150px li select'lar o'qib bo'lmas holga keladi. */
+  .admin-filters,
+  .admin-filters .ant-space-item,
+  .admin-filters .ant-input-search,
+  .admin-filters .ant-select {
+    width: 100% !important;
+  }
+
+  /* Modal: `width={400}` 360px ekrandan chiqib ketadi. */
+  .ant-modal {
+    max-width: calc(100vw - 24px);
+    margin: 12px auto;
+  }
+
+  /* Jadval katakchalarini biroz zichlashtiramiz. */
+  .ant-table-thead > tr > th,
+  .ant-table-tbody > tr > td {
+    padding: 10px 8px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-content {
+    padding: 64px 12px 24px;
+  }
+
+  /* Sahifalash boshqaruvi tor ekranda ikki qatorga tushsin. */
+  .ant-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  /* "1–10 / jami 42" matni telefon ekranida sahifa raqamlarini siqib
+     qo'yadi — u eng kam foydali element, shuning uchun yashiriladi. */
+  .ant-pagination-total-text {
+    display: none !important;
+  }
+}
+
+/* ── Animatsiyalar ────────────────────────────────────────────────── */
+.fade-in {
+  animation: qd-fade-in 0.2s ease-out forwards;
+}
+
+@keyframes qd-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.loading-state svg {
+  animation: spin 1s linear infinite;
 }
 
 @keyframes spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
-

@@ -39,7 +39,7 @@ interface AuthFrame {
 
 export async function websocketRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.get('/ws', { websocket: true }, (connection) => {
-    const socket = connection.socket as unknown as WebSocketLike;
+    const socket = ((connection as any).socket || connection) as unknown as WebSocketLike;
     let authenticated = false;
 
     const closeWith = (code: number, message: string): void => {
@@ -138,12 +138,9 @@ async function authenticate(
       return false;
     }
 
-    // `role` — client so'rovi, lekin u identity'ga qarshi tekshiriladi.
-    // Foydalanuvchida bo'lmagan rol so'ralsa, resolver xato beradi.
-    const activeRole = resolveActiveRole(
-      identity,
-      typeof frame.role === 'string' ? frame.role : undefined,
-    );
+    // Client `frame.role` yuborishi mumkin, lekin u ENDI E'TIBORGA
+    // OLINMAYDI: foydalanuvchida bitta rol bor va u faqat DB'dan keladi.
+    const activeRole = resolveActiveRole(identity);
 
     const lastSeq =
       typeof frame.lastSeq === 'number' && Number.isFinite(frame.lastSeq) && frame.lastSeq >= 0

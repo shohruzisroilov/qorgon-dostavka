@@ -1,10 +1,11 @@
+import { Input, Button } from 'antd';
+import { PhoneInput } from '../inputs';
 import { Field, Modal } from '../ui';
 import type { StoreForm } from '../../form-types';
 
 interface Props {
   form: StoreForm;
   setForm: (form: StoreForm) => void;
-  /** Tahrirlash rejimi — sarlavha va matn shunga qarab o'zgaradi. */
   editing: boolean;
   loading: boolean;
   onSubmit: (e: React.FormEvent) => void;
@@ -12,11 +13,7 @@ interface Props {
 }
 
 /**
- * Do'kon qo'shish / tahrirlash oynasi.
- *
- * Mahalla (`neighborhoodId`) bu yerda so'ralmaydi: SUPER_ADMIN faqat
- * o'z mahallasini boshqaradi, shuning uchun u `useAdminData` da
- * avtomatik qo'yiladi.
+ * Do'kon qo'shish / tahrirlash oynasi (Ant Design inputlari bilan).
  */
 export function StoreFormModal({ form, setForm, editing, loading, onSubmit, onClose }: Props) {
   return (
@@ -26,19 +23,16 @@ export function StoreFormModal({ form, setForm, editing, loading, onSubmit, onCl
       onSubmit={onSubmit}
     >
       <Field label="Nomi">
-        <input
-          type="text"
-          className="input-glass"
+        <Input
           required
+          placeholder="Do'kon nomini kiriting"
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
         />
       </Field>
 
       <Field label="Kategoriya">
-        <input
-          type="text"
-          className="input-glass"
+        <Input
           placeholder="Masalan: Oziq-ovqat"
           value={form.category}
           onChange={(e) => setForm({ ...form, category: e.target.value })}
@@ -46,28 +40,28 @@ export function StoreFormModal({ form, setForm, editing, loading, onSubmit, onCl
       </Field>
 
       <Field label="Telefon raqam">
-        <input
-          type="text"
-          className="input-glass"
-          placeholder="Masalan: +998901234567"
+        <PhoneInput
           value={form.phoneNumber}
-          onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })}
+          onChange={(phoneNumber) => setForm({ ...form, phoneNumber })}
         />
       </Field>
 
       <Field label="Manzil" last>
-        <input
-          type="text"
-          className="input-glass"
+        <Input
           placeholder="Batafsil manzil"
           value={form.address}
           onChange={(e) => setForm({ ...form, address: e.target.value })}
         />
       </Field>
 
-      <button type="submit" className="btn-primary" disabled={loading}>
-        {loading ? 'Saqlanmoqda...' : 'Saqlash'}
-      </button>
+      <Button
+        type="primary"
+        htmlType="submit"
+        loading={loading}
+        style={{ width: '100%', marginTop: 8 }}
+      >
+        {editing ? 'Saqlash' : "Qo'shish"}
+      </Button>
     </Modal>
   );
 }

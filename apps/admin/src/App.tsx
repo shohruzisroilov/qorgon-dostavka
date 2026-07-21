@@ -60,7 +60,7 @@ function Root() {
   if (loading) {
     return (
       <div className="login-page">
-        <p className="login-subtitle">Yuklanmoqda...</p>
+        <p className="login-loading">Yuklanmoqda…</p>
       </div>
     );
   }
@@ -88,14 +88,17 @@ function Root() {
 const antTheme = {
   algorithm: theme.darkAlgorithm,
   token: {
-    colorPrimary: '#7c3aed',
-    colorSuccess: '#10b981',
-    colorError: '#ef4444',
-    colorWarning: '#f59e0b',
-    colorBgBase: '#0f132a',
-    borderRadius: 8,
+    colorPrimary: '#818cf8',
+    colorSuccess: '#34d399',
+    colorError: '#f87171',
+    colorWarning: '#fbbf24',
+    colorBgBase: '#121214',
+    colorBgContainer: '#1a1a1e',
+    colorBorder: '#2e2e33',
+    colorTextBase: '#e4e4e7',
+    borderRadius: 6,
     fontFamily:
-      "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+      "Inter, system-ui, -apple-system, sans-serif",
   },
 };
 

@@ -1,4 +1,5 @@
-import { Alert } from 'antd';
+import { useState } from 'react';
+import { Alert, Button } from 'antd';
 import { StatsTab } from './StatsTab';
 import { StatsFilters } from './StatsFilters';
 import { NeighborhoodsTab } from './NeighborhoodsTab';
@@ -14,7 +15,14 @@ interface Props {
   admin: AdminData;
   error: string | null;
   loading: boolean;
+  tab: string;
 }
+
+const FilterIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 6 }}>
+    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+  </svg>
+);
 
 /** Statistika hali yuklanmaganda ko'rsatiladigan nol holat. */
 const EMPTY_OVERALL: OverallStats = {
@@ -30,42 +38,51 @@ const EMPTY_OVERALL: OverallStats = {
 
 /**
  * Global ADMIN paneli — butun tizim bo'yicha.
- *
- * SUPER_ADMIN panelidan farqi: bu yerda mahallalar YARATILADI va
- * super-adminlar tayinlanadi. Kundalik operatsion boshqaruv
- * (do'kon/kuryer/buyurtma) esa mahalla super-adminining ishi.
- *
- * "Tariflar" tab'i ikkala panelda ham bor, lekin boshqa QATLAMNI
- * tahrirlaydi: bu yerda GLOBAL STANDART, u yerda mahalla qiymati.
- * Qaysi qatlam yozilishini backend `auth.activeRole` bo'yicha hal
- * qiladi — client hech qanday `neighborhoodId` yubormaydi.
  */
-export function GlobalAdminPanel({ admin, error, loading }: Props) {
+export function GlobalAdminPanel({ admin, error, loading, tab }: Props) {
   const stats = admin.globalStats;
+  const [showFilters, setShowFilters] = useState(false);
 
   const items = [
     {
       key: 'stats',
-      label: 'Statistika',
+      label: 'Dashboard',
       children: (
         <div>
-          <StatsFilters
-            startDate={admin.filterStartDate}
-            setStartDate={admin.setFilterStartDate}
-            endDate={admin.filterEndDate}
-            setEndDate={admin.setFilterEndDate}
-            neighborhoodId={admin.filterNeighborhoodId}
-            setNeighborhoodId={admin.setFilterNeighborhoodId}
-            storeId={admin.filterStoreId}
-            setStoreId={admin.setFilterStoreId}
-            courierId={admin.filterCourierId}
-            setCourierId={admin.setFilterCourierId}
-            neighborhoods={admin.neighborhoodOptions}
-            stores={stats?.stores ?? []}
-            couriers={stats?.couriers ?? []}
-            loading={loading}
-            onApply={admin.loadAdminData}
-          />
+          {/* Filtrni yoqish/o'chirish tugmasi */}
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
+            <Button
+              type={showFilters ? 'primary' : 'default'}
+              onClick={() => setShowFilters(!showFilters)}
+              style={{ display: 'flex', alignItems: 'center' }}
+            >
+              <FilterIcon />
+              {showFilters ? 'Filtrlarni yopish' : 'Filtrlar'}
+            </Button>
+          </div>
+
+          {showFilters && (
+            <StatsFilters
+              startDate={admin.filterStartDate}
+              setStartDate={admin.setFilterStartDate}
+              endDate={admin.filterEndDate}
+              setEndDate={admin.setFilterEndDate}
+              neighborhoodId={admin.filterNeighborhoodId}
+              setNeighborhoodId={admin.setFilterNeighborhoodId}
+              storeId={admin.filterStoreId}
+              setStoreId={admin.setFilterStoreId}
+              courierId={admin.filterCourierId}
+              setCourierId={admin.setFilterCourierId}
+              neighborhoods={admin.neighborhoodOptions}
+              stores={stats?.stores ?? []}
+              couriers={stats?.couriers ?? []}
+              loading={loading}
+              onApply={() => {
+                admin.loadAdminData();
+                setShowFilters(false); // Qo'llangandan keyin yopamiz
+              }}
+            />
+          )}
 
           <StatsTab
             overall={stats?.overall ?? EMPTY_OVERALL}
@@ -78,7 +95,7 @@ export function GlobalAdminPanel({ admin, error, loading }: Props) {
     },
     {
       key: 'neighborhoods',
-      label: `Mahallalar (${admin.neighborhoods.total})`,
+      label: 'Mahallalar',
       children: (
         <NeighborhoodsTab
           query={admin.neighborhoods}
@@ -87,9 +104,6 @@ export function GlobalAdminPanel({ admin, error, loading }: Props) {
             admin.setNeighborhoodForm({
               name: '',
               region: '',
-              centerLat: '',
-              centerLng: '',
-              radiusMeters: 5000,
             });
             admin.setNeighborhoodModalOpen(true);
           }}
@@ -98,12 +112,10 @@ export function GlobalAdminPanel({ admin, error, loading }: Props) {
             admin.setNeighborhoodForm({
               name: n.name,
               region: n.region || '',
-              centerLat: n.centerLat != null ? String(n.centerLat) : '',
-              centerLng: n.centerLng != null ? String(n.centerLng) : '',
-              radiusMeters: n.radiusMeters || 5000,
             });
             admin.setNeighborhoodModalOpen(true);
           }}
+          onDelete={(id) => admin.handleDeleteNeighborhood(id)}
         />
       ),
     },
@@ -114,7 +126,27 @@ export function GlobalAdminPanel({ admin, error, loading }: Props) {
         <SuperAdminsTab
           query={admin.allUsers}
           onCreate={() => {
-            admin.setSuperAdminForm({ userId: '', neighborhoodId: '' });
+            admin.setEditingSuperAdmin(null);
+            admin.setSuperAdminForm({
+              firstName: '',
+              lastName: '',
+              username: '',
+              password: '',
+              neighborhoodId: '',
+            });
+            admin.setSuperAdminModalOpen(true);
+          }}
+          onEdit={(user) => {
+            admin.setEditingSuperAdmin(user);
+            admin.setSuperAdminForm({
+              firstName: user.firstName,
+              lastName: user.lastName ?? '',
+              username: user.username ?? '',
+              // Parol ATAYLAB bo'sh: mavjud parol hech qachon
+              // ko'rsatilmaydi va bo'sh qoldirilsa o'zgarmaydi.
+              password: '',
+              neighborhoodId: user.role?.neighborhoodId ?? '',
+            });
             admin.setSuperAdminModalOpen(true);
           }}
           onRevoke={admin.handleRemoveSuperAdmin}
@@ -123,7 +155,7 @@ export function GlobalAdminPanel({ admin, error, loading }: Props) {
     },
     {
       key: 'users',
-      label: `Foydalanuvchilar (${admin.allUsers.total})`,
+      label: 'Foydalanuvchilar',
       children: (
         <AllUsersTab
           query={admin.allUsers}
@@ -146,7 +178,7 @@ export function GlobalAdminPanel({ admin, error, loading }: Props) {
     },
   ];
 
-  const activeItem = items.find((item) => item.key === admin.globalTab);
+  const activeItem = items.find((item) => item.key === tab);
 
   return (
     <div>

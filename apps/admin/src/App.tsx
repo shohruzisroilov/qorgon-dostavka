@@ -88,15 +88,15 @@ function Root() {
 const antTheme = {
   algorithm: theme.darkAlgorithm,
   token: {
-    colorPrimary: '#818cf8',
+    colorPrimary: '#38bdf8',
     colorSuccess: '#34d399',
     colorError: '#f87171',
-    colorWarning: '#fbbf24',
-    colorBgBase: '#121214',
-    colorBgContainer: '#1a1a1e',
-    colorBorder: '#2e2e33',
-    colorTextBase: '#e4e4e7',
-    borderRadius: 6,
+    colorWarning: '#f59e0b',
+    colorBgBase: '#08090a',
+    colorBgContainer: '#12141a',
+    colorBorder: '#222634',
+    colorTextBase: '#f8fafc',
+    borderRadius: 8,
     fontFamily:
       "Inter, system-ui, -apple-system, sans-serif",
   },

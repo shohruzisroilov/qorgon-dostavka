@@ -30,17 +30,17 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     return (
       <div style={{
-        backgroundColor: '#1a1a1e',
-        border: '1px solid #2e2e33',
+        backgroundColor: '#12141a',
+        border: '1px solid #222634',
         padding: '10px 14px',
-        borderRadius: 6,
-        color: '#e4e4e7',
+        borderRadius: 8,
+        color: '#f8fafc',
         fontSize: 12,
-        boxShadow: '0 4px 12px rgba(0,0,0,0.3)'
+        boxShadow: '0 4px 12px rgba(0,0,0,0.5)'
       }}>
         {label && <p style={{ margin: '0 0 6px 0', fontWeight: 600 }}>{label}</p>}
         {payload.map((entry: any, index: number) => (
-          <p key={index} style={{ margin: 0, color: entry.color || entry.payload.color || '#818cf8' }}>
+          <p key={index} style={{ margin: 0, color: entry.color || entry.payload.color || '#38bdf8' }}>
             {entry.name}: {typeof entry.value === 'number' ? formatMoney(entry.value) : entry.value}
           </p>
         ))}
@@ -59,8 +59,8 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
 
   // 2. Balans taqsimoti diagrammasi
   const balanceData = [
-    { name: "Do'konlar", value: Number(balances.totalStoreBalance) || 0, color: '#818cf8' },
-    { name: 'Kuryerlar', value: Number(balances.totalCourierBalance) || 0, color: '#fbbf24' },
+    { name: "Do'konlar", value: Number(balances.totalStoreBalance) || 0, color: '#38bdf8' },
+    { name: 'Kuryerlar', value: Number(balances.totalCourierBalance) || 0, color: '#f59e0b' },
   ].filter(d => d.value > 0);
 
   // 3. Top do'konlar (maksimum 5 ta)
@@ -70,7 +70,7 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
     .map(s => ({
       name: s.name,
       sales: s.sales,
-      color: '#818cf8'
+      color: '#38bdf8'
     }));
 
   // 4. Top kuryerlar (maksimum 5 ta)
@@ -80,7 +80,7 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
     .map(c => ({
       name: c.fullName,
       earnings: c.earnings,
-      color: '#fbbf24'
+      color: '#f59e0b'
     }));
 
   return (
@@ -102,7 +102,7 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
             <StatCard label="TUSHUM (REVENUE)" value={uzs(overall.revenue)} small />
           </Col>
           <Col xs={24} sm={12} md={12}>
-            <StatCard label="TIZIM KOMISSIYASI (FEES)" value={uzs(overall.feesCollected)} color="#818cf8" small />
+            <StatCard label="TIZIM KOMISSIYASI (FEES)" value={uzs(overall.feesCollected)} color="#38bdf8" small />
           </Col>
           <Col xs={24} sm={12} md={6}>
             <StatCard label="DO'KONLAR JAMI BALANSI" value={uzs(balances.totalStoreBalance)} small />
@@ -117,20 +117,20 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
       <Row gutter={[16, 16]}>
         {/* Buyurtmalar holati (Pie Chart) */}
         <Col xs={24} md={12}>
-          <Card title="Buyurtmalar holati ulushi" style={{ height: 320 }}>
+          <Card title="Buyurtmalar holati ulushi" style={{ minHeight: 320 }}>
             {orderStatusData.length === 0 ? (
               <EmptyState>Ma'lumotlar mavjud emas</EmptyState>
             ) : (
-              <div style={{ width: '100%', height: 220 }}>
-                <ResponsiveContainer>
+              <div style={{ width: '100%', height: 230, minHeight: 230 }}>
+                <ResponsiveContainer width="100%" height={230}>
                   <PieChart>
                     <Pie
                       data={orderStatusData}
                       cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={80}
-                      paddingAngle={5}
+                      cy="45%"
+                      innerRadius={50}
+                      outerRadius={75}
+                      paddingAngle={4}
                       dataKey="value"
                     >
                       {orderStatusData.map((entry, index) => (
@@ -138,7 +138,7 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
                       ))}
                     </Pie>
                     <Tooltip content={<CustomTooltip />} />
-                    <Legend verticalAlign="bottom" height={36} />
+                    <Legend verticalAlign="bottom" height={32} wrapperStyle={{ color: '#94a3b8', fontSize: 12 }} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
@@ -148,20 +148,20 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
 
         {/* Balans taqsimoti (Pie Chart) */}
         <Col xs={24} md={12}>
-          <Card title="Jami balans ulushi (Do'konlar vs Kuryerlar)" style={{ height: 320 }}>
+          <Card title="Jami balans ulushi (Do'konlar vs Kuryerlar)" style={{ minHeight: 320 }}>
             {balanceData.length === 0 ? (
               <EmptyState>Ma'lumotlar mavjud emas</EmptyState>
             ) : (
-              <div style={{ width: '100%', height: 220 }}>
-                <ResponsiveContainer>
+              <div style={{ width: '100%', height: 230, minHeight: 230 }}>
+                <ResponsiveContainer width="100%" height={230}>
                   <PieChart>
                     <Pie
                       data={balanceData}
                       cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={80}
-                      paddingAngle={5}
+                      cy="45%"
+                      innerRadius={50}
+                      outerRadius={75}
+                      paddingAngle={4}
                       dataKey="value"
                     >
                       {balanceData.map((entry, index) => (
@@ -169,7 +169,7 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
                       ))}
                     </Pie>
                     <Tooltip content={<CustomTooltip />} />
-                    <Legend verticalAlign="bottom" height={36} />
+                    <Legend verticalAlign="bottom" height={32} wrapperStyle={{ color: '#94a3b8', fontSize: 12 }} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
@@ -179,17 +179,17 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
 
         {/* Eng kuchli do'konlar (Bar Chart) */}
         <Col xs={24} md={12}>
-          <Card title="Eng kuchli do'konlar (Tushum bo'yicha)" style={{ height: 360 }}>
+          <Card title="Eng kuchli do'konlar (Tushum bo'yicha)" style={{ minHeight: 360 }}>
             {topStoresData.length === 0 ? (
               <EmptyState>Ma'lumotlar mavjud emas</EmptyState>
             ) : (
-              <div style={{ width: '100%', height: 260 }}>
-                <ResponsiveContainer>
-                  <BarChart data={topStoresData} margin={{ top: 10, right: 10, left: 10, bottom: 20 }}>
-                    <XAxis dataKey="name" tick={{ fill: 'rgba(255,255,255,0.45)', fontSize: 10 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fill: 'rgba(255,255,255,0.45)', fontSize: 10 }} axisLine={false} tickLine={false} />
+              <div style={{ width: '100%', height: 260, minHeight: 260 }}>
+                <ResponsiveContainer width="100%" height={260}>
+                  <BarChart data={topStoresData} margin={{ top: 15, right: 15, left: 0, bottom: 25 }}>
+                    <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={{ stroke: '#222634' }} tickLine={false} />
+                    <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={{ stroke: '#222634' }} tickLine={false} tickFormatter={(v) => typeof v === 'number' ? (v >= 1000000 ? `${(v/1000000).toFixed(1)}M` : v >= 1000 ? `${(v/1000).toFixed(0)}k` : `${v}`) : v} />
                     <Tooltip content={<CustomTooltip />} />
-                    <Bar dataKey="sales" fill="#818cf8" radius={[4, 4, 0, 0]} name="Tushum (UZS)" />
+                    <Bar dataKey="sales" fill="#38bdf8" radius={[6, 6, 0, 0]} name="Tushum (UZS)" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -199,17 +199,17 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
 
         {/* Eng faol kuryerlar (Bar Chart) */}
         <Col xs={24} md={12}>
-          <Card title="Eng ko'p daromad qilgan kuryerlar" style={{ height: 360 }}>
+          <Card title="Eng ko'p daromad qilgan kuryerlar" style={{ minHeight: 360 }}>
             {topCouriersData.length === 0 ? (
               <EmptyState>Ma'lumotlar mavjud emas</EmptyState>
             ) : (
-              <div style={{ width: '100%', height: 260 }}>
-                <ResponsiveContainer>
-                  <BarChart data={topCouriersData} margin={{ top: 10, right: 10, left: 10, bottom: 20 }}>
-                    <XAxis dataKey="name" tick={{ fill: 'rgba(255,255,255,0.45)', fontSize: 10 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fill: 'rgba(255,255,255,0.45)', fontSize: 10 }} axisLine={false} tickLine={false} />
+              <div style={{ width: '100%', height: 260, minHeight: 260 }}>
+                <ResponsiveContainer width="100%" height={260}>
+                  <BarChart data={topCouriersData} margin={{ top: 15, right: 15, left: 0, bottom: 25 }}>
+                    <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={{ stroke: '#222634' }} tickLine={false} />
+                    <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={{ stroke: '#222634' }} tickLine={false} tickFormatter={(v) => typeof v === 'number' ? (v >= 1000000 ? `${(v/1000000).toFixed(1)}M` : v >= 1000 ? `${(v/1000).toFixed(0)}k` : `${v}`) : v} />
                     <Tooltip content={<CustomTooltip />} />
-                    <Bar dataKey="earnings" fill="#fbbf24" radius={[4, 4, 0, 0]} name="Daromad (UZS)" />
+                    <Bar dataKey="earnings" fill="#f59e0b" radius={[6, 6, 0, 0]} name="Daromad (UZS)" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -286,23 +286,23 @@ function ParticipantCard({
   balance: number;
 }) {
   return (
-    <Card size="small" styles={{ body: { padding: 12 } }} style={{ background: '#1a1a1e' }}>
-      <h4 style={{ fontWeight: 600, fontSize: 13, margin: '0 0 8px 0', color: '#e4e4e7' }}>{name}</h4>
+    <Card size="small" styles={{ body: { padding: 12 } }} style={{ background: '#12141a', border: '1px solid #222634' }}>
+      <h4 style={{ fontWeight: 600, fontSize: 13, margin: '0 0 8px 0', color: '#f8fafc' }}>{name}</h4>
       <div
         style={{
           display: 'grid',
           gridTemplateColumns: '1fr 1fr',
           gap: '6px 12px',
           fontSize: '12px',
-          color: 'rgba(255,255,255,0.45)',
+          color: '#94a3b8',
         }}
       >
-        <div>Jami: <span style={{ color: '#e4e4e7' }}>{total}</span></div>
+        <div>Jami: <span style={{ color: '#f8fafc' }}>{total}</span></div>
         <div>Tugallangan: <span style={{ color: '#34d399' }}>{completed}</span></div>
         <div>
-          {moneyLabel}: <span style={{ color: '#e4e4e7' }}>{uzs(money)}</span>
+          {moneyLabel}: <span style={{ color: '#f8fafc' }}>{uzs(money)}</span>
         </div>
-        <div>Balans: <span style={{ color: '#fbbf24' }}>{uzs(balance)}</span></div>
+        <div>Balans: <span style={{ color: '#38bdf8' }}>{uzs(balance)}</span></div>
       </div>
     </Card>
   );

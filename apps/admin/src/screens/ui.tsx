@@ -58,7 +58,7 @@ export function Field({
         style={{ 
           display: 'block', 
           fontSize: 13, 
-          color: 'rgba(255, 255, 255, 0.45)', 
+          color: '#94a3b8', 
           marginBottom: 6, 
           fontWeight: 500 
         }}
@@ -76,10 +76,10 @@ export function EmptyState({ children }: { children: ReactNode }) {
     <Card 
       style={{ 
         textAlign: 'center', 
-        color: 'rgba(255, 255, 255, 0.45)', 
+        color: '#94a3b8', 
         padding: '24px 0',
-        background: '#1a1a1e',
-        border: '1px solid #2e2e33'
+        background: '#12141a',
+        border: '1px solid #222634'
       }}
     >
       {children}
@@ -106,19 +106,19 @@ export function StatCard({
       size="small"
       style={{ 
         gridColumn: span === 2 ? 'span 2' : undefined,
-        background: '#1a1a1e',
-        border: '1px solid #2e2e33'
+        background: '#12141a',
+        border: '1px solid #222634'
       }}
       styles={{ body: { padding: 12 } }}
     >
-      <div style={{ fontSize: 11, color: 'rgba(255, 255, 255, 0.45)', marginBottom: 4 }}>
+      <div style={{ fontSize: 11, color: '#94a3b8', marginBottom: 4, letterSpacing: '0.04em' }}>
         {label}
       </div>
       <div 
         style={{ 
           fontSize: small ? 16 : 20, 
           fontWeight: 700, 
-          color: color || '#e4e4e7' 
+          color: color || '#f8fafc' 
         }}
       >
         {value}

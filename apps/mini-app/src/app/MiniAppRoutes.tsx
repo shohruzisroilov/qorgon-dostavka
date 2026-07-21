@@ -9,6 +9,7 @@ import { OrderHistory } from '../screens/OrderHistory';
 import { BalanceScreen } from '../screens/BalanceScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { InviteCodeScreen } from '../screens/InviteCodeScreen';
+import { OnboardingScreen } from '../screens/OnboardingScreen';
 import type { OrderView } from '../screens/shared';
 
 import { RoleDashboard, OrderDetailsRoute } from './RoleDashboard';
@@ -57,6 +58,20 @@ export function MiniAppRoutes() {
   };
 
   const showTabs = TAB_ROUTES.includes(location.pathname);
+
+  // ── Mijoz onboarding gate ─────────────────────────────────────────
+  //
+  // Yangi mijoz mahallasiz va telefonsiz yaratiladi. Mahalla bo'lmasa
+  // do'konlar ro'yxati 403 qaytaradi va bosh ekran xato ko'rsatadi.
+  // Shuning uchun profil tugallanmaguncha boshqa hamma narsani yopib,
+  // onboarding ekranini ko'rsatamiz. Faqat MIJOZ uchun — do'kon egasi
+  // va kuryerning mahallasi tayinlash paytida o'rnatiladi.
+  const needsOnboarding =
+    app.isCustomer && (!session?.user.phoneNumber || !session?.role?.neighborhoodId);
+
+  if (needsOnboarding) {
+    return <OnboardingScreen onDone={() => void app.loadDashboardData()} />;
+  }
 
   return (
     <>

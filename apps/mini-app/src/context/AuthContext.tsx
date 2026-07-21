@@ -33,9 +33,21 @@ interface AuthContextType {
   login: (initData: string) => Promise<void>;
   /** Rol o'zgargan bo'lishi mumkin bo'lgan amaldan keyin sessiyani yangilaydi. */
   refreshSession: () => Promise<void>;
+  /**
+   * Mijoz profilini yangilaydi (onboarding: ism, telefon, mahalla) va
+   * sessiyani darhol yangilaydi — shunda onboarding gate qayta baholanadi.
+   */
+  updateProfile: (input: UpdateProfileInput) => Promise<void>;
   redeemInvite: (code: string) => Promise<any>;
   logout: () => void;
   fetchApi: (path: string, options?: RequestInit) => Promise<any>;
+}
+
+export interface UpdateProfileInput {
+  firstName?: string;
+  lastName?: string | null;
+  phoneNumber?: string;
+  neighborhoodId?: string;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -124,6 +136,42 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  /**
+   * Profilni yangilaydi va sessiyani joyida yangilaydi.
+   *
+   * `neighborhoodId` `UserRole` ga yoziladi, shuning uchun keyin
+   * `/auth/me` dan yangi rolni (mahalla nomi bilan) o'qiymiz. Telefon
+   * va ism `User` da — ularni kiritilgan qiymatdan birlashtiramiz,
+   * chunki `/auth/me` foydalanuvchi maydonlarini qaytarmaydi.
+   */
+  const updateProfile = async (input: UpdateProfileInput) => {
+    try {
+      setError(null);
+      await fetchApi('/users/me', { method: 'PATCH', body: JSON.stringify(input) });
+
+      const meRes = await fetchApi('/auth/me');
+      setSession((prev) => {
+        if (!prev) return prev;
+        const updated: AuthSession = {
+          ...prev,
+          role: meRes.data.role,
+          permissions: meRes.data.permissions,
+          user: {
+            ...prev.user,
+            ...(input.firstName !== undefined ? { firstName: input.firstName } : {}),
+            ...(input.lastName !== undefined ? { lastName: input.lastName } : {}),
+            ...(input.phoneNumber !== undefined ? { phoneNumber: input.phoneNumber } : {}),
+          },
+        };
+        localStorage.setItem('auth_session', JSON.stringify(updated));
+        return updated;
+      });
+    } catch (err: any) {
+      setError(err.message);
+      throw err;
+    }
+  };
+
   const redeemInvite = async (code: string) => {
     try {
       setError(null);
@@ -183,6 +231,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         error,
         login,
         refreshSession,
+        updateProfile,
         redeemInvite,
         logout,
         fetchApi,

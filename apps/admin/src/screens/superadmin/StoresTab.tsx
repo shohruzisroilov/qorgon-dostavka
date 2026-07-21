@@ -51,12 +51,6 @@ export function StoresTab({
         ),
     },
     {
-      title: 'Manzil',
-      dataIndex: 'address',
-      key: 'address',
-      render: (address: string | null) => address ?? <span style={{ opacity: 0.5 }}>—</span>,
-    },
-    {
       title: 'Holat',
       dataIndex: 'status',
       key: 'status',
@@ -97,7 +91,7 @@ export function StoresTab({
       title="Do'konlar boshqaruvi"
       query={query}
       columns={columns}
-      searchPlaceholder="Nomi yoki manzili bo'yicha qidirish"
+      searchPlaceholder="Nomi bo'yicha qidirish"
       action={
         <Button type="primary" onClick={onCreate}>
           + Do'kon qo'shish

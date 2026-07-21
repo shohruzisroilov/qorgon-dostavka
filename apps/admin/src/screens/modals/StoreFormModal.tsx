@@ -39,18 +39,10 @@ export function StoreFormModal({ form, setForm, editing, loading, onSubmit, onCl
         />
       </Field>
 
-      <Field label="Telefon raqam">
+      <Field label="Telefon raqam" last>
         <PhoneInput
           value={form.phoneNumber}
           onChange={(phoneNumber) => setForm({ ...form, phoneNumber })}
-        />
-      </Field>
-
-      <Field label="Manzil" last>
-        <Input
-          placeholder="Batafsil manzil"
-          value={form.address}
-          onChange={(e) => setForm({ ...form, address: e.target.value })}
         />
       </Field>
 

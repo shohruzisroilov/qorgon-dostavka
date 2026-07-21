@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+  # Actions tab'idan kod o'zgartirmasdan qo'lda qayta deploy qilish uchun.
+  workflow_dispatch:
 
 jobs:
   deploy:

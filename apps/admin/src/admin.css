@@ -1,5 +1,5 @@
 /* =========================================================================
-   Qo'rg'on Dostavka — Admin Panel Softer Dark/Zinc Uslublari (Responsive)
+   Qo'rg'on Dostavka — Admin Panel Minimalist Obsidian & Sky Blue Theme
    ========================================================================= */
 
 :root {
@@ -9,8 +9,8 @@
 body {
   margin: 0;
   padding: 0;
-  background-color: #121214;
-  color: #e4e4e7;
+  background-color: #08090a;
+  color: #f8fafc;
   font-family: 'Inter', -apple-system, sans-serif;
   overflow-y: auto;
 }
@@ -24,20 +24,20 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #2e2e33;
+  background: #222634;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+  background: #333a4e;
 }
 
 /* ── Ant Design moslashtirishlari ────────────────────────────────── */
 .ant-layout {
-  background: #121214 !important;
+  background: #08090a !important;
 }
 
 .ant-layout-sider {
-  background: #121214 !important;
+  background: #08090a !important;
 }
 
 .ant-menu {
@@ -50,19 +50,19 @@ body {
 }
 
 .ant-card {
-  background: #1a1a1e !important;
-  border: 1px solid #2e2e33 !important;
-  border-radius: 6px !important;
+  background: #12141a !important;
+  border: 1px solid #222634 !important;
+  border-radius: 8px !important;
   box-shadow: none !important;
 }
 
 .ant-statistic-title {
-  color: rgba(255, 255, 255, 0.45) !important;
+  color: #94a3b8 !important;
   font-size: 12px !important;
 }
 
 .ant-statistic-content {
-  color: #e4e4e7 !important;
+  color: #f8fafc !important;
   font-weight: 700 !important;
 }
 
@@ -71,39 +71,53 @@ body {
 }
 
 .ant-table-thead > tr > th {
-  background: #1a1a1e !important;
-  color: rgba(255, 255, 255, 0.65) !important;
-  border-bottom: 1px solid #2e2e33 !important;
+  background: #12141a !important;
+  color: #94a3b8 !important;
+  border-bottom: 1px solid #222634 !important;
   font-weight: 600 !important;
   font-size: 13px !important;
 }
 
 .ant-table-tbody > tr > td {
-  border-bottom: 1px solid #2e2e33 !important;
+  border-bottom: 1px solid #222634 !important;
   font-size: 13px !important;
 }
 
 .ant-table-tbody > tr:hover > td {
-  background: rgba(255, 255, 255, 0.02) !important;
+  background: rgba(56, 189, 248, 0.04) !important;
+}
+
+.ant-btn-primary {
+  background-color: #38bdf8 !important;
+  color: #040914 !important;
+  font-weight: 600 !important;
+  border: none !important;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.25) !important;
+}
+
+.ant-btn-primary:hover {
+  background-color: #0284c7 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.4) !important;
 }
 
 /* ── Responsive Sider Zero-Width Trigger ─────────────────────────── */
 .ant-layout-sider-zero-width-trigger {
-  background: #1a1a1e !important;
-  border: 1px solid #2e2e33 !important;
+  background: #12141a !important;
+  border: 1px solid #222634 !important;
   border-left: none !important;
-  color: #e4e4e7 !important;
+  color: #f8fafc !important;
   top: 16px !important;
   border-radius: 0 4px 4px 0 !important;
-  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.15) !important;
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.3) !important;
 }
 
 /* ── Mavjud input va tugmalarni AntD uslubiga moslash ──────────────── */
 .input-glass {
-  background: #1a1a1e;
-  border: 1px solid #2e2e33;
-  border-radius: 6px;
-  color: #e4e4e7;
+  background: #12141a;
+  border: 1px solid #222634;
+  border-radius: 8px;
+  color: #f8fafc;
   padding: 8px 12px;
   font-size: 14px;
   width: 100%;
@@ -114,16 +128,16 @@ body {
 }
 
 .input-glass:hover {
-  border-color: rgba(129, 140, 248, 0.5);
+  border-color: rgba(56, 189, 248, 0.5);
 }
 
 .input-glass:focus {
-  border-color: #818cf8;
-  box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.2);
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
 }
 
 .input-glass::placeholder {
-  color: rgba(255, 255, 255, 0.25);
+  color: #64748b;
 }
 
 /* Sana tanlash oynasini dark modega o'tkazish */
@@ -137,7 +151,7 @@ select.input-glass {
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
-  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e4e4e7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
   background-repeat: no-repeat;
   background-position: right 12px center;
   background-size: 16px;
@@ -146,19 +160,19 @@ select.input-glass {
 }
 
 select.input-glass option {
-  background-color: #1a1a1e;
-  color: #e4e4e7;
+  background-color: #12141a;
+  color: #f8fafc;
 }
 
 /* Modallardagi asosiy tugmalar uchun mikr-animatsiyalar va soya */
 .btn-primary {
-  background: #818cf8;
-  color: #fff;
+  background: #38bdf8;
+  color: #040914;
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 10px 16px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
   width: 100%;
@@ -166,12 +180,13 @@ select.input-glass option {
   align-items: center;
   justify-content: center;
   font-family: inherit;
-  box-shadow: 0 2px 4px rgba(129, 140, 248, 0.25);
+  box-shadow: 0 2px 8px rgba(56, 189, 248, 0.3);
 }
 
 .btn-primary:hover {
-  background: #6366f1;
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+  background: #0284c7;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.45);
 }
 
 .btn-primary:active {
@@ -197,27 +212,27 @@ select.input-glass option {
 }
 
 .badge-pending {
-  background: rgba(245, 158, 11, 0.1);
+  background: rgba(245, 158, 11, 0.12);
   color: #f59e0b;
-  border: 1px solid rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(245, 158, 11, 0.25);
 }
 
 .badge-active {
-  background: rgba(16, 185, 129, 0.1);
+  background: rgba(52, 211, 153, 0.12);
   color: #34d399;
-  border: 1px solid rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(52, 211, 153, 0.25);
 }
 
 .badge-danger {
-  background: rgba(239, 68, 68, 0.1);
+  background: rgba(248, 113, 113, 0.12);
   color: #f87171;
-  border: 1px solid rgba(239, 68, 68, 0.2);
+  border: 1px solid rgba(248, 113, 113, 0.25);
 }
 
 .badge-info {
-  background: rgba(59, 130, 246, 0.1);
-  color: #60a5fa;
-  border: 1px solid rgba(59, 130, 246, 0.2);
+  background: rgba(56, 189, 248, 0.12);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.25);
 }
 
 /* =========================================================================

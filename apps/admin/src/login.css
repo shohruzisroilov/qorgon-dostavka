@@ -23,12 +23,12 @@
    ========================================================================= */
 
 .login-page {
-  --lg-void: #0b0b0e;
-  --lg-card: #16161a;
-  --lg-line: #2a2a30;
-  --lg-ink: #e8e8ec;
-  --lg-muted: #85858f;
-  --lg-indigo: #818cf8;
+  --lg-void: #08090a;
+  --lg-card: #12141a;
+  --lg-line: #222634;
+  --lg-ink: #f8fafc;
+  --lg-muted: #94a3b8;
+  --lg-indigo: #38bdf8;
   --lg-danger: #f87171;
 
   position: relative;
@@ -97,8 +97,8 @@
   pointer-events: none;
   background: radial-gradient(
     circle,
-    rgba(99, 102, 241, 0.3) 0%,
-    rgba(67, 56, 202, 0.1) 40%,
+    rgba(56, 189, 248, 0.25) 0%,
+    rgba(2, 132, 199, 0.08) 40%,
     transparent 66%
   );
 }
@@ -118,7 +118,7 @@
   color: var(--lg-indigo);
   /* Belgi — panjaradagi yulduzning o'zi. Bir xil geometriya naqsh
      bilan brendni bog'laydi. */
-  filter: drop-shadow(0 0 14px rgba(129, 140, 248, 0.45));
+  filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.45));
 }
 
 .login-title {
@@ -256,19 +256,19 @@
   padding: 12px;
   border: none;
   border-radius: 8px;
-  background: linear-gradient(180deg, #8b93f9 0%, var(--lg-indigo) 100%);
-  color: #10101a;
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  color: #040914;
   font-family: inherit;
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
   transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
-  box-shadow: 0 6px 18px -6px rgba(129, 140, 248, 0.6);
+  box-shadow: 0 6px 18px -6px rgba(56, 189, 248, 0.5);
 }
 
 .login-button:hover:not(:disabled) {
   filter: brightness(1.08);
-  box-shadow: 0 8px 22px -6px rgba(129, 140, 248, 0.75);
+  box-shadow: 0 8px 22px -6px rgba(56, 189, 248, 0.75);
 }
 
 .login-button:active:not(:disabled) {

@@ -108,7 +108,7 @@ export default function AdminApp() {
       ];
 
   return (
-    <Layout style={{ minHeight: '100vh', background: '#121214' }}>
+    <Layout style={{ minHeight: '100vh', background: '#08090a' }}>
       {notification && (
         <RealtimeBanner message={notification} onClose={() => setNotification(null)} />
       )}
@@ -139,8 +139,8 @@ export default function AdminApp() {
         }}
         className={menuOverlayOpen ? 'admin-sider admin-sider--overlay' : 'admin-sider'}
         style={{
-          background: '#121214',
-          borderRight: '1px solid #2e2e33',
+          background: '#08090a',
+          borderRight: '1px solid #222634',
           zIndex: 1001,
         }}
       >
@@ -151,7 +151,7 @@ export default function AdminApp() {
               fontSize: 16,
               fontWeight: 800,
               margin: 0,
-              background: 'linear-gradient(135deg, #a78bfa, #818cf8)',
+              background: 'linear-gradient(135deg, #38bdf8, #60a5fa)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
             }}>
@@ -177,9 +177,9 @@ export default function AdminApp() {
           </div>
 
           {/* Profil va Chiqish */}
-          <div style={{ borderTop: '1px solid #27272a', paddingTop: 16, marginTop: 'auto' }}>
+          <div style={{ borderTop: '1px solid #222634', paddingTop: 16, marginTop: 'auto' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 8px 16px 8px' }}>
-              <Avatar icon={<IconUser />} style={{ backgroundColor: '#6366f1' }} />
+              <Avatar icon={<IconUser />} style={{ backgroundColor: '#0284c7' }} />
               <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                 <span style={{ fontSize: 13, fontWeight: 600, color: '#fafafa', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
                   {session?.user.firstName}
@@ -216,7 +216,7 @@ export default function AdminApp() {
           uni ichidagi eng keng elementdan (masalan jadval) kichrayishga
           qo'ymaydi va butun sahifa gorizontal siljiydi. Nolga tushirish
           jadvalning O'ZI siljishiga imkon beradi. */}
-      <Layout style={{ background: '#121214', minWidth: 0 }}>
+      <Layout style={{ background: '#08090a', minWidth: 0 }}>
         <Content className="admin-content">
           {admin.initialLoading ? (
             <div className="loading-state" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '100px 0', color: 'rgba(255,255,255,0.45)' }}>

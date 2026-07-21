@@ -16,36 +16,35 @@
 
 :root {
   /* ── Brend ─────────────────────────────────────────────────────────
-     Samarqand/Buxoro koshinining chuqur ko'ki. Pul bilan ishlaydigan
-     xizmat uchun "ishonchli" o'qiladi va SaaS'ning odatiy binafsha /
-     indigo rangidan ataylab uzoqlashtirilgan. */
-  --brand: #115e9a;
-  --brand-hover: #0e4d80;
-  --brand-weak: #eaf2fa;
-  --brand-contrast: #ffffff;
+     Och ko'k / sky blue / cyan accent — minimalist qora fonda yuqori
+     kontrast va zamonaviy ko'rinish beradi. */
+  --brand: #38bdf8;
+  --brand-hover: #0284c7;
+  --brand-weak: rgba(56, 189, 248, 0.12);
+  --brand-contrast: #040914;
 
   /* ── Neytral ───────────────────────────────────────────────────── */
-  --ink: #0f1621;
-  --ink-muted: #5b6875;
-  --ink-faint: #8b97a4;
-  --surface: #ffffff;
-  --surface-sunken: #f4f6f8;
-  --surface-raised: #ffffff;
-  --border: #e3e8ee;
-  --border-strong: #cfd8e3;
+  --ink: #f8fafc;
+  --ink-muted: #94a3b8;
+  --ink-faint: #64748b;
+  --surface: #12141a;
+  --surface-sunken: #08090a;
+  --surface-raised: #181b24;
+  --border: #222634;
+  --border-strong: #333a4e;
 
   /* ── Semantik: FAQAT badge / nuqta / matn ──────────────────────── */
-  --wait: #b45309;
-  --wait-bg: #fef6ec;
-  --go: #115e9a;
-  --go-bg: #eaf2fa;
-  --done: #15803d;
-  --done-bg: #edf7f0;
-  --stop: #b42318;
-  --stop-bg: #fdf0ef;
+  --wait: #f59e0b;
+  --wait-bg: rgba(245, 158, 11, 0.12);
+  --go: #38bdf8;
+  --go-bg: rgba(56, 189, 248, 0.12);
+  --done: #34d399;
+  --done-bg: rgba(52, 211, 153, 0.12);
+  --stop: #f87171;
+  --stop-bg: rgba(248, 113, 113, 0.12);
 
   /* ── Fokus ─────────────────────────────────────────────────────── */
-  --focus-ring: 0 0 0 3px rgba(17, 94, 154, 0.35);
+  --focus-ring: 0 0 0 3px rgba(56, 189, 248, 0.35);
 
   /* ── Tipografika ───────────────────────────────────────────────────
      Body — tizim shrifti: tarmoqdan 0 bayt. Mahalla internetida har bir
@@ -69,14 +68,12 @@
   --sp-6: 24px;
   --sp-8: 32px;
 
-  /* ── Shakl ─────────────────────────────────────────────────────────
-     Soya deyarli yo'q — chegara bilan ajratamiz. Bu "clean" o'qiladi va
-     arzon Android qurilmada scroll paytida tezroq render bo'ladi. */
+  /* ── Shakl ───────────────────────────────────────────────────────── */
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
-  --shadow-sheet: 0 -8px 32px rgba(15, 22, 33, 0.16);
-  --shadow-raised: 0 1px 2px rgba(15, 22, 33, 0.06);
+  --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.8);
+  --shadow-raised: 0 2px 8px rgba(0, 0, 0, 0.4);
 
   --transition: 0.16s cubic-bezier(0.4, 0, 0.2, 1);
 
@@ -85,42 +82,34 @@
   --tg-bottom: 0px;
 }
 
-/**
- * Tungi rejim.
- *
- * Mini-app'da bu qiymatlar Telegram `themeParams` bilan ustidan
- * yoziladi (`telegram-theme.ts`) — foydalanuvchi Telegram'ni qanday
- * mavzuda ishlatsa, ilova ham shunday ochiladi. Bu yerdagi qiymatlar
- * Telegram tashqarisidagi (brauzer, admin panel) zaxira.
- */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --brand: #4b9fe1;
-    --brand-hover: #6bb2e8;
-    --brand-weak: #16242f;
-    --brand-contrast: #06121c;
+    --brand: #38bdf8;
+    --brand-hover: #0284c7;
+    --brand-weak: rgba(56, 189, 248, 0.12);
+    --brand-contrast: #040914;
 
-    --ink: #e8edf2;
-    --ink-muted: #97a4b2;
-    --ink-faint: #6b7885;
-    --surface: #131a23;
-    --surface-sunken: #0c1219;
-    --surface-raised: #1a222d;
-    --border: #232d3a;
-    --border-strong: #33404f;
+    --ink: #f8fafc;
+    --ink-muted: #94a3b8;
+    --ink-faint: #64748b;
+    --surface: #12141a;
+    --surface-sunken: #08090a;
+    --surface-raised: #181b24;
+    --border: #222634;
+    --border-strong: #333a4e;
 
-    --wait: #f0a640;
-    --wait-bg: #2a2015;
-    --go: #4b9fe1;
-    --go-bg: #16242f;
-    --done: #4ade80;
-    --done-bg: #14251a;
+    --wait: #f59e0b;
+    --wait-bg: rgba(245, 158, 11, 0.12);
+    --go: #38bdf8;
+    --go-bg: rgba(56, 189, 248, 0.12);
+    --done: #34d399;
+    --done-bg: rgba(52, 211, 153, 0.12);
     --stop: #f87171;
-    --stop-bg: #2a1717;
+    --stop-bg: rgba(248, 113, 113, 0.12);
 
-    --focus-ring: 0 0 0 3px rgba(75, 159, 225, 0.4);
-    --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.5);
-    --shadow-raised: none;
+    --focus-ring: 0 0 0 3px rgba(56, 189, 248, 0.4);
+    --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.8);
+    --shadow-raised: 0 2px 8px rgba(0, 0, 0, 0.4);
   }
 }
 

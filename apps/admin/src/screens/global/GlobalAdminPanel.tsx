@@ -4,8 +4,6 @@ import { StatsTab } from './StatsTab';
 import { StatsFilters } from './StatsFilters';
 import { NeighborhoodsTab } from './NeighborhoodsTab';
 import { SuperAdminsTab } from './SuperAdminsTab';
-import { AllUsersTab } from './AllUsersTab';
-import { SettingsTab } from '../SettingsTab';
 import type { OverallStats } from '../admin-types';
 import type { useAdminData } from '../../useAdminData';
 
@@ -152,30 +150,6 @@ export function GlobalAdminPanel({ admin, error, loading, tab }: Props) {
           onRevoke={admin.handleRemoveSuperAdmin}
         />
       ),
-    },
-    {
-      key: 'users',
-      label: 'Foydalanuvchilar',
-      children: (
-        <AllUsersTab
-          query={admin.allUsers}
-          onToggleRoleStatus={admin.handleAdminToggleUserRoleStatus}
-          onDeleteUser={admin.handleDeleteUser}
-        />
-      ),
-    },
-    {
-      key: 'settings',
-      label: 'Tariflar',
-      children: admin.adminSettings ? (
-        <SettingsTab
-          settings={admin.adminSettings}
-          setSettings={admin.setAdminSettings}
-          loading={loading}
-          onSubmit={admin.handleAdminUpdateSettings}
-          scope={{ kind: 'global' }}
-        />
-      ) : null,
     },
   ];
 

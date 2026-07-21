@@ -93,6 +93,33 @@ export function LoadingAnnouncer({ label = 'Yuklanmoqda' }: { label?: string }) 
   );
 }
 
+/** Aylanuvchi spinner — sof vizual (skrin-rider uchun `LoadingState` ishlating). */
+export function Spinner({ size = 24 }: { size?: number }) {
+  return (
+    <span
+      className="qd-spinner"
+      style={{ width: size, height: size }}
+      aria-hidden
+    />
+  );
+}
+
+/**
+ * Markazlangan spinner + matn.
+ *
+ * Skeleton'ga alternativa: kontent tuzilishi oldindan ma'lum bo'lmaganda
+ * yoki sodda "yuklanmoqda" holati kerak bo'lganda. `role="status"` bilan
+ * skrin-riderga ham e'lon qilinadi.
+ */
+export function LoadingState({ label = 'Yuklanmoqda…' }: { label?: string }) {
+  return (
+    <div className="qd-loading-state" role="status" aria-live="polite">
+      <Spinner size={28} />
+      <span className="qd-loading-state__label">{label}</span>
+    </div>
+  );
+}
+
 // ═══════════════════════════════════════════════════════════════════
 // EMPTY
 // ═══════════════════════════════════════════════════════════════════

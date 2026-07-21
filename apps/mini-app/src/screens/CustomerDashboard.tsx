@@ -3,11 +3,9 @@ import {
   Button,
   EmptyState,
   ErrorState,
-  LoadingAnnouncer,
-  OrderCardSkeleton,
+  LoadingState,
   Screen,
   Section,
-  Skeleton,
 } from '@qorgon/design';
 import { AppTop, ConnectionStrip, Glyph, OrderCard, type OrderView } from './shared';
 import type { RealtimeStatus } from '../hooks/useRealtime';
@@ -94,19 +92,7 @@ export function CustomerDashboard({
       <ConnectionStrip status={realtimeStatus} />
 
       {loading ? (
-        <>
-          <LoadingAnnouncer />
-          <Section title="Faol buyurtma">
-            <OrderCardSkeleton />
-          </Section>
-          <Section title="Mahalladagi do'konlar">
-            <div className="store-grid">
-              {[0, 1, 2, 3].map((i) => (
-                <Skeleton key={i} height={78} radius={12} />
-              ))}
-            </div>
-          </Section>
-        </>
+        <LoadingState />
       ) : (
         <>
           <Section title="Faol buyurtma">

@@ -147,7 +147,7 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
             ko'ring.
           </p>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-2)' }}>
             {neighborhoods.map((n) => (
               <Button
                 key={n.id}
@@ -168,7 +168,7 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
       </Section>
 
       {formError && (
-        <p className="qd-field__error" role="alert" style={{ marginTop: 'var(--space-2)' }}>
+        <p className="qd-field__error" role="alert" style={{ marginTop: 'var(--sp-2)' }}>
           {formError}
         </p>
       )}

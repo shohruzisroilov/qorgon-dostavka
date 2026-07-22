@@ -408,8 +408,9 @@ export function useAdminData(params: {
   });
 
   const deleteUserMutation = useMutation({
-    mutationFn: async (userId: string) => {
-      await fetchApi(`/admin/users/${userId}`, { method: 'DELETE' });
+    mutationFn: async (vars: { userId: string; force?: boolean }) => {
+      const url = vars.force ? `/admin/users/${vars.userId}?force=true` : `/admin/users/${vars.userId}`;
+      await fetchApi(url, { method: 'DELETE' });
     },
     onError: reportError,
     onSuccess: settle(),
@@ -823,10 +824,25 @@ export function useAdminData(params: {
         okButtonProps: { danger: true },
         onOk: async () => {
           try {
-            await deleteUserMutation.mutateAsync(userId);
-          } catch {
-            // Xato banner orqali ko'rinadi (masalan "buyurtmalari bor").
-            // Oyna yopilsin — aks holda banner ortida qolib ketardi.
+            await deleteUserMutation.mutateAsync({ userId, force: false });
+          } catch (err: any) {
+            // Agar buyurtmalar yoki tarix tufayli xato bersa va uni force bilan o'chirish mumkin bo'lsa:
+            if (err?.message?.includes('buyurtmalar yoki tarix bor') || err?.message?.includes('tarix bor')) {
+              modal.confirm({
+                title: 'Tarix bilan birga o\'chirish',
+                content: 'Ushbu foydalanuvchida buyurtmalar yoki tarixiy yozuvlar mavjud. Ularni ham birga o\'chirib tashlamoqchimisiz?',
+                okText: 'Ha, force o\'chirish',
+                cancelText: 'Bekor qilish',
+                okButtonProps: { danger: true },
+                onOk: async () => {
+                  try {
+                    await deleteUserMutation.mutateAsync({ userId, force: true });
+                  } catch {
+                    // Xatolik allaqachon mutation orqali banner/toast'da ko'rsatilgan
+                  }
+                }
+              });
+            }
           }
         },
       });

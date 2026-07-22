@@ -269,6 +269,12 @@ export async function adminUserRoutes(fastify: FastifyInstance): Promise<void> {
     async (request, reply) => {
       const auth = getAuth(request);
       const { userId } = z.object({ userId: z.string().uuid() }).parse(request.params);
+      const query = z.object({
+        force: z
+          .union([z.literal('true'), z.literal('false')])
+          .transform((v) => v === 'true')
+          .optional(),
+      }).parse(request.query);
 
       // O'z hisobini o'chirib qo'ymasin.
       if (userId === auth.userId) {
@@ -308,20 +314,55 @@ export async function adminUserRoutes(fastify: FastifyInstance): Promise<void> {
         }
       }
 
-      try {
-        await fastify.prisma.user.delete({ where: { id: userId } });
-      } catch (error) {
-        // FK Restrict: foydalanuvchida buyurtma, audit yozuvi yoki
-        // yaratgan do'kon/kuryer bor — uni o'chirib bo'lmaydi.
-        if (
-          error instanceof Prisma.PrismaClientKnownRequestError &&
-          error.code === 'P2003'
-        ) {
-          throw AppError.conflict(
-            'Bu foydalanuvchida buyurtmalar yoki tarix bor — o\'chirib bo\'lmaydi. Buning o\'rniga bloklang.',
-          );
+      if (query.force) {
+        await fastify.prisma.$transaction(async (tx) => {
+          // 1. Reassign storesCreated
+          await tx.store.updateMany({
+            where: { createdByAdminId: userId },
+            data: { createdByAdminId: auth.userId },
+          });
+
+          // 2. Reassign couriersCreated
+          await tx.courier.updateMany({
+            where: { createdByAdminId: userId },
+            data: { createdByAdminId: auth.userId },
+          });
+
+          // 3. Reassign inviteCodesCreated
+          await tx.inviteCode.updateMany({
+            where: { createdByAdminId: userId },
+            data: { createdByAdminId: auth.userId },
+          });
+
+          // 4. Delete audit logs
+          await tx.auditLog.deleteMany({
+            where: { actorUserId: userId },
+          });
+
+          // 5. Delete orders as customer
+          await tx.order.deleteMany({
+            where: { customerId: userId },
+          });
+
+          // 6. Finally delete the user
+          await tx.user.delete({ where: { id: userId } });
+        });
+      } else {
+        try {
+          await fastify.prisma.user.delete({ where: { id: userId } });
+        } catch (error) {
+          // FK Restrict: foydalanuvchida buyurtma, audit yozuvi yoki
+          // yaratgan do'kon/kuryer bor — uni o'chirib bo'lmaydi.
+          if (
+            error instanceof Prisma.PrismaClientKnownRequestError &&
+            error.code === 'P2003'
+          ) {
+            throw AppError.conflict(
+              'Bu foydalanuvchida buyurtmalar yoki tarix bor — o\'chirib bo\'lmaydi. Buning o\'rniga bloklang.',
+            );
+          }
+          throw error;
         }
-        throw error;
       }
 
       return reply.send({ data: { id: userId } });

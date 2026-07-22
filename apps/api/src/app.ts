@@ -9,6 +9,7 @@ import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { loadEnv } from './config/env';
 import { adminGlobalRoutes } from './modules/admin/admin-global.routes';
+import { adminAnalyticsRoutes } from './modules/admin/admin-analytics.routes';
 import { authRoutes } from './modules/auth/auth.routes';
 import { balanceAdminRoutes } from './modules/balances/balance-admin.routes';
 import { adminCourierRoutes } from './modules/couriers/admin-courier.routes';
@@ -181,6 +182,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await fastify.register(adminUserRoutes, { prefix: '/api/v1' });
   await fastify.register(adminOrderRoutes, { prefix: '/api/v1' });
   await fastify.register(adminGlobalRoutes, { prefix: '/api/v1' });
+  await fastify.register(adminAnalyticsRoutes, { prefix: '/api/v1' });
 
   // ── Telegram bot webhook ───────────────────────────────────────────
   // Faqat sir o'rnatilgan bo'lsa: sirsiz ochiq webhook qoldirilmaydi.

@@ -57,3 +57,7 @@ export const IconSettings = () => (
 export const IconLogout = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
 );
+
+export const IconBroadcast = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.9 19.1C1.9 16.1 1.9 11.3 4.9 8.3"/><path d="M7.8 16.2C6.2 14.6 6.2 12.1 7.8 10.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 10.5c1.6 1.6 1.6 4.1 0 5.7"/><path d="M19.1 8.3c3 3 3 7.8 0 10.8"/></svg>
+);

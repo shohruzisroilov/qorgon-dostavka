@@ -18,6 +18,8 @@ import {
   IconSettings,
   IconLogout,
 } from './icons';
+import { AnalyticsDashboard } from './AnalyticsDashboard';
+import { BroadcastModal } from './BroadcastModal';
 import { SuperAdminPanel } from './superadmin/SuperAdminPanel';
 import { GlobalAdminPanel } from './global/GlobalAdminPanel';
 import { StoreFormModal } from './modals/StoreFormModal';
@@ -45,6 +47,7 @@ export default function AdminApp() {
 
   const [error, setError] = useState<string | null>(null);
   const [notification, setNotification] = useState<string | null>(null);
+  const [broadcastModalOpen, setBroadcastModalOpen] = useState(false);
 
   /**
    * Yon menyu holati.
@@ -93,12 +96,14 @@ export default function AdminApp() {
   const menuItems = isGlobalAdmin
     ? [
         { key: 'dashboard', icon: <IconStats />, label: 'Dashboard' },
+        { key: 'analytics', icon: <IconStats />, label: 'Analitika & Control Room' },
         { key: 'neighborhoods', icon: <IconNeighborhood />, label: 'Mahallalar' },
         { key: 'super-admins', icon: <IconSuperAdmin />, label: 'Super Adminlar' },
         { key: 'users', icon: <IconUsers />, label: 'Foydalanuvchilar' },
       ]
     : [
         { key: 'dashboard', icon: <IconDashboard />, label: 'Dashboard' },
+        { key: 'analytics', icon: <IconStats />, label: 'Analitika & Control Room' },
         { key: 'stores', icon: <IconStore />, label: "Do'konlar" },
         { key: 'couriers', icon: <IconCourier />, label: 'Kuryerlar' },
         { key: 'orders', icon: <IconOrder />, label: 'Buyurtmalar' },
@@ -227,6 +232,7 @@ export default function AdminApp() {
           ) : isGlobalAdmin ? (
             <Routes>
               <Route path="/" element={<GlobalAdminPanel tab="stats" admin={admin} error={error} loading={actionLoading} />} />
+              <Route path="/analytics" element={<AnalyticsDashboard apiFetch={fetchApi} onOpenBroadcast={() => setBroadcastModalOpen(true)} />} />
               <Route path="/neighborhoods" element={<GlobalAdminPanel tab="neighborhoods" admin={admin} error={error} loading={actionLoading} />} />
               <Route path="/super-admins" element={<GlobalAdminPanel tab="superAdmins" admin={admin} error={error} loading={actionLoading} />} />
               <Route path="/users" element={<GlobalAdminPanel tab="users" admin={admin} error={error} loading={actionLoading} />} />
@@ -244,6 +250,7 @@ export default function AdminApp() {
                   loading={actionLoading}
                 />
               } />
+              <Route path="/analytics" element={<AnalyticsDashboard apiFetch={fetchApi} onOpenBroadcast={() => setBroadcastModalOpen(true)} />} />
               <Route path="/stores" element={
                 <SuperAdminPanel
                   tab="stores"
@@ -301,6 +308,14 @@ export default function AdminApp() {
       </Layout>
 
       {/* ── Modallar ─────────────────────────────────────────────────── */}
+
+      <BroadcastModal
+        visible={broadcastModalOpen}
+        onClose={() => setBroadcastModalOpen(false)}
+        apiFetch={fetchApi}
+        neighborhoods={admin.neighborhoodOptions}
+        isSuperAdmin={isSuperAdmin}
+      />
 
       {admin.storeModalOpen && (
         <StoreFormModal

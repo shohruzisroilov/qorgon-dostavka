@@ -90,13 +90,31 @@ export class StoreService {
       direction: 'asc',
     });
 
+    // Balansni FAQAT admin/super-admin ko'radi. Mijoz do'kon ro'yxatida
+    // bu maydon umuman bo'lmaydi — balans sir.
+    const includeBalance = role === RoleName.ADMIN || role === RoleName.SUPER_ADMIN;
+
     const [items, total] = await this.prisma.$transaction([
-      this.prisma.store.findMany({ where, skip, take, orderBy, select: STORE_SELECT }),
+      this.prisma.store.findMany({
+        where,
+        skip,
+        take,
+        orderBy,
+        // Balans 1-1 relation — bitta arzon join. Maydonni chiqarish
+        // esa quyida `includeBalance` bilan boshqariladi.
+        select: { ...STORE_SELECT, balance: { select: { amount: true } } },
+      }),
       this.prisma.store.count({ where }),
     ]);
 
     return paginated(
-      items.map((s) => ({ ...s, status: s.status as StoreStatus })),
+      items.map(({ balance, ...s }) => ({
+        ...s,
+        status: s.status as StoreStatus,
+        // `balance` relation ob'ektini javobga CHIQARMAYMIZ — faqat admin
+        // uchun raqamni beramiz, aks holda maydon yo'q.
+        ...(includeBalance ? { balance: Number(balance?.amount ?? 0) } : {}),
+      })),
       { page: query.page, limit: query.limit, total },
     );
   }

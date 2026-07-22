@@ -1,7 +1,7 @@
 import { Button, Select, Space, Tag, Tooltip } from 'antd';
 import type { TableProps } from 'antd';
 import { Pencil, Wallet, Link, ShieldOff, ShieldCheck, Trash2 } from 'lucide-react';
-import { formatPhone } from '@qorgon/shared';
+import { formatPhone, formatMoneyWithCurrency } from '@qorgon/shared';
 import { DataTable } from '../DataTable';
 import type { TableQuery } from '../../useTableQuery';
 import type { AdminStore } from '../admin-types';
@@ -58,6 +58,17 @@ export function StoresTab({
       key: 'status',
       render: (status: string) => (
         <Tag color={status === 'ACTIVE' ? 'success' : 'warning'}>{status}</Tag>
+      ),
+    },
+    {
+      title: 'Balans',
+      dataIndex: 'balance',
+      key: 'balance',
+      align: 'right',
+      render: (balance: number | null | undefined) => (
+        <span style={{ fontWeight: 600, color: (balance ?? 0) <= 0 ? '#ff4d4f' : undefined }}>
+          {formatMoneyWithCurrency(balance ?? 0)}
+        </span>
       ),
     },
     {

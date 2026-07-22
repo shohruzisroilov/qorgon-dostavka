@@ -56,6 +56,8 @@ export async function adminCourierRoutes(fastify: FastifyInstance): Promise<void
         // bo'lmasdi.
         onlineOnly: false,
         activeOnly: false,
+        // Admin har bir kuryer balansini ko'radi.
+        includeBalance: true,
       });
       return reply.send(result);
     },

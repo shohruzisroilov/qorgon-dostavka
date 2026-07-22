@@ -21,6 +21,11 @@ export interface StoreListItemDto {
   phoneNumber: string | null;
   address: string | null;
   neighborhoodId: string;
+  /**
+   * Balans (so'm). FAQAT admin/super-admin ro'yxatida to'ldiriladi —
+   * mijoz do'kon ro'yxatida bu maydon bo'lmaydi (balans sir).
+   */
+  balance?: number | null;
 }
 
 export interface StoreDetailDto extends StoreListItemDto {

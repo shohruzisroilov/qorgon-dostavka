@@ -35,6 +35,8 @@ export interface AdminStore {
   phoneNumber: string | null;
   neighborhoodId: string;
   status: EntityStatus;
+  /** Balans (so'm) — admin ro'yxatida backend qaytaradi. */
+  balance?: number | null;
 }
 
 export interface AdminCourier {
@@ -45,6 +47,8 @@ export interface AdminCourier {
   neighborhoodId: string;
   status: EntityStatus;
   isOnline: boolean;
+  /** Balans (so'm) — admin ro'yxatida backend qaytaradi. */
+  balance?: number | null;
 }
 
 export interface AdminOrder {

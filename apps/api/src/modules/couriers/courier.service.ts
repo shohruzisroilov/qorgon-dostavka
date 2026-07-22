@@ -20,6 +20,12 @@ export interface CourierListItemDto {
   activeOrderCount: number;
   /** Do'konchi shu kuryerga buyurtma bera oladimi. */
   isAvailable: boolean;
+  /**
+   * Balans (so'm). FAQAT admin ro'yxatida to'ldiriladi — do'konchi
+   * kuryer tanlash oynasida boshqa kuryerning balansini KO'RMASLIGI
+   * kerak, shuning uchun u yerda `undefined` (JSON'да umuman bo'lmaydi).
+   */
+  balance?: number | null;
 }
 
 /** Kuryer bir vaqtda nechta buyurtma olishi mumkin (MVP: bitta). */
@@ -74,6 +80,12 @@ export class CourierService {
        * Admin ro'yxatida `false`.
        */
       activeOnly?: boolean;
+      /**
+       * Javobga balansni qo'shish. FAQAT admin ro'yxati `true` beradi —
+       * do'konchi kuryer tanlash oynasida boshqa kuryer balansini
+       * ko'rmasligi kerak.
+       */
+      includeBalance?: boolean;
     },
   ): Promise<PaginatedResult<CourierListItemDto>> {
     const neighborhoodId = auth.activeRole.neighborhoodId;
@@ -123,6 +135,9 @@ export class CourierService {
           vehicleType: true,
           status: true,
           isOnline: true,
+          // Balans 1-1 relation — bitta join, arzon. DTO'ga esa faqat
+          // `includeBalance` bo'lsa chiqadi (quyida).
+          balance: { select: { amount: true } },
           // Bandlikni aniqlash uchun faol buyurtmalarni sanaymiz.
           // `_count` bitta so'rovda keladi — N+1 muammosi yo'q.
           _count: {
@@ -147,6 +162,10 @@ export class CourierService {
         isOnline: c.isOnline,
         activeOrderCount: c._count.orders,
         isAvailable: c.isOnline && c._count.orders < MAX_CONCURRENT_ORDERS,
+        // Faqat admin balansni ko'radi; aks holda maydon umuman yo'q.
+        ...(query.includeBalance
+          ? { balance: Number(c.balance?.amount ?? 0) }
+          : {}),
       })),
       { page: query.page, limit: query.limit, total },
     );

@@ -244,16 +244,13 @@ export function StoreDashboard(props: StoreDashboardProps) {
             ) : (
               active.map((order) => (
                 <OrderCard key={order.id} order={order} onOpen={() => onOpenOrder(order.id)}>
-                  <div style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 'var(--sp-2)',
-                    width: '100%',
-                    paddingTop: 'var(--sp-2)',
-                    marginTop: 'var(--sp-2)',
-                    borderTop: '1px dashed var(--border)',
-                    marginBottom: 'var(--sp-3)'
-                  }}>
+                  {/* OrderCard `children` ni gorizontal qatorga (`qd-inline`)
+                      o'raydi va bitta element deb kutadi — bir nechta
+                      `block` tugma to'g'ridan-to'g'ri bersak, ular shu
+                      qatorda yonma-yon siqilib ekrandan tashqariga
+                      chiqib ketadi. Shuning uchun HAMMASI bitta vertikal
+                      ustunga jamlanadi. */}
+                  <div className="qd-stack" style={{ width: '100%' }}>
                     {order.customerName && (
                       <span style={{ fontWeight: 600, fontSize: '14px' }}>Mijoz: {order.customerName}</span>
                     )}
@@ -271,26 +268,25 @@ export function StoreDashboard(props: StoreDashboardProps) {
                         Qo'ng'iroq qilish ({order.customerPhone})
                       </Button>
                     )}
-                  </div>
-                  {order.status === OrderStatus.STORE_ACCEPTED && (
-                    <Button variant="primary" size="sm" block onClick={() => setAssigning(order)}>
-                      Kuryer qidirish
+                    {order.status === OrderStatus.STORE_ACCEPTED && (
+                      <Button variant="primary" size="sm" block onClick={() => setAssigning(order)}>
+                        Kuryer qidirish
+                      </Button>
+                    )}
+                    {order.courierName && (
+                      <span className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
+                        Kuryer: {order.courierName}
+                      </span>
+                    )}
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      block
+                      onClick={() => setCancelling(order)}
+                    >
+                      Bekor qilish
                     </Button>
-                  )}
-                  {order.courierName && (
-                    <span className="qd-muted" style={{ fontSize: 'var(--text-label)', marginTop: 'var(--sp-2)', display: 'block' }}>
-                      Kuryer: {order.courierName}
-                    </span>
-                  )}
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    block
-                    style={{ marginTop: 'var(--sp-2)' }}
-                    onClick={() => setCancelling(order)}
-                  >
-                    Bekor qilish
-                  </Button>
+                  </div>
                 </OrderCard>
               ))
             )}

@@ -15,6 +15,26 @@ const failDeliverySchema = z.object({
 });
 
 export async function courierOwnerRoutes(fastify: FastifyInstance): Promise<void> {
+  // ── GET /couriers/me — O'z profilini ko'rish ────────────────────────
+  //
+  // Ma'lumot ADMIN kiritgan `Courier` yozuvidan keladi (fullName,
+  // telefon, transport). Kuryer buni tahrirlay olmaydi — shuning uchun
+  // bu faqat GET. `/stores/me` bilan bir xil naqsh.
+  fastify.get(
+    '/couriers/me',
+    {
+      preHandler: [
+        fastify.requireAuth,
+        fastify.requirePermission(Permission.COURIER_UPDATE_OWN_STATUS),
+      ],
+    },
+    async (request, reply) => {
+      const auth = getAuth(request);
+      const data = await fastify.courierService.getMyCourier(auth);
+      return reply.send({ data });
+    },
+  );
+
   // ── POST /couriers/me/online — Ishni boshlash/tugatish (Smena) ────────
   fastify.post(
     '/couriers/me/online',

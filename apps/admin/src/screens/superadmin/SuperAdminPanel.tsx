@@ -189,6 +189,7 @@ export function SuperAdminPanel({
         <UsersTab
           query={admin.userRoles}
           onToggleStatus={admin.handleAdminToggleUserRoleStatus}
+          onRevertToCustomer={admin.handleRevertUserRoleToCustomer}
           onDelete={admin.handleDeleteUser}
         />
       ),

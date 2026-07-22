@@ -82,20 +82,13 @@ const useAppState = () => {
       }
 
       // Do'konchi va kuryer: profil + balans + buyurtmalar.
+      //
+      // Ikkalasi ham ADMIN kiritgan yozuvdan keladi (`/stores/me`,
+      // `/couriers/me`), Telegram/sessiyadan EMAS — mijozga ko'rinadigan
+      // nom/telefon SUPER_ADMIN belgilagan qiymatdir va kuryer/do'konchi
+      // uni tahrirlay olmaydi.
       const storeData = isStoreOwner ? (await fetchApi('/stores/me')).data : null;
-
-      // Kuryer profili sessiyadan quriladi — buning uchun alohida
-      // endpoint yo'q va kerak bo'lgan maydonlar tokenda bor.
-      const courierData =
-        isCourier && session
-          ? {
-              id: session.role?.courierId,
-              fullName: `${session.user.firstName} ${session.user.lastName ?? ''}`.trim(),
-              phoneNumber: session.user.phoneNumber,
-              vehicleType: 'Moped',
-              isOnline: true,
-            }
-          : null;
+      const courierData = isCourier ? (await fetchApi('/couriers/me')).data : null;
 
       const [balance, orders] = await Promise.all([
         fetchApi('/balances/me'),

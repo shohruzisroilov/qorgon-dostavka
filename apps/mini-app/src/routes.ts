@@ -13,6 +13,7 @@ export const Routes = {
   history: '/history',
   balance: '/balance',
   profile: '/profile',
+  editProfile: '/profile/edit',
   invite: '/invite',
 
   /** Admin panel — alohida bo'lim, o'z ichki marshrutlari bilan. */

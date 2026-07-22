@@ -8,6 +8,7 @@ import { CreateOrderScreen } from '../screens/CreateOrderScreen';
 import { OrderHistory } from '../screens/OrderHistory';
 import { BalanceScreen } from '../screens/BalanceScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
+import { EditProfileScreen } from '../screens/EditProfileScreen';
 import { InviteCodeScreen } from '../screens/InviteCodeScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
 import type { OrderView } from '../screens/shared';
@@ -152,16 +153,50 @@ export function MiniAppRoutes() {
           path={Routes.profile}
           element={
             <ProfileScreen
-              fullName={`${session?.user.firstName ?? ''} ${session?.user.lastName ?? ''}`.trim()}
-              phone={session?.user.phoneNumber}
+              // Kuryer/do'konchida nom va telefon ADMIN yozuvidan
+              // (`courierData`/`storeData`) keladi — mijozga ko'rinadigan
+              // qiymat. Mijozda esa o'zi kiritgan `User` ma'lumoti.
+              fullName={
+                app.isStoreOwner
+                  ? (app.storeData?.name ?? '')
+                  : app.isCourier
+                    ? (app.courierData?.fullName ?? '')
+                    : `${session?.user.firstName ?? ''} ${session?.user.lastName ?? ''}`.trim()
+              }
+              phone={
+                app.isStoreOwner
+                  ? app.storeData?.phoneNumber
+                  : app.isCourier
+                    ? app.courierData?.phoneNumber
+                    : session?.user.phoneNumber
+              }
               neighborhoodName={session?.role?.neighborhoodName}
               activeRole={activeRole}
+              // Faqat mijoz o'z profilini tahrirlaydi.
+              canEdit={app.isCustomer}
               loading={app.initialLoading}
               error={app.localError}
               onRetry={() => void app.loadDashboardData()}
+              onEdit={() => navigate(Routes.editProfile)}
               onOpenInvite={() => navigate(Routes.invite)}
               onOpenBalance={app.isCustomer ? undefined : () => navigate(Routes.balance)}
               onLogout={logout}
+            />
+          }
+        />
+
+        <Route
+          path={Routes.editProfile}
+          element={
+            <EditProfileScreen
+              onBack={goBack}
+              onDone={() => {
+                // Saqlangach dashboard'ni yangilaymiz (mahalla o'zgargan
+                // bo'lsa do'konlar ro'yxati ham yangilanishi kerak) va
+                // profilga qaytamiz.
+                void app.loadDashboardData();
+                goBack();
+              }}
             />
           }
         />

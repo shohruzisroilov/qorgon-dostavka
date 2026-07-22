@@ -1,6 +1,6 @@
 import { Button, Select, Space, Tag, Tooltip } from 'antd';
 import type { TableProps } from 'antd';
-import { Trash2 } from 'lucide-react';
+import { Trash2, UserMinus } from 'lucide-react';
 import { DataTable } from '../DataTable';
 import type { TableQuery } from '../../useTableQuery';
 import type { AdminUserRole } from '../admin-types';
@@ -8,8 +8,12 @@ import type { AdminUserRole } from '../admin-types';
 interface Props {
   query: TableQuery<AdminUserRole>;
   onToggleStatus: (roleId: string, currentStatus: string) => void;
+  onRevertToCustomer: (roleId: string) => void;
   onDelete: (userId: string) => void;
 }
+
+/** Rolni mijozga qaytarish faqat shu rollarga tegishli. */
+const REVERTIBLE_ROLES = new Set(['STORE_OWNER', 'COURIER']);
 
 /**
  * Mahalladagi rol biriktirmalari.
@@ -18,7 +22,7 @@ interface Props {
  * egasi, ham kuryer bo'lsa, u ikki qator bo'lib chiqadi va ularni
  * alohida bloklash mumkin. `id` — `userRoleId`, `userId` emas.
  */
-export function UsersTab({ query, onToggleStatus, onDelete }: Props) {
+export function UsersTab({ query, onToggleStatus, onRevertToCustomer, onDelete }: Props) {
   const columns: TableProps<AdminUserRole>['columns'] = [
     {
       title: 'F.I.SH',
@@ -60,6 +64,15 @@ export function UsersTab({ query, onToggleStatus, onDelete }: Props) {
           >
             {u.status === 'ACTIVE' ? 'Bloklash' : 'Faollashtirish'}
           </Button>
+          {REVERTIBLE_ROLES.has(u.roleName) && (
+            <Tooltip title="Mijozga qaytarish">
+              <Button
+                size="small"
+                icon={<UserMinus size={14} />}
+                onClick={() => onRevertToCustomer(u.id)}
+              />
+            </Tooltip>
+          )}
           <Tooltip title="O'chirish">
             <Button
               size="small"

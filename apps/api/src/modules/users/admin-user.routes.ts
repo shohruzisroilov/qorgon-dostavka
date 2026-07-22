@@ -151,6 +151,101 @@ export async function adminUserRoutes(fastify: FastifyInstance): Promise<void> {
     },
   );
 
+  // ── POST /admin/users/roles/:id/revert-to-customer ──────────────────
+  //
+  // Kuryer/do'konchini CUSTOMER'ga qaytaradi. Rol biriktirmasi yangilanadi,
+  // do'kon/kuryer sloti bo'shaydi (`storeId`/`courierId` → null), mahalla
+  // SAQLANADI — odam o'sha mahallada oddiy mijoz bo'lib qoladi. Tarix
+  // (buyurtma, balans) `User`da qoladi: o'chirishдан farqli, bu hech
+  // narsani yo'qotmaydi. ADMIN/SUPER_ADMIN rolini bu yo'l bilan
+  // pasaytirib bo'lmaydi.
+  fastify.post(
+    '/admin/users/roles/:id/revert-to-customer',
+    {
+      preHandler: [
+        fastify.requireAuth,
+        fastify.requirePermission(Permission.USER_REVERT_ROLE),
+      ],
+    },
+    async (request, reply) => {
+      const auth = getAuth(request);
+      const { id } = idParamSchema.parse(request.params);
+
+      const userRole = await fastify.prisma.userRole.findUnique({
+        where: { id },
+        include: { role: true },
+      });
+      if (!userRole) throw AppError.notFound('User role topilmadi');
+
+      const current = userRole.role.name;
+
+      if (current === RoleName.CUSTOMER) {
+        throw AppError.conflict('Bu foydalanuvchi allaqachon mijoz');
+      }
+
+      // Eng yuqori huquqli hisoblar bu yo'l bilan pasaytirilmasin.
+      if (current === RoleName.ADMIN || current === RoleName.SUPER_ADMIN) {
+        throw AppError.forbidden(
+          ErrorCode.FORBIDDEN,
+          'Administrator rolini bu yo\'l bilan o\'zgartirib bo\'lmaydi',
+          `userRole=${id} rol=${current} revert urinishi (actor=${auth.userId})`,
+        );
+      }
+
+      // SUPER_ADMIN faqat O'Z mahallasidagi foydalanuvchini qaytaradi.
+      if (auth.activeRole.role === RoleName.SUPER_ADMIN) {
+        if (userRole.neighborhoodId !== auth.activeRole.neighborhoodId) {
+          throw AppError.forbidden(
+            ErrorCode.OUT_OF_SCOPE,
+            'Faqat o\'z mahallangizdagi foydalanuvchini o\'zgartirishingiz mumkin',
+          );
+        }
+      }
+
+      const customerRole = await fastify.prisma.role.findUniqueOrThrow({
+        where: { name: RoleName.CUSTOMER },
+        select: { id: true },
+      });
+
+      await fastify.prisma.$transaction(async (tx) => {
+        await tx.userRole.update({
+          where: { id },
+          data: {
+            roleId: customerRole.id,
+            // Slotni bo'shatamiz — admin do'kon/kuryerni boshqasiga qayta
+            // taklif qila oladi. Mahalla saqlanadi.
+            storeId: null,
+            courierId: null,
+            status: UserRoleStatus.ACTIVE,
+            suspendedAt: null,
+          },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            actorUserId: auth.userId,
+            action: 'ROLE_REVERTED_TO_CUSTOMER',
+            entityType: 'UserRole',
+            entityId: id,
+            neighborhoodId: userRole.neighborhoodId,
+            metadata: {
+              fromRole: current,
+              toRole: RoleName.CUSTOMER,
+              storeId: userRole.storeId,
+              courierId: userRole.courierId,
+            },
+          },
+        });
+      });
+
+      // Rol identity cache'dan yuklanadi — tozalamasak, foydalanuvchi TTL
+      // tugaguncha hali ham kuryer/do'kon interfeysini ko'rib turadi.
+      await fastify.identityService.invalidate(userRole.userId);
+
+      return reply.send({ data: { id, role: RoleName.CUSTOMER } });
+    },
+  );
+
   // ── DELETE /admin/users/:userId — foydalanuvchini butunlay o'chirish ─
   //
   // Faqat ADMIN (USER_DELETE global). O'chirish User yozuvini olib

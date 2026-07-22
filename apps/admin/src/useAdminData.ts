@@ -595,6 +595,16 @@ export function useAdminData(params: {
     onSuccess: settle(),
   });
 
+  const revertUserRoleMutation = useMutation({
+    mutationFn: async (roleId: string) => {
+      await fetchApi(`/admin/users/roles/${roleId}/revert-to-customer`, {
+        method: 'POST',
+      });
+    },
+    onError: reportError,
+    onSuccess: settle(),
+  });
+
   const deleteStoreMutation = useMutation({
     mutationFn: async (storeId: string) => {
       await fetchApi(`/admin/stores/${storeId}`, { method: 'DELETE' });
@@ -627,6 +637,7 @@ export function useAdminData(params: {
     updateSettingsMutation,
     cancelOrderMutation,
     toggleUserRoleStatusMutation,
+    revertUserRoleMutation,
   ].some((m) => m.isPending);
 
   return {
@@ -820,6 +831,22 @@ export function useAdminData(params: {
       cancelOrderMutation.mutate({ orderId, reason }),
     handleAdminToggleUserRoleStatus: (roleId: string, currentStatus: string) =>
       toggleUserRoleStatusMutation.mutate({ roleId, currentStatus }),
+    handleRevertUserRoleToCustomer: (roleId: string) => {
+      modal.confirm({
+        title: 'Rolni olib tashlash',
+        content:
+          'Ushbu foydalanuvchi mijozga (CUSTOMER) qaytariladi. Do\'kon/kuryer profili bo\'shaydi, lekin tarixi (buyurtma, balans) saqlanadi. Davom etilsinmi?',
+        okText: 'Ha, mijozga qaytarish',
+        cancelText: 'Bekor qilish',
+        onOk: async () => {
+          try {
+            await revertUserRoleMutation.mutateAsync(roleId);
+          } catch {
+            // Xato banner orqali ko'rinadi.
+          }
+        },
+      });
+    },
     handleDeleteUser: (userId: string) => {
       modal.confirm({
         title: 'Foydalanuvchini o\'chirish',

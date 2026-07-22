@@ -70,6 +70,13 @@ export const Permission = {
   /** O'z mahallasidagi foydalanuvchini o'chirish (SUPER_ADMIN). */
   USER_DELETE_NEIGHBORHOOD: 'user:delete:neighborhood',
   USER_ASSIGN_ROLE: 'user:assign_role',
+  /**
+   * Kuryer/do'konchi rolini olib tashlab, foydalanuvchini CUSTOMER'ga
+   * qaytarish. Qamrov (o'z mahallasi, ADMIN/SUPER_ADMIN'ga tegmaslik)
+   * `USER_BLOCK` kabi handler ichida `auth.activeRole` bo'yicha
+   * tekshiriladi — shu sabab bitta permission ikkala rolga ham beriladi.
+   */
+  USER_REVERT_ROLE: 'user:revert_role',
   AUDIT_READ_NEIGHBORHOOD: 'audit:read:neighborhood',
   AUDIT_READ_ALL: 'audit:read:all',
   SETTINGS_MANAGE: 'settings:manage',
@@ -142,6 +149,8 @@ export const ROLE_PERMISSIONS: Readonly<Record<RoleName, readonly Permission[]>>
     // `auth.activeRole` bo'yicha tekshiriladi.
     Permission.USER_BLOCK,
     Permission.USER_DELETE_NEIGHBORHOOD,
+    // Kuryer/do'konchini CUSTOMER'ga qaytaradi (rolдан bo'shatish).
+    Permission.USER_REVERT_ROLE,
     Permission.AUDIT_READ_NEIGHBORHOOD,
     Permission.NEIGHBORHOOD_READ,
     // Tarif va timerni o'z mahallasi uchun belgilaydi.
@@ -175,6 +184,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<RoleName, readonly Permission[]>>
     Permission.USER_BLOCK,
     Permission.USER_DELETE,
     Permission.USER_ASSIGN_ROLE,
+    Permission.USER_REVERT_ROLE,
     Permission.AUDIT_READ_ALL,
     Permission.SETTINGS_MANAGE,
   ],

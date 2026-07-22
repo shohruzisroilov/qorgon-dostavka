@@ -34,9 +34,16 @@ export interface ProfileScreenProps {
   phone?: string | null;
   neighborhoodName?: string | null;
   activeRole: string | undefined;
+  /**
+   * Profilni tahrirlash tugmasi ko'rinadimi. FAQAT mijozда `true`:
+   * kuryer/do'konchining ma'lumoti admin yozuvidan keladi va o'zi
+   * o'zgartira olmaydi (uni SUPER_ADMIN boshqaradi).
+   */
+  canEdit: boolean;
   loading: boolean;
   error: string | null;
   onRetry: () => void;
+  onEdit: () => void;
   onOpenInvite: () => void;
   onOpenBalance?: () => void;
   onLogout: () => void;
@@ -47,9 +54,11 @@ export function ProfileScreen({
   phone,
   neighborhoodName,
   activeRole,
+  canEdit,
   loading,
   error,
   onRetry,
+  onEdit,
   onOpenInvite,
   onOpenBalance,
   onLogout,
@@ -115,6 +124,11 @@ export function ProfileScreen({
       </Section>
 
       <Section>
+        {canEdit && (
+          <Button block variant="secondary" onClick={onEdit}>
+            Profilni tahrirlash
+          </Button>
+        )}
         <Button block onClick={onOpenInvite}>
           Taklif kodini kiritish
         </Button>

@@ -313,6 +313,70 @@ export class CourierService {
     return { isOnline };
   }
 
+  /**
+   * Kuryer o'z profilini ko'radi.
+   *
+   * ══════════════════════════════════════════════════════════════════
+   *  Ma'lumot ADMIN yozuvidan (`Courier`) keladi — Telegram/o'zi
+   *  kiritgan (`User`) emas. Do'kon `getMyStore` bilan bir xil qoida:
+   *  mijozga ko'rinadigan nom/telefon SUPER_ADMIN kiritganidir va uni
+   *  kuryer TAHRIRLAY OLMAYDI. Mini App profil ekrani aynan shuni
+   *  ko'rsatadi.
+   * ══════════════════════════════════════════════════════════════════
+   */
+  async getMyCourier(auth: AuthContext): Promise<{
+    id: string;
+    fullName: string;
+    phoneNumber: string | null;
+    vehicleType: string | null;
+    status: string;
+    isOnline: boolean;
+    neighborhoodId: string;
+    neighborhoodName: string;
+    activeOrderCount: number;
+  }> {
+    const courierId = auth.activeRole.courierId;
+
+    if (!courierId) {
+      throw AppError.forbidden(
+        ErrorCode.OUT_OF_SCOPE,
+        'Rolingiz kuryerga bog\'lanmagan',
+        `user=${auth.userId} rol=${auth.activeRole.role}`,
+      );
+    }
+
+    const courier = await this.prisma.courier.findUniqueOrThrow({
+      where: { id: courierId },
+      select: {
+        id: true,
+        fullName: true,
+        phoneNumber: true,
+        vehicleType: true,
+        status: true,
+        isOnline: true,
+        neighborhoodId: true,
+        neighborhood: { select: { name: true } },
+        _count: {
+          select: {
+            orders: { where: { status: { in: ACTIVE_ORDER_STATUSES as OrderStatus[] } } },
+          },
+        },
+      },
+    });
+
+    return {
+      id: courier.id,
+      fullName: courier.fullName,
+      phoneNumber: courier.phoneNumber,
+      vehicleType: courier.vehicleType,
+      status: courier.status,
+      isOnline: courier.isOnline,
+      neighborhoodId: courier.neighborhoodId,
+      neighborhoodName: courier.neighborhood.name,
+      activeOrderCount: courier._count.orders,
+    };
+  }
+
   async create(
     auth: AuthContext,
     input: { fullName: string; vehicleType?: string; phoneNumber?: string; neighborhoodId: string },

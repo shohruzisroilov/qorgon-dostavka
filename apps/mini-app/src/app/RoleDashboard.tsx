@@ -41,7 +41,7 @@ export function RoleDashboard({
         onDismissActionError={app.clearActionError}
         actionLoading={app.actionLoading}
         realtimeStatus={app.realtimeStatus}
-        onRetry={() => void app.loadDashboardData()}
+        onRetry={() => window.location.reload()}
         onToggleShift={() => void app.handleToggleSmena()}
         onConfirmOrder={(id, subtotal, fee) => void app.confirmOrder(id, subtotal, fee)}
         onRejectOrder={(id, reason) => void app.rejectOrder(id, reason)}
@@ -64,7 +64,7 @@ export function RoleDashboard({
         onDismissActionError={app.clearActionError}
         actionLoading={app.actionLoading}
         realtimeStatus={app.realtimeStatus}
-        onRetry={() => void app.loadDashboardData()}
+        onRetry={() => window.location.reload()}
         onToggleOnline={() => void app.handleToggleSmena()}
         onAccept={(id) => void app.handleCourierAccept(id)}
         onReject={(id) => void app.handleCourierReject(id)}
@@ -89,7 +89,7 @@ export function RoleDashboard({
       onDismissActionError={app.clearActionError}
       realtimeStatus={app.realtimeStatus}
       actionLoading={app.actionLoading}
-      onRetry={() => void app.loadDashboardData()}
+      onRetry={() => window.location.reload()}
       onStartOrder={onStartOrder}
       onOpenOrder={onOpenOrder}
       onCancelOrder={(id) => {
@@ -119,7 +119,7 @@ export function OrderDetailsRoute({
       loading={app.initialLoading}
       error={order || app.initialLoading ? null : 'not-found'}
       onBack={onBack}
-      onRetry={() => void app.loadDashboardData()}
+      onRetry={() => window.location.reload()}
     />
   );
 }

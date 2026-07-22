@@ -110,7 +110,7 @@ export function MiniAppRoutes() {
               loading={app.initialLoading}
               error={app.loadError}
               onBack={goBack}
-              onRetry={() => void app.loadDashboardData()}
+              onRetry={() => window.location.reload()}
               onOpenOrder={openOrder}
             />
           }
@@ -125,7 +125,7 @@ export function MiniAppRoutes() {
               loading={app.initialLoading}
               error={app.loadError}
               onBack={goBack}
-              onRetry={() => void app.loadDashboardData()}
+              onRetry={() => window.location.reload()}
               onOpenOrder={openOrder}
             />
           }
@@ -158,7 +158,7 @@ export function MiniAppRoutes() {
               canEdit={app.isCustomer}
               loading={app.initialLoading}
               error={app.loadError}
-              onRetry={() => void app.loadDashboardData()}
+              onRetry={() => window.location.reload()}
               onEdit={() => navigate(Routes.editProfile)}
               onOpenInvite={() => navigate(Routes.invite)}
               onOpenBalance={app.isCustomer ? undefined : () => navigate(Routes.balance)}

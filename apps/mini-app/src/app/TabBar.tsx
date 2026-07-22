@@ -1,23 +1,54 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Routes } from '../routes';
+import { haptic } from '../telegram/telegram';
 
 // NAVIGATSIYA
 // ═══════════════════════════════════════════════════════════════════
 
+/** Chiziqli (outline) iconlar — stroke `currentColor` orqali rangni oladi. */
+function HomeIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 11.5 12 5l8 6.5" />
+      <path d="M6 10v9h12v-9" />
+      <path d="M10 19v-5h4v5" />
+    </svg>
+  );
+}
+
+function HistoryIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="8" />
+      <path d="M12 7.5V12l3 2" />
+    </svg>
+  );
+}
+
+function ProfileIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="8.5" r="3.5" />
+      <path d="M5 20c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5" />
+    </svg>
+  );
+}
+
 /**
  * Pastki navigatsiya.
  *
- * Telegram'ning `MainButton`i ekranning asosiy amalini oladi, shuning
- * uchun bu yerda faqat ekranlar orasidagi o'tish qoladi.
+ * Ekranning asosiy amali (ishni boshlash, buyurtma berish) endi sahifa
+ * ichida, tepada. Shuning uchun pastda FAQAT navigatsiya qoladi va u
+ * to'liq shu vazifaga bag'ishlanadi.
  */
 export function TabBar() {
   const location = useLocation();
   const navigate = useNavigate();
 
   const tabs = [
-    { path: Routes.home, label: 'Asosiy' },
-    { path: Routes.history, label: 'Tarix' },
-    { path: Routes.profile, label: 'Profil' },
+    { path: Routes.home, label: 'Asosiy', Icon: HomeIcon },
+    { path: Routes.history, label: 'Tarix', Icon: HistoryIcon },
+    { path: Routes.profile, label: 'Profil', Icon: ProfileIcon },
   ];
 
   return (
@@ -30,11 +61,13 @@ export function TabBar() {
         width: '100%',
         maxWidth: 480,
         display: 'flex',
-        alignItems: 'center',
+        alignItems: 'stretch',
         justifyContent: 'space-around',
-        gap: 'var(--sp-2)',
-        padding: 'var(--sp-2) var(--sp-4) calc(var(--tg-bottom) + var(--sp-2))',
-        background: 'var(--surface)',
+        padding: 'var(--sp-2) var(--sp-3) calc(var(--tg-bottom) + var(--sp-2))',
+        // Yarim shaffof + blur — zamonaviy, ostidagi kontent biroz ko'rinadi.
+        background: 'color-mix(in srgb, var(--surface) 88%, transparent)',
+        backdropFilter: 'blur(16px)',
+        WebkitBackdropFilter: 'blur(16px)',
         borderTop: '1px solid var(--border)',
         zIndex: 90,
       }}
@@ -45,21 +78,53 @@ export function TabBar() {
           <button
             key={tab.path}
             type="button"
-            onClick={() => navigate(tab.path)}
+            onClick={() => {
+              if (active) return;
+              haptic.tap();
+              navigate(tab.path);
+            }}
             aria-current={active ? 'page' : undefined}
             style={{
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 4,
               background: 'none',
               border: 'none',
-              minHeight: 44,
-              padding: '0 var(--sp-2)',
-              fontFamily: 'var(--font-display)',
-              fontSize: 'var(--text-label)',
-              fontWeight: 600,
+              padding: '4px 0',
               color: active ? 'var(--brand)' : 'var(--ink-muted)',
               cursor: 'pointer',
+              transition: 'color 160ms ease',
             }}
           >
-            {tab.label}
+            <span
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: 56,
+                height: 32,
+                borderRadius: 999,
+                // Faol tab iconi ostida yumshoq brand-rangli "pill".
+                background: active
+                  ? 'color-mix(in srgb, var(--brand) 15%, transparent)'
+                  : 'transparent',
+                transition: 'background 160ms ease',
+              }}
+            >
+              <tab.Icon />
+            </span>
+            <span
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: 'var(--text-caption, 11px)',
+                fontWeight: active ? 700 : 500,
+                letterSpacing: '0.01em',
+              }}
+            >
+              {tab.label}
+            </span>
           </button>
         );
       })}

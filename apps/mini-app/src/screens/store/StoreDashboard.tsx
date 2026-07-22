@@ -14,9 +14,8 @@ import {
   Screen,
   Section,
 } from '@qorgon/design';
-import { AppTop, ConnectionStrip, Glyph, OrderCard, type OrderView } from '../shared';
+import { AppTop, ConnectionStrip, Glyph, OrderCard, ShiftControl, type OrderView } from '../shared';
 import type { RealtimeStatus } from '../../hooks/useRealtime';
-import { useMainButton } from '../../telegram/useTelegramButtons';
 import { confirmAction, haptic } from '../../telegram/telegram';
 import { PricingSheet } from './PricingSheet';
 import { RejectSheet } from './RejectSheet';
@@ -66,20 +65,16 @@ export function StoreDashboard(props: StoreDashboardProps) {
       o.status !== OrderStatus.CANCELLED,
   );
 
-  useMainButton({
-    text: loading || error ? null : store?.isOpen ? 'Smenani yakunlash' : 'Ishni boshlash',
-    onClick: async () => {
-      if (store?.isOpen) {
-        const ok = await confirmAction(
-          'Smena yakunlansinmi? Yangi buyurtmalar qabul qilinmaydi.',
-        );
-        if (!ok) return;
-      }
-      haptic.tap();
-      onToggleShift();
-    },
-    loading: actionLoading,
-  });
+  const toggleShift = async () => {
+    if (store?.isOpen) {
+      const ok = await confirmAction(
+        'Ish yakunlansinmi? Yangi buyurtmalar qabul qilinmaydi.',
+      );
+      if (!ok) return;
+    }
+    haptic.tap();
+    onToggleShift();
+  };
 
   if (error) {
     return (
@@ -103,6 +98,19 @@ export function StoreDashboard(props: StoreDashboardProps) {
           )
         }
       />
+
+      {/* Ish boshqaruvi — tepada, sahifa ichida. Pastda faqat TabBar. */}
+      {store && !loading && (
+        <ShiftControl
+          active={store.isOpen}
+          loading={actionLoading}
+          startLabel="Ishni boshlash"
+          stopLabel="Ishni tugatish"
+          activeText="Do'kon ochiq — buyurtmalar keladi"
+          idleText="Buyurtma qabul qilish uchun ishni boshlang"
+          onToggle={() => void toggleShift()}
+        />
+      )}
 
       <ConnectionStrip status={realtimeStatus} />
 

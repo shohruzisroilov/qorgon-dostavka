@@ -9,7 +9,7 @@ import {
 } from '@qorgon/design';
 import { AppTop, ConnectionStrip, Glyph, OrderCard, type OrderView } from './shared';
 import type { RealtimeStatus } from '../hooks/useRealtime';
-import { useMainButton } from '../telegram/useTelegramButtons';
+import { haptic } from '../telegram/telegram';
 
 /**
  * Mijozga ko'rinadigan do'kon.
@@ -66,14 +66,6 @@ export function CustomerDashboard({
     (ACTIVE_ORDER_STATUSES as readonly OrderStatus[]).includes(o.status),
   );
 
-  // Bitta faol buyurtma cheklovi bor — shuning uchun faol buyurtma
-  // turganda asosiy tugma yangi buyurtmani taklif qilmaydi.
-  useMainButton({
-    text: loading || error ? null : activeOrder ? null : 'Buyurtma berish',
-    onClick: () => onStartOrder(),
-    disabled: stores.length === 0,
-  });
-
   if (error) {
     return (
       <Screen>
@@ -90,6 +82,22 @@ export function CustomerDashboard({
       <AppTop greeting={`Salom, ${firstName}`} subtitle={neighborhoodName ?? undefined} />
 
       <ConnectionStrip status={realtimeStatus} />
+
+      {/* Buyurtma berish — sahifa ichida, tepada (Telegram pastki tugmasi
+          o'rniga). Faol buyurtma turganda ko'rsatilmaydi: bir vaqtda
+          bitta buyurtma cheklovi bor. */}
+      {!loading && !activeOrder && stores.length > 0 && (
+        <Button
+          variant="primary"
+          block
+          onClick={() => {
+            haptic.tap();
+            onStartOrder();
+          }}
+        >
+          Buyurtma berish
+        </Button>
+      )}
 
       {loading ? (
         <LoadingState />

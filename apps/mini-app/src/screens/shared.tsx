@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { OrderStatus } from '@qorgon/types';
-import { Card, Money, OrderCode, RelayStrip, StatusBadge } from '@qorgon/design';
+import { Button, Card, Money, OrderCode, RelayStrip, StatusBadge } from '@qorgon/design';
 import type { RealtimeStatus } from '../hooks/useRealtime';
 
 /**
@@ -67,6 +67,68 @@ export function AppTop({
       </div>
       {action}
     </header>
+  );
+}
+
+/**
+ * Ish smenasi boshqaruvi — kuryer va do'konchi uchun.
+ *
+ * Ilgari bu Telegram'ning pastki `MainButton`i edi. Endi sahifa
+ * ichida, tepada: pastda faqat navigatsiya (TabBar) qoladi. Amal
+ * klaviatura bilan bog'liq emas, shuning uchun MainButton'ning
+ * "klaviatura ustida turish" afzalligi bu yerda kerak emas.
+ */
+export function ShiftControl({
+  active,
+  loading,
+  startLabel,
+  stopLabel,
+  activeText,
+  idleText,
+  onToggle,
+}: {
+  active: boolean;
+  loading: boolean;
+  startLabel: string;
+  stopLabel: string;
+  activeText: string;
+  idleText: string;
+  onToggle: () => void;
+}) {
+  return (
+    <Card attention={active}>
+      <div className="qd-spread">
+        <div className="qd-inline" style={{ gap: 'var(--sp-3)' }}>
+          <span
+            aria-hidden
+            style={{
+              width: 10,
+              height: 10,
+              borderRadius: '50%',
+              flexShrink: 0,
+              background: active ? 'var(--go, #22c55e)' : 'var(--ink-muted)',
+              boxShadow: active ? '0 0 0 4px color-mix(in srgb, var(--go, #22c55e) 20%, transparent)' : 'none',
+            }}
+          />
+          <div className="qd-stack">
+            <span style={{ fontWeight: 600 }}>
+              {active ? 'Ish rejimida' : 'Ish to\'xtatilgan'}
+            </span>
+            <span className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
+              {active ? activeText : idleText}
+            </span>
+          </div>
+        </div>
+        <Button
+          variant={active ? 'secondary' : 'primary'}
+          size="sm"
+          loading={loading}
+          onClick={onToggle}
+        >
+          {active ? stopLabel : startLabel}
+        </Button>
+      </div>
+    </Card>
   );
 }
 

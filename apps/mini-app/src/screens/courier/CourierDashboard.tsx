@@ -13,9 +13,8 @@ import {
   Screen,
   Section,
 } from '@qorgon/design';
-import { AppTop, ConnectionStrip, Glyph, OrderCard, type OrderView } from '../shared';
+import { AppTop, ConnectionStrip, Glyph, OrderCard, ShiftControl, type OrderView } from '../shared';
 import type { RealtimeStatus } from '../../hooks/useRealtime';
-import { useMainButton } from '../../telegram/useTelegramButtons';
 import { confirmAction, haptic } from '../../telegram/telegram';
 import { ActiveDeliveryActions } from './ActiveDeliveryActions';
 import { FailSheet } from './FailSheet';
@@ -65,15 +64,6 @@ export function CourierDashboard(props: CourierDashboardProps) {
   const offers = orders.filter((o) => o.status === OrderStatus.COURIER_ASSIGNED);
   const active = orders.filter((o) => o.status === OrderStatus.IN_PROGRESS);
 
-  useMainButton({
-    text: loading || error ? null : courier?.isOnline ? 'Oflayn bo\'lish' : 'Onlayn bo\'lish',
-    onClick: () => {
-      haptic.tap();
-      onToggleOnline();
-    },
-    loading: actionLoading,
-  });
-
   if (error) {
     return (
       <Screen>
@@ -96,6 +86,23 @@ export function CourierDashboard(props: CourierDashboardProps) {
           )
         }
       />
+
+      {/* Ish boshqaruvi — tepada, sahifa ichida (Telegram pastki tugmasi
+          o'rniga). Faqat pastda TabBar qoladi. */}
+      {courier && !loading && (
+        <ShiftControl
+          active={courier.isOnline}
+          loading={actionLoading}
+          startLabel="Ishni boshlash"
+          stopLabel="Ishni tugatish"
+          activeText="Ish boshlandi — yangi takliflar keladi"
+          idleText="Buyurtma olish uchun ishni boshlang"
+          onToggle={() => {
+            haptic.tap();
+            onToggleOnline();
+          }}
+        />
+      )}
 
       <ConnectionStrip status={realtimeStatus} />
 

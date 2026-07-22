@@ -108,7 +108,7 @@ export function MiniAppRoutes() {
             <OrderHistory
               orders={orders}
               loading={app.initialLoading}
-              error={app.localError}
+              error={app.loadError}
               onBack={goBack}
               onRetry={() => void app.loadDashboardData()}
               onOpenOrder={openOrder}
@@ -123,7 +123,7 @@ export function MiniAppRoutes() {
               balance={app.balance}
               transactions={app.transactions ?? []}
               loading={app.initialLoading}
-              error={app.localError}
+              error={app.loadError}
               onBack={goBack}
               onRetry={() => void app.loadDashboardData()}
               onOpenOrder={openOrder}
@@ -157,7 +157,7 @@ export function MiniAppRoutes() {
               // Faqat mijoz o'z profilini tahrirlaydi.
               canEdit={app.isCustomer}
               loading={app.initialLoading}
-              error={app.localError}
+              error={app.loadError}
               onRetry={() => void app.loadDashboardData()}
               onEdit={() => navigate(Routes.editProfile)}
               onOpenInvite={() => navigate(Routes.invite)}
@@ -187,7 +187,7 @@ export function MiniAppRoutes() {
           element={
             <InviteCodeScreen
               loading={app.actionLoading}
-              error={app.localError}
+              error={app.actionError}
               onBack={goBack}
               onSubmit={(code) => {
                 void app.redeemCode(code).then(goHome).catch(() => undefined);

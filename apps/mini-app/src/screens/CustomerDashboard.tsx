@@ -8,7 +8,7 @@ import {
   Screen,
   Section,
 } from '@qorgon/design';
-import { AppTop, ConnectionStrip, Glyph, OrderCard, type OrderView } from './shared';
+import { ActionErrorBanner, AppTop, ConnectionStrip, Glyph, OrderCard, type OrderView } from './shared';
 import type { RealtimeStatus } from '../hooks/useRealtime';
 import { resolveImageUrl } from '../utils/image-url';
 
@@ -35,6 +35,9 @@ export interface CustomerDashboardProps {
   stores: StoreTile[];
   loading: boolean;
   error: string | null;
+  /** Bitta amal (masalan buyurtma bekor qilish) muvaffaqiyatsiz bo'lsa — butun ekran emas, banner. */
+  actionError?: string | null;
+  onDismissActionError?: () => void;
   realtimeStatus: RealtimeStatus;
   onRetry: () => void;
   onStartOrder: (storeId: string) => void;
@@ -57,6 +60,8 @@ export function CustomerDashboard({
   stores,
   loading,
   error,
+  actionError,
+  onDismissActionError,
   realtimeStatus,
   onRetry,
   onStartOrder,
@@ -72,7 +77,7 @@ export function CustomerDashboard({
     return (
       <Screen>
         <AppTop greeting={`Salom, ${firstName}`} />
-        <ErrorState onRetry={onRetry} />
+        <ErrorState description={error ?? undefined} onRetry={onRetry} />
       </Screen>
     );
   }
@@ -84,6 +89,7 @@ export function CustomerDashboard({
       <AppTop greeting={`Salom, ${firstName}`} subtitle={neighborhoodName ?? undefined} />
 
       <ConnectionStrip status={realtimeStatus} />
+      <ActionErrorBanner message={actionError ?? null} onDismiss={onDismissActionError ?? (() => {})} />
 
       {loading ? (
         <LoadingState />

@@ -221,10 +221,23 @@ const useAppState = () => {
     createOrderMutation.isPending ||
     redeemMutation.isPending;
 
-  // So'rov xatosi ham umumiy bannerga tushadi.
+  /**
+   * Ikki turdagi xato ATAYLAB ajratilgan.
+   *
+   * Ilgari ular BITTA `error` o'zgaruvchiga tushardi va har qanday
+   * amal xatosi (masalan "Ishni boshlash" bosilganda balans yetarli
+   * emas) ekranni to'liq ErrorState'ga almashtirib qo'yardi — hatto
+   * haqiqiy sabab ko'rsatilmasdi, faqat umumiy "Ma'lumotni yuklab
+   * bo'lmadi" chiqardi.
+   *
+   *   `loadError`   — boshlang'ich ma'lumot YUKLANMADI. Butun ekran
+   *                   ErrorState bilan almashishga arziydi.
+   *   `actionError` — bitta AMAL muvaffaqiyatsiz bo'ldi. Qolgan ekran
+   *                   ishlayveradi, faqat kichik banner chiqadi.
+   */
   const queryError = dashboardQuery.error ?? historyQuery.error ?? couriersQuery.error;
-  const error =
-    localError ?? (queryError instanceof Error ? queryError.message : null);
+  const loadError = queryError instanceof Error ? queryError.message : null;
+  const actionError = localError;
 
   return {
     // rollar
@@ -245,7 +258,9 @@ const useAppState = () => {
 
     // holat
     actionLoading,
-    localError: error,
+    loadError,
+    actionError,
+    clearActionError: () => setLocalError(null),
     wsConnected,
     realtimeStatus,
     orderTimers,

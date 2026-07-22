@@ -79,7 +79,7 @@ export function BalanceScreen({
     return (
       <Screen>
         <h1 className="app-top__greeting">Balans</h1>
-        <ErrorState onRetry={onRetry} />
+        <ErrorState description={error ?? undefined} onRetry={onRetry} />
       </Screen>
     );
   }

@@ -12,7 +12,7 @@ import {
   Screen,
   Section,
 } from '@qorgon/design';
-import { AppTop, ConnectionStrip, Glyph, OrderCard, ShiftControl, type OrderView } from '../shared';
+import { ActionErrorBanner, AppTop, ConnectionStrip, Glyph, OrderCard, ShiftControl, type OrderView } from '../shared';
 import type { RealtimeStatus } from '../../hooks/useRealtime';
 import { useOrderAlertLoop } from '../../hooks/useOrderAlertLoop';
 import { confirmAction, haptic } from '../../telegram/telegram';
@@ -25,6 +25,9 @@ export interface CourierDashboardProps {
   orders: OrderView[];
   loading: boolean;
   error: string | null;
+  /** Bitta amal (masalan "Ishni boshlash") muvaffaqiyatsiz bo'lsa — butun ekran emas, banner. */
+  actionError?: string | null;
+  onDismissActionError?: () => void;
   actionLoading: boolean;
   realtimeStatus: RealtimeStatus;
   onRetry: () => void;
@@ -55,7 +58,8 @@ export interface CourierDashboardProps {
  */
 export function CourierDashboard(props: CourierDashboardProps) {
   const {
-    courier, orders, loading, error, actionLoading, realtimeStatus,
+    courier, orders, loading, error, actionError, onDismissActionError,
+    actionLoading, realtimeStatus,
     onRetry, onToggleOnline, onAccept, onReject, onOpenOrder,
   } = props;
 
@@ -72,7 +76,7 @@ export function CourierDashboard(props: CourierDashboardProps) {
     return (
       <Screen>
         <AppTop greeting="Kuryer" />
-        <ErrorState onRetry={onRetry} />
+        <ErrorState description={error ?? undefined} onRetry={onRetry} />
       </Screen>
     );
   }
@@ -109,6 +113,7 @@ export function CourierDashboard(props: CourierDashboardProps) {
       )}
 
       <ConnectionStrip status={realtimeStatus} />
+      <ActionErrorBanner message={actionError ?? null} onDismiss={onDismissActionError ?? (() => {})} />
 
       {loading ? (
         <>

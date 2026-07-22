@@ -36,7 +36,9 @@ export function RoleDashboard({
         orders={orders}
         couriers={app.couriers ?? []}
         loading={app.initialLoading}
-        error={app.localError}
+        error={app.loadError}
+        actionError={app.actionError}
+        onDismissActionError={app.clearActionError}
         actionLoading={app.actionLoading}
         realtimeStatus={app.realtimeStatus}
         onRetry={() => void app.loadDashboardData()}
@@ -57,7 +59,9 @@ export function RoleDashboard({
         balance={app.balance}
         orders={orders}
         loading={app.initialLoading}
-        error={app.localError}
+        error={app.loadError}
+        actionError={app.actionError}
+        onDismissActionError={app.clearActionError}
         actionLoading={app.actionLoading}
         realtimeStatus={app.realtimeStatus}
         onRetry={() => void app.loadDashboardData()}
@@ -80,7 +84,9 @@ export function RoleDashboard({
       orders={orders}
       stores={app.stores ?? []}
       loading={app.initialLoading}
-      error={app.localError}
+      error={app.loadError}
+      actionError={app.actionError}
+      onDismissActionError={app.clearActionError}
       realtimeStatus={app.realtimeStatus}
       actionLoading={app.actionLoading}
       onRetry={() => void app.loadDashboardData()}

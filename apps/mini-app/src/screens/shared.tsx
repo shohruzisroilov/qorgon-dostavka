@@ -192,6 +192,60 @@ export function ConnectionStrip({ status }: { status: RealtimeStatus }) {
   );
 }
 
+/**
+ * Bitta amal (masalan "Ishni boshlash") muvaffaqiyatsiz bo'lganda.
+ *
+ * ══════════════════════════════════════════════════════════════════════
+ *  Nega ALOHIDA komponent, ekranni almashtiruvchi ErrorState emas
+ *
+ *  Ilgari amal xatosi ham, boshlang'ich ma'lumot yuklanmagani ham
+ *  BITTA `error` o'zgaruvchiga tushar va ekran "Ishni boshlash"
+ *  bosilganda ham to'liq ErrorState'ga almashib qolardi — hatto
+ *  sabab (masalan "balans yetarli emas") ko'rsatilmasdi, faqat
+ *  umumiy "Ma'lumotni yuklab bo'lmadi" chiqardi. Foydalanuvchi nima
+ *  bo'lganini bilmasdi va ekran "buzilgandek" ko'rinardi.
+ *
+ *  Endi amal xatosi shu kichik banner bilan, HAQIQIY server xabari
+ *  bilan ko'rsatiladi — qolgan ekran ishlayveradi.
+ * ══════════════════════════════════════════════════════════════════════
+ */
+export function ActionErrorBanner({
+  message,
+  onDismiss,
+}: {
+  message: string | null;
+  onDismiss: () => void;
+}) {
+  if (!message) return null;
+
+  return (
+    <div
+      className="conn-strip conn-strip--lost"
+      role="alert"
+      style={{ justifyContent: 'space-between', gap: 'var(--sp-3)' }}
+    >
+      <span>{message}</span>
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label="Yopish"
+        style={{
+          background: 'none',
+          border: 'none',
+          color: 'inherit',
+          font: 'inherit',
+          fontWeight: 700,
+          padding: '0 var(--sp-1)',
+          cursor: 'pointer',
+          flexShrink: 0,
+        }}
+      >
+        ✕
+      </button>
+    </div>
+  );
+}
+
 // ═══════════════════════════════════════════════════════════════════
 // BUYURTMA KARTASI
 // ═══════════════════════════════════════════════════════════════════

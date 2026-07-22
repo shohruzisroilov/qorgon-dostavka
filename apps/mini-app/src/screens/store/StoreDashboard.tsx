@@ -14,7 +14,7 @@ import {
   Screen,
   Section,
 } from '@qorgon/design';
-import { AppTop, ConnectionStrip, Glyph, OrderCard, ShiftControl, type OrderView } from '../shared';
+import { ActionErrorBanner, AppTop, ConnectionStrip, Glyph, OrderCard, ShiftControl, type OrderView } from '../shared';
 import type { RealtimeStatus } from '../../hooks/useRealtime';
 import { useOrderAlertLoop } from '../../hooks/useOrderAlertLoop';
 import { confirmAction, haptic } from '../../telegram/telegram';
@@ -28,6 +28,9 @@ export interface StoreDashboardProps {
   couriers: Array<{ id: string; fullName: string; isOnline: boolean }>;
   loading: boolean;
   error: string | null;
+  /** Bitta amal (masalan "Ishni boshlash") muvaffaqiyatsiz bo'lsa — butun ekran emas, banner. */
+  actionError?: string | null;
+  onDismissActionError?: () => void;
   actionLoading: boolean;
   realtimeStatus: RealtimeStatus;
   onRetry: () => void;
@@ -49,8 +52,8 @@ export interface StoreDashboardProps {
  */
 export function StoreDashboard(props: StoreDashboardProps) {
   const {
-    store, balance, orders, couriers, loading, error, actionLoading,
-    realtimeStatus, onRetry, onToggleShift, onOpenOrder, onOpenBalance,
+    store, balance, orders, couriers, loading, error, actionError, onDismissActionError,
+    actionLoading, realtimeStatus, onRetry, onToggleShift, onOpenOrder, onOpenBalance,
   } = props;
 
   const [rejecting, setRejecting] = useState<OrderView | null>(null);
@@ -85,7 +88,7 @@ export function StoreDashboard(props: StoreDashboardProps) {
     return (
       <Screen>
         <AppTop greeting="Do'kon" />
-        <ErrorState onRetry={onRetry} />
+        <ErrorState description={error ?? undefined} onRetry={onRetry} />
       </Screen>
     );
   }
@@ -118,6 +121,7 @@ export function StoreDashboard(props: StoreDashboardProps) {
       )}
 
       <ConnectionStrip status={realtimeStatus} />
+      <ActionErrorBanner message={actionError ?? null} onDismiss={onDismissActionError ?? (() => {})} />
 
       {/* Balans past bo'lsa — bu xato emas, ish to'xtaydigan holat.
           Shuning uchun doimiy va tushuntirish bilan. */}

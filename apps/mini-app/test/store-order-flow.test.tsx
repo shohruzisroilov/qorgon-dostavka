@@ -152,3 +152,32 @@ describe('StoreDashboard — jarayondagi buyurtmani bekor qilish', () => {
     expect(props.onRejectOrder).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * Amal xatosi (masalan "Ishni boshlash" balans yetarli emas) va
+ * boshlang'ich yuklash xatosi ENDI ALOHIDA ko'rsatiladi.
+ *
+ * Ilgari ikkalasi BITTA `error` ga tushib, amal xatosida ham butun
+ * ekran umumiy "Ma'lumotni yuklab bo'lmadi" ErrorState'ga
+ * almashardi — haqiqiy sabab (masalan "balansda pul yo'q")
+ * ko'rinmasdi va ekran "buzilgandek" bo'lib qolardi.
+ */
+describe('StoreDashboard — amal xatosi ekranni buzmaydi', () => {
+  it('actionError bo\'lsa — banner ko\'rinadi, ekran ISHLAYVERADI', () => {
+    setup({
+      error: null,
+      actionError: "Balansingizda pul yo'q. Balansni to'ldirish uchun mahalla administratoriga murojaat qiling.",
+    });
+
+    // Haqiqiy sabab bannerda ko'rinadi.
+    expect(screen.getByRole('alert').textContent).toMatch(/Balansingizda pul yo'q/);
+    // Ekran umumiy ErrorState'ga ALMASHMAGAN — do'kon nomi hali ko'rinadi.
+    expect(screen.getByText("Test Do'kon")).toBeTruthy();
+  });
+
+  it('error (yuklash xatosi) bo\'lsa — butun ekran ErrorState\'ga almashadi', () => {
+    setup({ error: 'Server javob bermadi', actionError: null });
+
+    expect(screen.queryByText("Test Do'kon")).toBeNull();
+  });
+});

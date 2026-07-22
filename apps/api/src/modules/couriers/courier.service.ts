@@ -299,7 +299,7 @@ export class CourierService {
         throw new AppError({
           statusCode: 409,
           code: ErrorCode.INSUFFICIENT_BALANCE,
-          message: `Balansingiz yetarli emas (${balance.amount} / ${balance.threshold} so'm). Hisobingizni to'ldiring.`,
+          message: `Balansingizda pul yo'q (${balance.amount} / ${balance.threshold} so'm). Balansni to'ldirish uchun mahalla administratoriga murojaat qiling.`,
           internalDetail: `courier=${courierId} balans=${balance.amount} chegara=${balance.threshold}`,
         });
       }

@@ -64,7 +64,7 @@ export function ProfileScreen({
     return (
       <Screen>
         <h1 className="app-top__greeting">Profil</h1>
-        <ErrorState onRetry={onRetry} />
+        <ErrorState description={error ?? undefined} onRetry={onRetry} />
       </Screen>
     );
   }

@@ -53,7 +53,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
   const fetchAnalytics = async () => {
     setLoading(true);
     try {
-      const res = await apiFetch('/api/v1/admin/analytics');
+      const res = await apiFetch('/admin/analytics');
       if (res?.data) {
         setData(res.data);
       }

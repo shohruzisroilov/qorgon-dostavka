@@ -28,7 +28,7 @@ export const BroadcastModal: React.FC<BroadcastModalProps> = ({
       const values = await form.validateFields();
       setLoading(true);
 
-      const res = await apiFetch('/api/v1/admin/broadcast', {
+      const res = await apiFetch('/admin/broadcast', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(values),

@@ -20,36 +20,34 @@
      ko'k. Qora fonda tiniq ajralib turadi va brend bilan bir xil rang. */
   --brand: #1e88e5;
   --brand-hover: #1565c0;
-  --brand-weak: rgba(30, 136, 229, 0.14);
+  --brand-weak: rgba(30, 136, 229, 0.16);
+  --brand-gradient: linear-gradient(135deg, #1e88e5 0%, #0d47a1 100%);
   --brand-contrast: #ffffff;
 
   /* ── Neytral ───────────────────────────────────────────────────── */
   --ink: #f8fafc;
   --ink-muted: #94a3b8;
   --ink-faint: #64748b;
-  --surface: #12141a;
-  --surface-sunken: #08090a;
-  --surface-raised: #181b24;
-  --border: #222634;
-  --border-strong: #333a4e;
+  --surface: #12151e;
+  --surface-sunken: #090a0f;
+  --surface-raised: #181c28;
+  --border: #232838;
+  --border-strong: #343c54;
 
   /* ── Semantik: FAQAT badge / nuqta / matn ──────────────────────── */
-  --wait: #f59e0b;
-  --wait-bg: rgba(245, 158, 11, 0.12);
+  --wait: #fbbf24;
+  --wait-bg: rgba(251, 191, 36, 0.14);
   --go: #1e88e5;
-  --go-bg: rgba(30, 136, 229, 0.14);
+  --go-bg: rgba(30, 136, 229, 0.16);
   --done: #10b981;
-  --done-bg: rgba(16, 185, 129, 0.12);
+  --done-bg: rgba(16, 185, 129, 0.14);
   --stop: #ef4444;
-  --stop-bg: rgba(239, 68, 68, 0.12);
+  --stop-bg: rgba(239, 68, 68, 0.14);
 
   /* ── Fokus ─────────────────────────────────────────────────────── */
-  --focus-ring: 0 0 0 3px rgba(30, 136, 229, 0.35);
+  --focus-ring: 0 0 0 3px rgba(30, 136, 229, 0.45);
 
-  /* ── Tipografika ───────────────────────────────────────────────────
-     Body — tizim shrifti: tarmoqdan 0 bayt. Mahalla internetida har bir
-     KB sezilarli, va tizim shrifti Telegram ichida native his beradi.
-     Display — Manrope: `o'` va `g'` belgilarini to'g'ri chizadi. */
+  /* ── Tipografika ─────────────────────────────────────────────────── */
   --font-display: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
 
@@ -68,21 +66,21 @@
   --sp-6: 24px;
   --sp-8: 32px;
 
-  /* ── Shakl ───────────────────────────────────────────────────────── */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.8);
-  --shadow-raised: 0 2px 8px rgba(0, 0, 0, 0.4);
+  /* ── Shakl & Effektlar ───────────────────────────────────────────── */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --shadow-sheet: 0 -12px 40px rgba(0, 0, 0, 0.85);
+  --shadow-raised: 0 4px 16px rgba(0, 0, 0, 0.45);
 
-  --surface-glass: rgba(18, 20, 26, 0.75);
-  --border-glass: rgba(34, 38, 52, 0.55);
-  --shadow-glow: 0 0 16px rgba(30, 136, 229, 0.18);
-  --shadow-glow-success: 0 0 16px rgba(16, 185, 129, 0.18);
-  --shadow-glow-danger: 0 0 16px rgba(239, 68, 68, 0.18);
-  --shadow-glow-wait: 0 0 16px rgba(245, 158, 11, 0.18);
+  --surface-glass: rgba(18, 21, 30, 0.78);
+  --border-glass: rgba(35, 40, 56, 0.65);
+  --shadow-glow: 0 0 20px rgba(30, 136, 229, 0.22);
+  --shadow-glow-success: 0 0 20px rgba(16, 185, 129, 0.22);
+  --shadow-glow-danger: 0 0 20px rgba(239, 68, 68, 0.22);
+  --shadow-glow-wait: 0 0 20px rgba(251, 191, 36, 0.22);
 
-  --transition: 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition: 0.18s cubic-bezier(0.4, 0, 0.2, 1);
 
   /* Telegram safe-area (mini-app'da JS to'ldiradi, brauzerda 0). */
   --tg-top: 0px;

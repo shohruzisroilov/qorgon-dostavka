@@ -84,8 +84,6 @@ export function CustomerDashboard({
 
   return (
     <Screen>
-      {/* Mahalla nomi odatda "…Mahallasi" so'zini o'zida saqlaydi —
-          yana qo'shsak "Qo'rg'on Mahallasi mahallasi" chiqadi. */}
       <AppTop greeting={`Salom, ${firstName}`} subtitle={neighborhoodName ?? undefined} />
 
       <ConnectionStrip status={realtimeStatus} />
@@ -96,8 +94,8 @@ export function CustomerDashboard({
       ) : (
         <>
           {activeOrder && (
-            <Section title="Faol buyurtma">
-              <OrderCard order={activeOrder} onOpen={() => onOpenOrder(activeOrder.id)} showStorePhone>
+            <Section title="Faol buyurtmangiz">
+              <OrderCard order={activeOrder} attention onOpen={() => onOpenOrder(activeOrder.id)} showStorePhone>
                 {canCancel(activeOrder.status) ? (
                   <Button
                     variant="danger"
@@ -109,20 +107,17 @@ export function CustomerDashboard({
                     Bekor qilish
                   </Button>
                 ) : (
-                  <p className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
-                    Do'kon buyurtmani qabul qilgan — bekor qilish uchun do'kon bilan
-                    bog'laning.
+                  <p className="qd-muted" style={{ fontSize: 'var(--text-label)', margin: 0 }}>
+                    Do'kon buyurtmani qabul qilgan — bekor qilish uchun do'kon bilan bog'laning.
                   </p>
                 )}
               </OrderCard>
             </Section>
           )}
 
-          <Section title="Ochiq do'konlar" count={stores.length}>
-            {/* Do'konlarni shunchaki xiralashtirib qo'yish "buzuq" deb
-                o'qiladi. Nega bosib bo'lmasligini aytish kerak. */}
+          <Section title="Mahallangizdagi do'konlar" count={stores.length}>
             {activeOrder && stores.length > 0 && (
-              <p className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
+              <p className="qd-muted" style={{ fontSize: 'var(--text-label)', margin: 0 }}>
                 Yangi buyurtma berish uchun avval joriy buyurtmangiz yakunlansin.
               </p>
             )}
@@ -142,28 +137,26 @@ export function CustomerDashboard({
                       key={store.id}
                       type="button"
                       className="store-tile"
-                      // Ikki sabab bilan bosilmaydi: bitta faol buyurtma
-                      // cheklovi (ikkinchisi serverdan 409 qaytarardi) YOKI
-                      // do'kon hozir yopiq — mijoz buni ko'rishi kerak,
-                      // ro'yxatdan butunlay yashirilmasligi kerak.
                       disabled={!!activeOrder || !store.isOpen}
                       onClick={() => onStartOrder(store.id)}
                     >
                       <div className="store-tile__image">
                         {imageUrl ? (
-                          <img src={imageUrl} alt="" loading="lazy" />
+                          <img src={imageUrl} alt={store.name} loading="lazy" />
                         ) : (
                           <Glyph.Store />
                         )}
                       </div>
-                      <span className="qd-spread" style={{ width: '100%' }}>
+                      <span className="qd-spread" style={{ width: '100%', alignItems: 'center' }}>
                         <span className="store-tile__name">{store.name}</span>
-                        {!store.isOpen && (
+                        {store.isOpen ? (
+                          <Badge tone="done" dot>Ochiq</Badge>
+                        ) : (
                           <Badge tone="idle" dot>Yopiq</Badge>
                         )}
                       </span>
                       <span className="store-tile__meta">
-                        {store.category ?? store.address ?? 'Do\'kon'}
+                        {store.category ?? store.address ?? 'Qishloq do\'koni'}
                       </span>
                     </button>
                   );

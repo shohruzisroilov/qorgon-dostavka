@@ -73,24 +73,28 @@ export function AppTop({
     <header className="app-top" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-3)' }}>
         <div style={{
-          width: 40,
-          height: 40,
+          width: 44,
+          height: 44,
           borderRadius: '50%',
-          background: 'linear-gradient(135deg, var(--brand) 0%, var(--brand-hover) 100%)',
+          background: 'linear-gradient(135deg, #1e88e5 0%, #0d47a1 100%)',
           color: 'var(--brand-contrast)',
           display: 'grid',
           placeItems: 'center',
           fontFamily: 'var(--font-display)',
-          fontWeight: 700,
-          fontSize: '18px',
+          fontWeight: 800,
+          fontSize: '19px',
           boxShadow: 'var(--shadow-glow)',
           flexShrink: 0,
         }}>
           {initial}
         </div>
         <div>
-          <h1 className="app-top__greeting" style={{ margin: 0 }}>{greeting}</h1>
-          {subtitle && <p className="app-top__sub" style={{ margin: 0 }}>{subtitle}</p>}
+          <h1 className="app-top__greeting" style={{ margin: 0, fontSize: 'var(--text-display-md)' }}>{greeting}</h1>
+          {subtitle && (
+            <p className="app-top__sub" style={{ margin: '2px 0 0', display: 'flex', alignItems: 'center', gap: 4 }}>
+              <span style={{ fontSize: '11px', opacity: 0.85 }}>📍</span> {subtitle}
+            </p>
+          )}
         </div>
       </div>
       {action}

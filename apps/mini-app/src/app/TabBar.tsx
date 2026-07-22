@@ -106,11 +106,12 @@ export function TabBar() {
                 width: 56,
                 height: 32,
                 borderRadius: 999,
-                // Faol tab iconi ostida yumshoq brand-rangli "pill".
                 background: active
-                  ? 'color-mix(in srgb, var(--brand) 15%, transparent)'
+                  ? 'rgba(30, 136, 229, 0.18)'
                   : 'transparent',
-                transition: 'background 160ms ease',
+                boxShadow: active ? '0 0 12px rgba(30, 136, 229, 0.25)' : 'none',
+                transition: 'background 180ms ease, box-shadow 180ms ease, transform 180ms ease',
+                transform: active ? 'scale(1.04)' : 'scale(1)',
               }}
             >
               <tab.Icon />
@@ -121,6 +122,7 @@ export function TabBar() {
                 fontSize: 'var(--text-caption, 11px)',
                 fontWeight: active ? 700 : 500,
                 letterSpacing: '0.01em',
+                color: active ? 'var(--brand)' : 'var(--ink-muted)',
               }}
             >
               {tab.label}

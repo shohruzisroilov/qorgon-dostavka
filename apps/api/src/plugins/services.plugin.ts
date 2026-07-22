@@ -131,7 +131,8 @@ async function servicesPlugin(fastify: FastifyInstance): Promise<void> {
   // ── Customer oqimi servislari ────────────────────────────────────
   // Bog'liqlik zanjiri: Neighborhood → User → Store → Order
   const settingsService = new SettingsService(prisma, redis);
-  const webSocketService = new WebSocketService(fastify.log);
+  const subRedis = redis.duplicate();
+  const webSocketService = new WebSocketService(fastify.log, redis, subRedis);
   const realtimePublisher = new RealtimePublisher(webSocketService);
   const balanceService = new BalanceService(
     prisma,
@@ -158,6 +159,7 @@ async function servicesPlugin(fastify: FastifyInstance): Promise<void> {
     balanceService,
     realtimePublisher,
     telegramBotService,
+    redis,
   );
 
   fastify.decorate('settingsService', settingsService);
@@ -200,6 +202,7 @@ async function servicesPlugin(fastify: FastifyInstance): Promise<void> {
     webSocketService.stop();
     await prisma.$disconnect();
     redis.disconnect();
+    subRedis.disconnect();
   });
 }
 

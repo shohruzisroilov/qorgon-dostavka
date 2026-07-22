@@ -1,4 +1,5 @@
 import type { FastifyBaseLogger } from 'fastify';
+import type { Redis } from 'ioredis';
 import {
   RealtimeCloseCode,
   RealtimeControl,
@@ -7,6 +8,8 @@ import {
   type RealtimeEventName,
 } from '@qorgon/types';
 import { keysForConnection, type AudienceKey, type ConnectionIdentity } from './audience';
+
+const REDIS_PUBSUB_CHANNEL = 'ws:broadcast';
 
 /**
  * Real-time transport qatlami.
@@ -96,8 +99,13 @@ export class WebSocketService {
   private readonly buffer: BufferedEvent[] = [];
   private seq = 0;
   private heartbeatTimer: NodeJS.Timeout | null = null;
+  private isSubscribed = false;
 
-  constructor(private readonly logger: FastifyBaseLogger) {}
+  constructor(
+    private readonly logger: FastifyBaseLogger,
+    private readonly pubRedis?: Redis,
+    private readonly subRedis?: Redis,
+  ) {}
 
   // ═══════════════════════════════════════════════════════════════════
   // HAYOTIY SIKL
@@ -108,6 +116,36 @@ export class WebSocketService {
     this.heartbeatTimer = setInterval(() => this.sweep(), HEARTBEAT_INTERVAL_MS);
     // Bu timer Node process'ni tirik ushlab turmasin.
     this.heartbeatTimer.unref();
+
+    this.setupRedisSub();
+  }
+
+  private setupRedisSub(): void {
+    if (!this.subRedis || this.isSubscribed) return;
+
+    this.subRedis.subscribe(REDIS_PUBSUB_CHANNEL, (err: unknown) => {
+      if (err) {
+        this.logger.error({ err }, 'Redis Pub/Sub obunasida xato');
+      } else {
+        this.isSubscribed = true;
+        this.logger.info({ channel: REDIS_PUBSUB_CHANNEL }, 'Redis Pub/Sub WebSocket kanaliga obuna bo\'lindi');
+      }
+    });
+
+    this.subRedis.on('message', (channel: string, message: string) => {
+      if (channel !== REDIS_PUBSUB_CHANNEL) return;
+      try {
+        const payload = JSON.parse(message) as {
+          keys: AudienceKey[];
+          type: RealtimeEventName;
+          data: unknown;
+          replayable?: boolean;
+        };
+        this.publishLocal({ ...payload, _fromRedis: true });
+      } catch (err) {
+        this.logger.error({ err }, 'Redis Pub/Sub xabarini o\'qishda xato');
+      }
+    });
   }
 
   stop(): void {
@@ -266,13 +304,36 @@ export class WebSocketService {
     keys: AudienceKey[];
     type: RealtimeEventName;
     data: unknown;
-    /**
-     * Bu event qayta ulanishda tiklanishi kerakmi.
-     *
-     * Sukut bo'yicha — ha. `false` faqat tez-tez takrorlanadigan va
-     * eskiradigan event'lar uchun (§EPHEMERAL_EVENTS).
-     */
     replayable?: boolean;
+    _fromRedis?: boolean;
+  }): number {
+    const delivered = this.publishLocal(params);
+
+    if (this.pubRedis && !params._fromRedis) {
+      try {
+        void this.pubRedis.publish(
+          REDIS_PUBSUB_CHANNEL,
+          JSON.stringify({
+            keys: params.keys,
+            type: params.type,
+            data: params.data,
+            replayable: params.replayable,
+          }),
+        );
+      } catch (err) {
+        this.logger.error({ err }, 'Redis Pub/Sub ga yuborishda xato');
+      }
+    }
+
+    return delivered;
+  }
+
+  private publishLocal(params: {
+    keys: AudienceKey[];
+    type: RealtimeEventName;
+    data: unknown;
+    replayable?: boolean;
+    _fromRedis?: boolean;
   }): number {
     if (params.keys.length === 0) return 0;
 

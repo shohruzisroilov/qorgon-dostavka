@@ -27,6 +27,7 @@ import {
 } from './order.mapper';
 import { assertCanView, buildScopedWhere } from './order.scope';
 import { allocateOrderCode } from './order-code-generator';
+import type { Redis } from 'ioredis';
 import { assertTransition, canCustomerCancel } from './order-state-machine';
 
 export class OrderService {
@@ -37,14 +38,8 @@ export class OrderService {
     private readonly settingsService: SettingsService,
     private readonly balanceService: BalanceService,
     private readonly realtime: RealtimePublisher,
-    /**
-     * Ixtiyoriy: Telegram push bildirishnomasi uchun.
-     *
-     * `undefined` bo'lsa (testlarda), push jimgina o'tkazib
-     * yuboriladi — real-time oqim (`realtime`) baribir ishlayveradi,
-     * faqat mini-app yopiq bo'lganda push kelmaydi.
-     */
     private readonly telegramBot?: TelegramBotService,
+    private readonly redis?: Redis,
   ) {}
 
   /**
@@ -119,6 +114,22 @@ export class OrderService {
    * mijoz boshqa birov nomidan buyurtma bera olardi.
    */
   async create(auth: AuthContext, input: CreateOrderInput): Promise<OrderDto> {
+    // 0. Anti-Spam Rate Limiting (10 daqiqada max 3 ta buyurtma)
+    if (this.redis) {
+      const rateKey = `rate:order:create:${auth.userId}`;
+      const count = await this.redis.incr(rateKey);
+      if (count === 1) {
+        await this.redis.expire(rateKey, 600);
+      }
+      if (count > 3) {
+        throw new AppError({
+          statusCode: 429,
+          code: ErrorCode.RATE_LIMITED,
+          message: 'Siz juda ko\'p buyurtma berdingiz. Iltimos, 10 daqiqa kuting.',
+        });
+      }
+    }
+
     // 1. Mijozning mahallasi (onboarding tugallanmagan bo'lsa xato beradi)
     const neighborhoodId = this.userService.requireCustomerNeighborhood(auth);
 
@@ -601,6 +612,9 @@ export class OrderService {
       `✅ Do'kon buyurtmangizni (#${snapshot.orderCode}) qabul qildi! Do'kon siz bilan telefonda bog'lanadi.`,
     );
 
+    // Avtomatik aqlli kuryer biriktirish
+    void this.autoAssignCourier(updated.id);
+
     return toOrderDto(updated, auth);
   }
 
@@ -811,6 +825,9 @@ export class OrderService {
       `⚠️ Kuryer buyurtma (#${snapshot.orderCode}) taklifini rad etdi. Boshqa kuryer biriktiring.`,
     );
 
+    // Rad etilganda mahalladagi keyingi onlayn kuryerga avtomatik taklif yuborish
+    void this.autoAssignCourier(updated.id, [courierId]);
+
     return toOrderDto(updated, auth);
   }
 
@@ -942,4 +959,60 @@ export class OrderService {
     return toOrderDto(updated, auth);
   }
 
+  /**
+   * Aqlli kuryer biriktirish (Smart Auto-Assign).
+   *
+   * Mahalladagi onlayn va bo'sh kuryerlar orasidan birinchisini tanlab
+   * avtomatik biriktiradi. Kuryer rad etsa, rad etgan kuryerni chiqarib
+   * tashlab navbatdagisiga taklif yuboradi.
+   */
+  async autoAssignCourier(orderId: string, excludeCourierIds: string[] = []): Promise<boolean> {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: { id: true, status: true, neighborhoodId: true, storeId: true },
+    });
+
+    if (!order) return false;
+
+    // Mahalladagi onlayn kuryerlarni topamiz
+    const couriers = await this.prisma.courier.findMany({
+      where: {
+        neighborhoodId: order.neighborhoodId,
+        status: 'ACTIVE',
+        isOnline: true,
+        id: { notIn: excludeCourierIds },
+      },
+      select: { id: true },
+    });
+
+    for (const courier of couriers) {
+      const bal = await this.balanceService.isSufficient({ courierId: courier.id });
+      if (!bal.sufficient) continue;
+
+      try {
+        const updated = await this.applyTransition({
+          orderId: order.id,
+          expectedStatus: order.status as OrderStatus,
+          newStatus: OrderStatus.COURIER_ASSIGNED,
+          changedByUserId: null,
+          note: 'Tizim tomonidan avtomatik biriktirildi',
+          extraData: { courierId: courier.id },
+        });
+
+        const snapshot = toOrderSnapshot(updated);
+        this.realtime.courierAssigned(snapshot);
+        this.realtime.statusChanged({ order: snapshot, fromStatus: order.status as OrderStatus });
+        void this.pushNotify(
+          { courierId: courier.id },
+          `🚴 Sizga yangi taklif! Do'kon: ${snapshot.storeName}. Kod: #${snapshot.orderCode}. Qabul qilish uchun botni oching.`,
+        );
+
+        return true;
+      } catch {
+        continue;
+      }
+    }
+
+    return false;
+  }
 }

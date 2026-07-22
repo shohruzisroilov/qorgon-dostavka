@@ -14,6 +14,7 @@ import { InviteCodeRepository } from '../modules/invite-codes/invite-code.reposi
 import { InviteCodeService } from '../modules/invite-codes/invite-code.service';
 import { NeighborhoodService } from '../modules/neighborhoods/neighborhood.service';
 import { OrderExpiryJob } from '../modules/orders/order-expiry.job';
+import { OrderReminderJob } from '../modules/orders/order-reminder.job';
 import { OrderService } from '../modules/orders/order.service';
 import { RoleClaimService } from '../modules/roles/role-claim.service';
 import { SettingsService } from '../modules/settings/settings.service';
@@ -41,6 +42,7 @@ declare module 'fastify' {
     storeService: StoreService;
     orderService: OrderService;
     orderExpiryJob: OrderExpiryJob;
+    orderReminderJob: OrderReminderJob;
     balanceService: BalanceService;
     courierService: CourierService;
     webSocketService: WebSocketService;
@@ -169,9 +171,13 @@ async function servicesPlugin(fastify: FastifyInstance): Promise<void> {
   const orderExpiryJob = new OrderExpiryJob(prisma, redis, fastify.log, realtimePublisher);
   fastify.decorate('orderExpiryJob', orderExpiryJob);
 
+  const orderReminderJob = new OrderReminderJob(prisma, redis, fastify.log, telegramBotService);
+  fastify.decorate('orderReminderJob', orderReminderJob);
+
   // Job serverga ulanish tayyor bo'lgach ishga tushadi.
   fastify.addHook('onReady', async () => {
     orderExpiryJob.start();
+    orderReminderJob.start();
     // Heartbeat sikli — o'lik ulanishlarni tozalaydi va token
     // muddati o'tganlarini yopadi.
     webSocketService.start();
@@ -179,6 +185,7 @@ async function servicesPlugin(fastify: FastifyInstance): Promise<void> {
 
   fastify.addHook('onClose', async () => {
     orderExpiryJob.stop();
+    orderReminderJob.stop();
     // Clientlarga "server ketdi" kodini beradi — ular darhol qayta ulanadi.
     webSocketService.stop();
     await prisma.$disconnect();

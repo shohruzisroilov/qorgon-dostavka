@@ -14,6 +14,7 @@ import {
 } from '@qorgon/design';
 import { AppTop, ConnectionStrip, Glyph, OrderCard, ShiftControl, type OrderView } from '../shared';
 import type { RealtimeStatus } from '../../hooks/useRealtime';
+import { useOrderAlertLoop } from '../../hooks/useOrderAlertLoop';
 import { confirmAction, haptic } from '../../telegram/telegram';
 import { ActiveDeliveryActions } from './ActiveDeliveryActions';
 import { FailSheet } from './FailSheet';
@@ -62,6 +63,10 @@ export function CourierDashboard(props: CourierDashboardProps) {
 
   const offers = orders.filter((o) => o.status === OrderStatus.COURIER_ASSIGNED);
   const active = orders.filter((o) => o.status === OrderStatus.IN_PROGRESS);
+
+  // Javob kutayotgan taklif bor ekan, ovoz qabul/rad etilguncha
+  // takrorlanadi.
+  useOrderAlertLoop(offers.length);
 
   if (error) {
     return (

@@ -16,6 +16,7 @@ import {
 } from '@qorgon/design';
 import { AppTop, ConnectionStrip, Glyph, OrderCard, ShiftControl, type OrderView } from '../shared';
 import type { RealtimeStatus } from '../../hooks/useRealtime';
+import { useOrderAlertLoop } from '../../hooks/useOrderAlertLoop';
 import { confirmAction, haptic } from '../../telegram/telegram';
 import { RejectSheet } from './RejectSheet';
 import { AssignSheet } from './AssignSheet';
@@ -57,6 +58,11 @@ export function StoreDashboard(props: StoreDashboardProps) {
   const [assigning, setAssigning] = useState<OrderView | null>(null);
 
   const waiting = orders.filter((o) => o.status === OrderStatus.WAITING_FOR_STORE);
+
+  // Javob kutayotgan buyurtma bor ekan, ovoz qabul/rad etilguncha
+  // takrorlanadi — Telegram push o'z-o'zidan bo'lmasa ham.
+  useOrderAlertLoop(waiting.length);
+
   const active = orders.filter(
     (o) =>
       o.status !== OrderStatus.WAITING_FOR_STORE &&

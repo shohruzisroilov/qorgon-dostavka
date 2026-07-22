@@ -30,7 +30,6 @@ export interface CourierForm {
 
 export interface BalanceForm {
   amount: string;
-  type: string;
   direction: string;
   note: string;
 }

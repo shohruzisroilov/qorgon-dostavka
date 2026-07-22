@@ -116,7 +116,6 @@ export function SuperAdminPanel({
             admin.setAdminBalanceTarget({ balanceId: store.id, ownerName: store.name });
             admin.setAdminBalanceForm({
               amount: '',
-              type: 'ADMIN_ADJUSTMENT',
               direction: 'CREDIT',
               note: '',
             });
@@ -161,7 +160,6 @@ export function SuperAdminPanel({
             });
             admin.setAdminBalanceForm({
               amount: '',
-              type: 'ADMIN_ADJUSTMENT',
               direction: 'CREDIT',
               note: '',
             });

@@ -38,21 +38,8 @@ export function BalanceAdjustModal({ target, form, setForm, loading, onSubmit, o
           onChange={(v) => setForm({ ...form, direction: v })}
           style={{ width: '100%' }}
           options={[
-            { value: 'CREDIT', label: "Qo'shish (Credit)" },
-            { value: 'DEBIT', label: "Yechish (Debit)" }
-          ]}
-        />
-      </Field>
-
-      <Field label="Tranzaksiya turi">
-        <Select
-          value={form.type}
-          onChange={(v) => setForm({ ...form, type: v })}
-          style={{ width: '100%' }}
-          options={[
-            { value: 'ADMIN_ADJUSTMENT', label: "Admin tomonidan o'zgartirish" },
-            { value: 'CREDIT', label: 'Kredit (Credit)' },
-            { value: 'DEBIT', label: 'Debet (Debit)' }
+            { value: 'CREDIT', label: "Qo'shish" },
+            { value: 'DEBIT', label: 'Yechish' }
           ]}
         />
       </Field>

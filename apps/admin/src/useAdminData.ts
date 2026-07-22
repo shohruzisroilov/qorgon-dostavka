@@ -177,7 +177,7 @@ export function useAdminData(params: {
   const [courierForm, setCourierForm] = useState<CourierForm>({ fullName: '', vehicleType: '', phoneNumber: '', neighborhoodId: '' });
   const [adminBalanceModalOpen, setAdminBalanceModalOpen] = useState(false);
   const [adminBalanceTarget, setAdminBalanceTarget] = useState<BalanceTarget | null>(null);
-  const [adminBalanceForm, setAdminBalanceForm] = useState<BalanceForm>({ amount: '', type: 'ADMIN_ADJUSTMENT', direction: 'CREDIT', note: '' });
+  const [adminBalanceForm, setAdminBalanceForm] = useState<BalanceForm>({ amount: '', direction: 'CREDIT', note: '' });
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [createdInvite, setCreatedInvite] = useState<CreatedInvite | null>(null);
 
@@ -522,7 +522,9 @@ export function useAdminData(params: {
         method: 'POST',
         body: JSON.stringify({
           amount: adminBalanceForm.amount,
-          type: adminBalanceForm.type,
+          // Qo'lda tuzatish har doim ADMIN_ADJUSTMENT — tur endi UI'da
+          // tanlanmaydi (ORDER_FEE/COMMISSION kabi turlar faqat tizimniki).
+          type: 'ADMIN_ADJUSTMENT',
           direction: adminBalanceForm.direction,
           note: adminBalanceForm.note || 'Admin adjustment',
         }),

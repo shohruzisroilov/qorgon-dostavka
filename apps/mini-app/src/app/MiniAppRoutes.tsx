@@ -1,10 +1,9 @@
-import { useState } from 'react';
 import { Navigate, Route, Routes as RouterRoutes, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import useAppState from '../hooks/useAppState';
 import { Routes, TAB_ROUTES } from '../routes';
 
-import { CreateOrderScreen } from '../screens/CreateOrderScreen';
+import { confirmAction } from '../telegram/telegram';
 import { OrderHistory } from '../screens/OrderHistory';
 import { BalanceScreen } from '../screens/BalanceScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
@@ -32,9 +31,6 @@ export function MiniAppRoutes() {
   const app = useAppState();
   const navigate = useNavigate();
   const location = useLocation();
-
-  /** Mijoz bosh ekranda do'kon tanlagan bo'lsa — formada oldindan belgilanadi. */
-  const [pickedStoreId, setPickedStoreId] = useState<string | null>(null);
 
   const orders = (app.orders ?? []) as OrderView[];
 
@@ -86,31 +82,18 @@ export function MiniAppRoutes() {
               firstName={session?.user.firstName ?? 'mijoz'}
               neighborhoodName={session?.role?.neighborhoodName}
               onOpenOrder={openOrder}
-              onStartOrder={(storeId) => {
-                setPickedStoreId(storeId ?? null);
-                navigate(Routes.createOrder);
+              onStartOrder={async (storeId) => {
+                if (!storeId) return;
+                const store = app.stores.find((s) => s.id === storeId);
+                const storeName = store ? store.name : "do'konga";
+                const ok = await confirmAction(
+                  `"${storeName}" do'koniga buyurtma (aloqa so'rovi) yuborasizmi?`
+                );
+                if (ok) {
+                  await app.createOrder({ storeId });
+                }
               }}
               onOpenBalance={() => navigate(Routes.balance)}
-            />
-          }
-        />
-
-        <Route
-          path={Routes.createOrder}
-          element={
-            <CreateOrderScreen
-              stores={app.stores ?? []}
-              initialStoreId={pickedStoreId}
-              loading={app.actionLoading}
-              error={app.localError}
-              onBack={goBack}
-              onSubmit={(input) => {
-                void app.createOrder(input).then((ok) => {
-                  // Xatoda ekran ochiq qoladi — mijoz uzun buyurtma
-                  // matnini qaytadan yozmasligi kerak.
-                  if (ok) goHome();
-                });
-              }}
             />
           }
         />

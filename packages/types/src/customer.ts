@@ -109,7 +109,7 @@ export interface OrderDto {
   subtotalAmount: string;
   deliveryFee: string;
   totalAmount: string;
-  deliveryAddress: string;
+  deliveryAddress: string | null;
   customerNote: string | null;
   createdAt: string;
   /** Timer shu bo'yicha hisoblanadi. Faqat kutish bosqichida to'ldirilgan. */

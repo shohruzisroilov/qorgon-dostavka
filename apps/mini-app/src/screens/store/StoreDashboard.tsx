@@ -17,7 +17,6 @@ import {
 import { AppTop, ConnectionStrip, Glyph, OrderCard, ShiftControl, type OrderView } from '../shared';
 import type { RealtimeStatus } from '../../hooks/useRealtime';
 import { confirmAction, haptic } from '../../telegram/telegram';
-import { PricingSheet } from './PricingSheet';
 import { RejectSheet } from './RejectSheet';
 import { AssignSheet } from './AssignSheet';
 
@@ -53,7 +52,6 @@ export function StoreDashboard(props: StoreDashboardProps) {
     realtimeStatus, onRetry, onToggleShift, onOpenOrder, onOpenBalance,
   } = props;
 
-  const [pricing, setPricing] = useState<OrderView | null>(null);
   const [rejecting, setRejecting] = useState<OrderView | null>(null);
   const [assigning, setAssigning] = useState<OrderView | null>(null);
 
@@ -219,7 +217,15 @@ export function StoreDashboard(props: StoreDashboardProps) {
                       gap: 'var(--sp-2)',
                     }}
                   >
-                    <Button variant="primary" block onClick={() => setPricing(order)}>
+                    <Button
+                      variant="primary"
+                      block
+                      loading={actionLoading}
+                      onClick={() => {
+                        haptic.success();
+                        props.onConfirmOrder(order.id, '0', '0');
+                      }}
+                    >
                       Qabul qilish
                     </Button>
                     <Button variant="danger" block onClick={() => setRejecting(order)}>
@@ -237,13 +243,41 @@ export function StoreDashboard(props: StoreDashboardProps) {
             ) : (
               active.map((order) => (
                 <OrderCard key={order.id} order={order} onOpen={() => onOpenOrder(order.id)}>
+                  <div style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 'var(--sp-2)',
+                    width: '100%',
+                    paddingTop: 'var(--sp-2)',
+                    marginTop: 'var(--sp-2)',
+                    borderTop: '1px dashed var(--border)',
+                    marginBottom: 'var(--sp-3)'
+                  }}>
+                    {order.customerName && (
+                      <span style={{ fontWeight: 600, fontSize: '14px' }}>Mijoz: {order.customerName}</span>
+                    )}
+                    {order.customerPhone && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        icon={<Glyph.Phone />}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          haptic.tap();
+                          window.location.href = `tel:${order.customerPhone}`;
+                        }}
+                      >
+                        Qo'ng'iroq qilish ({order.customerPhone})
+                      </Button>
+                    )}
+                  </div>
                   {order.status === OrderStatus.STORE_ACCEPTED && (
                     <Button variant="primary" size="sm" block onClick={() => setAssigning(order)}>
-                      Kuryer biriktirish
+                      Kuryer qidirish
                     </Button>
                   )}
                   {order.courierName && (
-                    <span className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
+                    <span className="qd-muted" style={{ fontSize: 'var(--text-label)', marginTop: 'var(--sp-2)', display: 'block' }}>
                       Kuryer: {order.courierName}
                     </span>
                   )}
@@ -253,18 +287,6 @@ export function StoreDashboard(props: StoreDashboardProps) {
           </Section>
         </>
       )}
-
-      <PricingSheet
-        order={pricing}
-        loading={actionLoading}
-        onClose={() => setPricing(null)}
-        onSubmit={(subtotal, fee) => {
-          if (!pricing) return;
-          haptic.success();
-          props.onConfirmOrder(pricing.id, subtotal, fee);
-          setPricing(null);
-        }}
-      />
 
       <RejectSheet
         order={rejecting}

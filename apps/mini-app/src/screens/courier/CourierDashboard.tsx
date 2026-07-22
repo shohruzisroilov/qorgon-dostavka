@@ -131,16 +131,20 @@ export function CourierDashboard(props: CourierDashboardProps) {
                 <Card key={order.id} attention>
                   <div className="qd-spread" style={{ marginBottom: 'var(--sp-3)', alignItems: 'center' }}>
                     <OrderCode code={order.orderCode} />
-                    <div style={{
-                      background: 'var(--done-bg)',
-                      color: 'var(--done)',
-                      padding: 'var(--sp-1) var(--sp-2)',
-                      borderRadius: 'var(--radius-sm)',
-                      fontWeight: 700,
-                      boxShadow: 'var(--shadow-glow-success)',
-                    }}>
-                      <Money amount={order.deliveryFee ?? '0'} />
-                    </div>
+                    {/* Narx do'kon bilan telefonda kelishiladi — kelishilmagan
+                        buyurtmada 0 so'm ko'rsatish kuryerni chalg'itadi. */}
+                    {order.deliveryFee && order.deliveryFee !== '0.00' && (
+                      <div style={{
+                        background: 'var(--done-bg)',
+                        color: 'var(--done)',
+                        padding: 'var(--sp-1) var(--sp-2)',
+                        borderRadius: 'var(--radius-sm)',
+                        fontWeight: 700,
+                        boxShadow: 'var(--shadow-glow-success)',
+                      }}>
+                        <Money amount={order.deliveryFee} />
+                      </div>
+                    )}
                   </div>
 
                   <div className="qd-stack">

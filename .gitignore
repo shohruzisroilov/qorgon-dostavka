@@ -14,3 +14,6 @@ packages/database/src/generated/
 .DS_Store
 .vscode/
 .idea/
+
+# Claude Code — shaxsiy sozlamalar
+.claude/settings.local.json

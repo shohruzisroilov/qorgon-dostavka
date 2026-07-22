@@ -117,7 +117,7 @@ export class OrderService {
       customerId: auth.userId,
       storeId: input.storeId,
       neighborhoodId,
-      deliveryAddress: input.deliveryAddress,
+      deliveryAddress: input.deliveryAddress ?? null,
       customerNote: input.customerNote,
       timeoutMinutes,
     });
@@ -147,7 +147,7 @@ export class OrderService {
     customerId: string;
     storeId: string;
     neighborhoodId: string;
-    deliveryAddress: string;
+    deliveryAddress?: string | null;
     /**
      * Ixtiyoriy: mijoz nima olishini do'kon bilan telefonda kelishadi,
      * shuning uchun izohsiz buyurtma normal holat.
@@ -175,7 +175,7 @@ export class OrderService {
               subtotalAmount: 0,
               deliveryFee: 0,
               totalAmount: 0,
-              deliveryAddress: params.deliveryAddress,
+              deliveryAddress: params.deliveryAddress ?? null,
               customerNote: params.customerNote,
               expiresAt,
             },
@@ -511,7 +511,11 @@ export class OrderService {
       expectedStatus: current,
       newStatus: OrderStatus.STORE_ACCEPTED,
       changedByUserId: auth.userId,
-      note: `Do'kon tasdiqladi. Summa: ${subtotal.toString()}, yetkazish: ${fee.toString()}`,
+      // Narx telefonda kelishiladi, shuning uchun odatda 0/0 keladi.
+      // Nol bo'lmagan holatni auditda ajratib ko'rsatamiz.
+      note: subtotal.isZero() && fee.isZero()
+        ? "Do'kon tasdiqladi (narx telefonda kelishiladi)."
+        : `Do'kon tasdiqladi. Summa: ${subtotal.toString()}, yetkazish: ${fee.toString()}`,
       extraData: {
         subtotalAmount: subtotal,
         deliveryFee: fee,

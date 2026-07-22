@@ -164,7 +164,9 @@ export function useLiveUpdates(params: {
           case RealtimeEvent.STORE_ORDER_ACCEPTED:
             setLiveNotification({
               message: 'Do\'kon buyurtmani qabul qildi!',
-              sub: `Kod: #${payload.orderCode}. Summa: ${payload.totalAmount}`,
+              // Narx telefonda kelishiladi — bu yerda summa ko'rsatilsa
+              // (u har doim 0) mijozni chalg'itadi.
+              sub: `Kod: #${payload.orderCode}. Do'kon tez orada qo'ng'iroq qiladi.`,
             });
             playNotificationSound('info');
             haptic.tap();

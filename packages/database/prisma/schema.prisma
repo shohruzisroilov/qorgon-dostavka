@@ -340,7 +340,7 @@ model Order {
   subtotalAmount  Decimal     @db.Decimal(14, 2)
   deliveryFee     Decimal     @default(0) @db.Decimal(14, 2)
   totalAmount     Decimal     @db.Decimal(14, 2)
-  deliveryAddress String
+  deliveryAddress String?
   customerNote    String?
   createdAt       DateTime    @default(now())
   // Do'kon tasdiqlash muddati (createdAt + order.confirm_timeout_minutes).

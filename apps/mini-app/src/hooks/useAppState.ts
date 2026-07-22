@@ -191,7 +191,7 @@ const useAppState = () => {
   const createOrderMutation = useMutation({
     mutationFn: async (input: {
       storeId: string;
-      deliveryAddress: string;
+      deliveryAddress?: string;
       customerNote?: string;
     }) => {
       await fetchApi('/orders', { method: 'POST', body: JSON.stringify(input) });
@@ -292,7 +292,7 @@ const useAppState = () => {
 
     createOrder: async (input: {
       storeId: string;
-      deliveryAddress: string;
+      deliveryAddress?: string;
       customerNote?: string;
     }): Promise<boolean> => {
       try {

@@ -186,8 +186,8 @@ export const createOrderSchema = z.object({
   deliveryAddress: z
     .string()
     .trim()
-    .min(5, 'Manzilni to\'liqroq yozing')
-    .max(500, 'Manzil juda uzun'),
+    .max(500, 'Manzil juda uzun')
+    .optional(),
   customerNote: z
     .string()
     .trim()

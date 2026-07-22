@@ -143,7 +143,7 @@ export function CustomerDashboard({
               <EmptyState
                 icon={<Glyph.Inbox />}
                 title="Faol buyurtmangiz yo'q"
-                description="Mahallangizdagi do'kondan buyurtma bering — do'konchi narxni aytadi va kuryer yetkazadi."
+                description="Mahallangizdagi do'kondan buyurtma bering — do'konchi sizga telefon qiladi va kuryer yetkazadi."
               />
             )}
           </Section>

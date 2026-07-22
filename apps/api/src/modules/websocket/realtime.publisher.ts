@@ -45,7 +45,7 @@ export interface OrderSnapshot {
   customerPhone: string | null;
   neighborhoodId: string;
   totalAmount: string;
-  deliveryAddress: string;
+  deliveryAddress: string | null;
   expiresAt: Date | null;
   updatedAt: Date;
 }

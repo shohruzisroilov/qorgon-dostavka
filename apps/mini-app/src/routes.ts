@@ -8,7 +8,6 @@
  */
 export const Routes = {
   home: '/',
-  createOrder: '/create',
   orderDetails: (orderId: string) => `/orders/${orderId}`,
   history: '/history',
   balance: '/balance',

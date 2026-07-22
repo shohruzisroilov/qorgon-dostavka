@@ -162,6 +162,7 @@ export function GlobalAdminPanel({ admin, error, loading, tab }: Props) {
           query={admin.allUsers}
           onToggleBlock={admin.handleToggleUserBlock}
           onResetPassword={admin.handleResetPassword}
+          onDelete={admin.handleDeleteUser}
         />
       ),
     },

@@ -1,6 +1,6 @@
 import { Button, Space, Tag, Tooltip, Modal, Input, message } from 'antd';
 import type { TableProps } from 'antd';
-import { ShieldAlert, ShieldCheck, Key } from 'lucide-react';
+import { ShieldAlert, ShieldCheck, Key, Trash2 } from 'lucide-react';
 import { formatPhone } from '@qorgon/shared';
 import { DataTable } from '../DataTable';
 import type { TableQuery } from '../../useTableQuery';
@@ -10,9 +10,10 @@ interface Props {
   query: TableQuery<GlobalUser>;
   onToggleBlock: (userId: string, isBlocked: boolean) => void;
   onResetPassword: (userId: string, password: string) => void;
+  onDelete: (userId: string) => void;
 }
 
-export function AllUsersTab({ query, onToggleBlock, onResetPassword }: Props) {
+export function AllUsersTab({ query, onToggleBlock, onResetPassword, onDelete }: Props) {
   const handleResetPasswordClick = (user: GlobalUser) => {
     let passwordVal = '';
     Modal.confirm({
@@ -128,7 +129,7 @@ export function AllUsersTab({ query, onToggleBlock, onResetPassword }: Props) {
       title: 'Amallar',
       key: 'actions',
       fixed: 'right',
-      width: 120,
+      width: 160,
       render: (_, user) => (
         <Space size="small">
           {user.username && (
@@ -157,6 +158,14 @@ export function AllUsersTab({ query, onToggleBlock, onResetPassword }: Props) {
                   onOk: () => onToggleBlock(user.id, !user.isBlocked),
                 });
               }}
+            />
+          </Tooltip>
+          <Tooltip title="Butunlay o'chirish">
+            <Button
+              size="small"
+              danger
+              icon={<Trash2 size={14} />}
+              onClick={() => onDelete(user.id)}
             />
           </Tooltip>
         </Space>

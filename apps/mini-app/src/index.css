@@ -100,15 +100,38 @@ textarea,
 .phone-link {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
+}
+
+.phone-link__number {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
   color: var(--brand);
-  font-weight: 600;
-  font-size: var(--text-label);
+  font-weight: 700;
+  font-size: var(--text-body);
   text-decoration: none;
   white-space: nowrap;
 }
 
-.phone-link svg { flex-shrink: 0; width: 15px; height: 15px; }
+.phone-link__number svg { flex-shrink: 0; width: 17px; height: 17px; }
+
+.phone-link__copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: color var(--transition), background var(--transition);
+}
+
+.phone-link__copy:active { background: var(--border); }
 
 /* ── Do'kon kartochkasi (mijoz ekrani) ───────────────────────────── */
 

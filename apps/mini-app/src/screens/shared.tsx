@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
 import { OrderStatus } from '@qorgon/types';
 import { formatPhone } from '@qorgon/shared';
 import { Button, Card, OrderCode, RelayStrip, StatusBadge } from '@qorgon/design';
@@ -260,16 +260,37 @@ export function ActionErrorBanner({
  * ko'rsatadi, ortiqcha so'z faqat kartani band qiladi.
  */
 export function PhoneLink({ phone }: { phone: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const copy = async (e: MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    try {
+      await navigator.clipboard.writeText(phone);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // Clipboard API ruxsatsiz bo'lishi mumkin (masalan eski WebView) —
+      // qo'ng'iroq havolasi baribir ishlayveradi, shuning uchun
+      // xatoni jimgina yutamiz.
+    }
+  };
+
   return (
-    <a
-      href={`tel:${phone}`}
-      className="phone-link"
-      data-selectable
-      onClick={(e) => e.stopPropagation()}
-    >
-      <Glyph.Phone />
-      {formatPhone(phone)}
-    </a>
+    <span className="phone-link" onClick={(e) => e.stopPropagation()}>
+      <a href={`tel:${phone}`} className="phone-link__number" data-selectable>
+        <Glyph.Phone />
+        {formatPhone(phone)}
+      </a>
+      <button
+        type="button"
+        className="phone-link__copy"
+        onClick={copy}
+        aria-label={copied ? 'Nusxalandi' : 'Nusxalash'}
+      >
+        {copied ? <Glyph.Check /> : <Glyph.Copy />}
+      </button>
+    </span>
   );
 }
 
@@ -414,6 +435,17 @@ export const Glyph = {
   Chevron: () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M9 6l6 6-6 6" />
+    </svg>
+  ),
+  Copy: () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="9" y="9" width="12" height="12" rx="2" />
+      <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+    </svg>
+  ),
+  Check: () => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 12l5 5L20 6" />
     </svg>
   ),
 };

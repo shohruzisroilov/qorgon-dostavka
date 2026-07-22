@@ -1,7 +1,8 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { OrderStatus } from '@qorgon/types';
-import { OrderCard, type OrderView } from '../src/screens/shared';
+import { OrderCard, PhoneLink, type OrderView } from '../src/screens/shared';
 
 /**
  * `OrderCard` dagi do'kon telefoni — faqat MIJOZGA ko'rinishi kerak.
@@ -44,5 +45,25 @@ describe('OrderCard — do\'kon telefoni', () => {
   it('do\'kon telefoni yo\'q bo\'lsa (hali javob berilmagan) — showStorePhone=true bo\'lsa ham ko\'rinmaydi', () => {
     render(<OrderCard order={{ ...baseOrder, storePhone: null }} showStorePhone />);
     expect(screen.queryByRole('link')).toBeNull();
+  });
+});
+
+describe('PhoneLink — nusxalash tugmasi', () => {
+  it('bosilganda raqamni clipboard\'ga nusxalaydi (qo\'ng\'iroqqa o\'tmasdan)', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    // `userEvent.setup()` o'zining clipboard stub'ini o'rnatadi — agar
+    // buni bizning mock'imizdan OLDIN chaqirsak, u bizni bosib ketadi.
+    // Shuning uchun mock aynan shundan KEYIN qo'yiladi.
+    const user = userEvent.setup();
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    render(<PhoneLink phone="+998901234567" />);
+
+    await user.click(screen.getByRole('button', { name: /Nusxalash/i }));
+
+    expect(writeText).toHaveBeenCalledWith('+998901234567');
   });
 });

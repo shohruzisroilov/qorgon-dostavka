@@ -97,7 +97,7 @@ export function CustomerDashboard({
         <>
           <Section title="Faol buyurtma">
             {activeOrder ? (
-              <OrderCard order={activeOrder} onOpen={() => onOpenOrder(activeOrder.id)}>
+              <OrderCard order={activeOrder} onOpen={() => onOpenOrder(activeOrder.id)} showStorePhone>
                 {canCancel(activeOrder.status) ? (
                   <Button
                     variant="danger"

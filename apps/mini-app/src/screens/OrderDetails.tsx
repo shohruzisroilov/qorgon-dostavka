@@ -30,6 +30,15 @@ export interface OrderDetailsProps {
   onRetry: () => void;
   /** Rolga qarab beriladigan amallar. */
   actions?: React.ReactNode;
+  /**
+   * O'zining telefon raqamini o'ziga ko'rsatish ma'nosiz — masalan
+   * do'konchi o'z buyurtmasini ochsa, "Do'kon" qatorida o'zining
+   * raqami chiqmasligi kerak. Ism baribir ko'rinadi, faqat qo'ng'iroq
+   * havolasi shu bayroqlar bilan yashiriladi.
+   */
+  viewerIsStore?: boolean;
+  viewerIsCourier?: boolean;
+  viewerIsCustomer?: boolean;
 }
 
 /**
@@ -47,6 +56,9 @@ export function OrderDetails({
   onBack,
   onRetry,
   actions,
+  viewerIsStore,
+  viewerIsCourier,
+  viewerIsCustomer,
 }: OrderDetailsProps) {
   // Telegram'ning o'z orqaga tugmasi — foydalanuvchi aynan uni qidiradi.
   useBackButton(onBack);
@@ -97,18 +109,24 @@ export function OrderDetails({
       <Section title="Ishtirokchilar">
         <Card>
           <Row label="Do'kon">
-            <ContactValue name={order.storeName} phone={order.storePhone} />
+            <ContactValue name={order.storeName} phone={viewerIsStore ? null : order.storePhone} />
           </Row>
 
           {order.courierName && (
             <Row label="Kuryer">
-              <ContactValue name={order.courierName} phone={order.courierPhone} />
+              <ContactValue
+                name={order.courierName}
+                phone={viewerIsCourier ? null : order.courierPhone}
+              />
             </Row>
           )}
 
           {order.customerName && (
             <Row label="Mijoz">
-              <ContactValue name={order.customerName} phone={order.customerPhone} />
+              <ContactValue
+                name={order.customerName}
+                phone={viewerIsCustomer ? null : order.customerPhone}
+              />
             </Row>
           )}
 

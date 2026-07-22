@@ -120,6 +120,9 @@ export function OrderDetailsRoute({
       error={order || app.initialLoading ? null : 'not-found'}
       onBack={onBack}
       onRetry={() => window.location.reload()}
+      viewerIsStore={app.isStoreOwner}
+      viewerIsCourier={app.isCourier}
+      viewerIsCustomer={app.isCustomer}
     />
   );
 }

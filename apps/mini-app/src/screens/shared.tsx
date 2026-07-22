@@ -281,11 +281,22 @@ export function OrderCard({
   order,
   attention,
   onOpen,
+  showStorePhone = false,
   children,
 }: {
   order: OrderView;
   attention?: boolean;
   onOpen?: () => void;
+  /**
+   * Do'kon telefonini shu kartada ko'rsatish kerakmi.
+   *
+   * Faqat MIJOZ uchun `true` — do'konchi o'z buyurtmasini ko'rganda
+   * bu O'ZINING telefon raqami bo'ladi, ko'rsatish ma'nosiz. Kuryer
+   * do'kon telefonini allaqachon boshqa joyda (taklif kartasi,
+   * `ActiveDeliveryActions`) ko'radi — bu yerda ham chiqsa, takror
+   * bo'lardi.
+   */
+  showStorePhone?: boolean;
   /** Rolga xos amallar. */
   children?: ReactNode;
 }) {
@@ -317,7 +328,7 @@ export function OrderCard({
           {/* Do'kon telefoni faqat javob berilgandan keyin keladi —
               server o'zi yashiradi (`order.mapper.ts`), shuning uchun
               bu yerda holatni tekshirish shart emas. */}
-          {order.storePhone && (
+          {showStorePhone && order.storePhone && (
             <span onClick={(e) => e.stopPropagation()}>
               <PhoneLink phone={order.storePhone} />
             </span>

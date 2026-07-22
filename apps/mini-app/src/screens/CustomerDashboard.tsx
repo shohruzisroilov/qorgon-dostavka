@@ -1,5 +1,6 @@
 import { ACTIVE_ORDER_STATUSES, OrderStatus } from '@qorgon/types';
 import {
+  Badge,
   Button,
   EmptyState,
   ErrorState,
@@ -13,16 +14,16 @@ import type { RealtimeStatus } from '../hooks/useRealtime';
 /**
  * Mijozga ko'rinadigan do'kon.
  *
- * `isOpen` maydoni YO'Q va kerak emas: server mijoz uchun ro'yxatni
- * allaqachon `status=ACTIVE` va `isOpen=true` bo'yicha filtrlaydi
- * (`store.service.ts` §list). Ya'ni bu ro'yxatdagi har bir do'kon
- * ta'rifi bo'yicha ochiq.
+ * Yopiq do'kon HAM shu ro'yxatda keladi (server faqat bloklangan/
+ * faolsizlarni filtrlaydi) — `isOpen: false` bo'lsa karta "Yopiq"
+ * yorlig'i bilan ko'rsatiladi va bosilmaydi.
  */
 export interface StoreTile {
   id: string;
   name: string;
   category?: string | null;
   address?: string | null;
+  isOpen: boolean;
 }
 
 export interface CustomerDashboardProps {
@@ -127,8 +128,8 @@ export function CustomerDashboard({
             {stores.length === 0 ? (
               <EmptyState
                 icon={<Glyph.Store />}
-                title="Hozircha ochiq do'kon yo'q"
-                description="Do'konlar ish boshlaganda shu yerda ko'rinadi."
+                title="Hozircha do'kon yo'q"
+                description="Do'konlar qo'shilganda shu yerda ko'rinadi."
               />
             ) : (
               <div className="store-grid">
@@ -137,12 +138,19 @@ export function CustomerDashboard({
                     key={store.id}
                     type="button"
                     className="store-tile"
-                    // Bitta faol buyurtma cheklovi bor — ikkinchisini
-                    // boshlashga urinish serverdan 409 bilan qaytardi.
-                    disabled={!!activeOrder}
+                    // Ikki sabab bilan bosilmaydi: bitta faol buyurtma
+                    // cheklovi (ikkinchisi serverdan 409 qaytarardi) YOKI
+                    // do'kon hozir yopiq — mijoz buni ko'rishi kerak,
+                    // ro'yxatdan butunlay yashirilmasligi kerak.
+                    disabled={!!activeOrder || !store.isOpen}
                     onClick={() => onStartOrder(store.id)}
                   >
-                    <span className="store-tile__name">{store.name}</span>
+                    <span className="qd-spread" style={{ width: '100%' }}>
+                      <span className="store-tile__name">{store.name}</span>
+                      {!store.isOpen && (
+                        <Badge tone="idle" dot>Yopiq</Badge>
+                      )}
+                    </span>
                     <span className="store-tile__meta">
                       {store.category ?? store.address ?? 'Do\'kon'}
                     </span>

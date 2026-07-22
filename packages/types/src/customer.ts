@@ -22,6 +22,12 @@ export interface StoreListItemDto {
   address: string | null;
   neighborhoodId: string;
   /**
+   * Do'konchi ishni boshlaganmi. Mijoz ro'yxatida yopiq do'kon ham
+   * ko'rinadi (faqat tanlab bo'lmaydi) — shuning uchun bu maydon
+   * har doim keladi.
+   */
+  isOpen: boolean;
+  /**
    * Balans (so'm). FAQAT admin/super-admin ro'yxatida to'ldiriladi —
    * mijoz do'kon ro'yxatida bu maydon bo'lmaydi (balans sir).
    */

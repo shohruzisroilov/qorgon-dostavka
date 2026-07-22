@@ -23,6 +23,7 @@ const STORE_SELECT = {
   phoneNumber: true,
   address: true,
   neighborhoodId: true,
+  isOpen: true,
 } satisfies Prisma.StoreSelect;
 
 export class StoreService {
@@ -37,9 +38,14 @@ export class StoreService {
    * ══════════════════════════════════════════════════════════════════
    *  QAMROV MANTIQI (biznes qoida #14)
    *
-   *  CUSTOMER     → faqat O'Z mahallasidagi ACTIVE do'konlar.
-   *                 `status` filtri E'TIBORGA OLINMAYDI — mijoz
-   *                 yopiq do'konni ko'rmasligi kerak, hatto so'rasa ham.
+   *  CUSTOMER     → faqat O'Z mahallasidagi ACTIVE do'konlar (`status`
+   *                 filtri E'TIBORGA OLINMAYDI — bloklangan/faolsiz
+   *                 do'konni mijoz hech qachon ko'rmaydi). `isOpen`
+   *                 esa BOSHQA narsa — do'konchining kunlik "ish/dam"
+   *                 belgisi. Yopiq bo'lsa ham ro'yxatda ko'rinadi
+   *                 (`isOpen: false` bilan), faqat buyurtma bera
+   *                 olmaydi — `assertOrderable` buni serverda alohida
+   *                 tekshiradi.
    *  STORE_OWNER  → o'z mahallasidagi hammasi (kuryer/hamkorlarni ko'rish)
    *  COURIER      → o'z mahallasidagi hammasi
    *  SUPER_ADMIN  → o'z mahallasidagi hammasi, har qanday status
@@ -60,10 +66,11 @@ export class StoreService {
     } else if (role === RoleName.CUSTOMER) {
       // Mahalla mijoz rolidan olinadi — client yuborgani E'TIBORSIZ.
       where.neighborhoodId = this.userService.requireCustomerNeighborhood(auth);
-      // Mijoz uchun ikkala shart ham qat'iy: admin ruxsat bergan VA
-      // do'konchi ishni boshlagan. `status` query parametri e'tiborsiz.
+      // Faqat admin ruxsat bergan do'konlar. `isOpen` bu yerda
+      // FILTRLANMAYDI — yopiq do'kon ham ro'yxatda ko'rinsin, mijoz
+      // "yopiq" degan yorliqni o'zi ko'rsin. `status` query parametri
+      // e'tiborsiz.
       where.status = StoreStatus.ACTIVE;
-      where.isOpen = true;
     } else {
       const neighborhoodId = auth.activeRole.neighborhoodId;
       if (!neighborhoodId) {
@@ -124,7 +131,6 @@ export class StoreService {
       where: { id },
       select: {
         ...STORE_SELECT,
-        isOpen: true,
         createdAt: true,
         neighborhood: { select: { name: true } },
       },
@@ -146,6 +152,7 @@ export class StoreService {
       phoneNumber: store.phoneNumber,
       address: store.address,
       neighborhoodId: store.neighborhoodId,
+      isOpen: store.isOpen,
       neighborhoodName: store.neighborhood.name,
       createdAt: store.createdAt.toISOString(),
     };
@@ -169,11 +176,10 @@ export class StoreService {
 
     if (role === RoleName.CUSTOMER) {
       const own = this.userService.requireCustomerNeighborhood(auth);
-      if (
-        store.neighborhoodId !== own ||
-        store.status !== StoreStatus.ACTIVE ||
-        !store.isOpen
-      ) {
+      // `isOpen` BU YERDA tekshirilmaydi — ro'yxatdagi kabi, yopiq
+      // do'kon mijozga "topilmadi" emas, "yopiq" bo'lib ko'rinishi
+      // kerak. Faqat mahalla va status (bloklanmaganmi) tekshiriladi.
+      if (store.neighborhoodId !== own || store.status !== StoreStatus.ACTIVE) {
         // "Boshqa mahallada" demaymiz — bu do'kon MAVJUDLIGINI
         // tasdiqlab qo'yardi. 404 — resurs yo'qdek ko'rinadi.
         throw AppError.notFound('Do\'kon topilmadi');
@@ -442,6 +448,7 @@ export class StoreService {
       phoneNumber: created.phoneNumber,
       address: created.address,
       neighborhoodId: created.neighborhoodId,
+      isOpen: created.isOpen,
       neighborhoodName: '',
       createdAt: created.createdAt.toISOString(),
     };
@@ -483,6 +490,7 @@ export class StoreService {
       phoneNumber: updated.phoneNumber,
       address: updated.address,
       neighborhoodId: updated.neighborhoodId,
+      isOpen: updated.isOpen,
       neighborhoodName: '',
       createdAt: updated.createdAt.toISOString(),
     };
@@ -612,6 +620,7 @@ export class StoreService {
       phoneNumber: updated.phoneNumber,
       address: updated.address,
       neighborhoodId: updated.neighborhoodId,
+      isOpen: updated.isOpen,
       neighborhoodName: '',
       createdAt: updated.createdAt.toISOString(),
     };

@@ -15,15 +15,17 @@ import type { RealtimeStatus } from '../hooks/useRealtime';
 /**
  * Mijozga ko'rinadigan do'kon.
  *
- * Server mijoz uchun ro'yxatni allaqachon `status=ACTIVE` va
- * `isOpen=true` bo'yicha filtrlaydi, shuning uchun "ochiqmi" degan
- * maydon bu yerda yo'q — ro'yxatdagi har bir do'kon ochiq.
+ * Server `status=ACTIVE` bo'yicha filtrlaydi (bloklangan do'kon
+ * umuman kelmaydi), lekin `isOpen` bo'yicha FILTRLAMAYDI — yopiq
+ * do'kon ham ro'yxatda keladi, mijoz uni "yopiq" deb ko'radi, faqat
+ * tanlay olmaydi.
  */
 export interface StoreTileLike {
   id: string;
   name: string;
   category?: string | null;
   address?: string | null;
+  isOpen: boolean;
 }
 
 /** Ekranlar kutadigan buyurtma shakli (API `OrderDto` ning ko'rinish qismi). */

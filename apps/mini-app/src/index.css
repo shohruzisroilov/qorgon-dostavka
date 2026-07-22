@@ -9,9 +9,11 @@
 
 /* Telegram ichida ilova sudralib ketmasin: gorizontal scroll va
    "rezina" effekti mini-app'da sinuvchi his beradi. */
-body {
+html, body {
   overflow-x: hidden;
-  overscroll-behavior-y: none;
+  overflow-y: auto;
+  min-height: 100%;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Matn tanlash o'chirilgan — mini-app native ilova kabi his qilinsin.

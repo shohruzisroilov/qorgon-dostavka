@@ -1,6 +1,6 @@
 import { Button, Space, Tag, Tooltip } from 'antd';
 import type { TableProps } from 'antd';
-import { Pencil, UserX, ShieldOff, ShieldCheck, Trash2 } from 'lucide-react';
+import { Pencil, ShieldOff, ShieldCheck, Trash2 } from 'lucide-react';
 import { DataTable } from '../DataTable';
 import type { TableQuery } from '../../useTableQuery';
 import type { GlobalUser } from '../admin-types';
@@ -9,7 +9,6 @@ interface Props {
   query: TableQuery<GlobalUser>;
   onCreate: () => void;
   onEdit: (user: GlobalUser) => void;
-  onRevoke: (userRoleId: string) => void;
   onToggleStatus: (roleId: string, currentStatus: string) => void;
   onDelete: (userId: string) => void;
 }
@@ -32,7 +31,6 @@ export function SuperAdminsTab({
   query,
   onCreate,
   onEdit,
-  onRevoke,
   onToggleStatus,
   onDelete,
 }: Props) {
@@ -87,7 +85,7 @@ export function SuperAdminsTab({
       title: 'Amallar',
       key: 'actions',
       fixed: 'right',
-      width: 180,
+      width: 140,
       render: (_, row) => (
         <Space size="small" wrap>
           <Tooltip title="Tahrirlash">
@@ -100,9 +98,6 @@ export function SuperAdminsTab({
               icon={row.status === 'ACTIVE' ? <ShieldOff size={14} /> : <ShieldCheck size={14} />}
               onClick={() => onToggleStatus(row.id, row.status)}
             />
-          </Tooltip>
-          <Tooltip title="Huquqni olish (Mijozga tushirish)">
-            <Button size="small" danger icon={<UserX size={14} />} onClick={() => onRevoke(row.id)} />
           </Tooltip>
           <Tooltip title="Butunlay o'chirish">
             <Button

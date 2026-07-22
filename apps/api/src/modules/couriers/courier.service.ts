@@ -492,23 +492,18 @@ export class CourierService {
     return updated;
   }
 
-  /**
-   * Kuryerni butunlay o'chiradi.
-   *
-   * Do'kon o'chirish bilan bir xil qoida: TARIX bo'lsa o'chirmaymiz.
-   * Buyurtma (`Order.courierId` SetNull bo'lsa ham, yetkazish tarixini
-   * saqlash uchun) yoki balans harakati bo'lsa — aniq xabar bilan
-   * bloklashni taklif qilamiz. Faqat toza kuryer o'chadi: bo'sh balansi
-   * bilan birga bitta tranzaksiyada.
-   */
-  async remove(auth: AuthContext, id: string): Promise<{ id: string }> {
+  async remove(auth: AuthContext, id: string, force = false): Promise<{ id: string }> {
     if (auth.activeRole.role !== RoleName.SUPER_ADMIN && auth.activeRole.role !== RoleName.ADMIN) {
       throw AppError.forbidden(ErrorCode.FORBIDDEN, 'Ushbu amalni bajarish ruxsati yo\'q');
     }
 
     const courier = await this.prisma.courier.findUnique({
       where: { id },
-      select: { id: true, neighborhoodId: true, balance: { select: { id: true } } },
+      select: {
+        id: true,
+        neighborhoodId: true,
+        balance: { select: { id: true, amount: true } },
+      },
     });
     if (!courier) throw AppError.notFound('Kuryer topilmadi');
 
@@ -518,6 +513,7 @@ export class CourierService {
       }
     }
 
+    // Buyurtma bo'lsa — har doim bloklanadi.
     const orderCount = await this.prisma.order.count({ where: { courierId: id } });
     if (orderCount > 0) {
       throw AppError.conflict(
@@ -526,10 +522,21 @@ export class CourierService {
     }
 
     if (courier.balance) {
+      // Balans musbat bo'lsa o'chirib bo'lmaydi — pul yo'qoladi.
+      const amount = new Prisma.Decimal(courier.balance.amount);
+      if (amount.greaterThan(0)) {
+        throw AppError.conflict(
+          `Bu kuryerning balansi ${amount.toString()} so'm — avval balansni nolga tushiring.`,
+        );
+      }
+
       const txCount = await this.prisma.balanceTransaction.count({
         where: { balanceId: courier.balance.id },
       });
-      if (txCount > 0) {
+
+      // Balans 0, lekin tranzaksiya tarixi bor va admin hali
+      // tasdiqlagan emas — ogohlantirishga qaytamiz.
+      if (txCount > 0 && !force) {
         throw AppError.conflict(
           'Bu kuryerda balans harakatlari bor — o\'chirib bo\'lmaydi. Buning o\'rniga bloklang.',
         );
@@ -537,7 +544,12 @@ export class CourierService {
     }
 
     await this.prisma.$transaction(async (tx) => {
-      if (courier.balance) await tx.balance.delete({ where: { id: courier.balance.id } });
+      if (courier.balance) {
+        // `force=true` da avval tranzaksiyalarni o'chiramiz,
+        // keyin balansni, oxirida kuryerni.
+        await tx.balanceTransaction.deleteMany({ where: { balanceId: courier.balance.id } });
+        await tx.balance.delete({ where: { id: courier.balance.id } });
+      }
       await tx.courier.delete({ where: { id } });
     });
 

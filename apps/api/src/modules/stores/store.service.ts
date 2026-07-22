@@ -506,14 +506,29 @@ export class StoreService {
    *  o'zi ergashadi.
    * ══════════════════════════════════════════════════════════════════
    */
-  async remove(auth: AuthContext, id: string): Promise<{ id: string }> {
+  /**
+   * Do'konni o'chiradi.
+   *
+   * Qoidalar:
+   *  1. Buyurtma bo'lsa — hech qachon o'chirilmaydi (tarix).
+   *  2. Balans > 0 bo'lsa — o'chirilmaydi (pul bor).
+   *  3. Balans = 0, tranzaksiya tarixi bor, `force = false` —
+   *     409 qaytaradi (frontend ogohlantirishni ko'rsatadi).
+   *  4. Balans = 0, `force = true` — tranzaksiyalar bilan birga
+   *     o'chiriladi (admin ogohlantirishni tasdiqlagan).
+   */
+  async remove(auth: AuthContext, id: string, force = false): Promise<{ id: string }> {
     if (auth.activeRole.role !== RoleName.SUPER_ADMIN && auth.activeRole.role !== RoleName.ADMIN) {
       throw AppError.forbidden(ErrorCode.FORBIDDEN, 'Ushbu amalni bajarish ruxsati yo\'q');
     }
 
     const store = await this.prisma.store.findUnique({
       where: { id },
-      select: { id: true, neighborhoodId: true, balance: { select: { id: true } } },
+      select: {
+        id: true,
+        neighborhoodId: true,
+        balance: { select: { id: true, amount: true } },
+      },
     });
     if (!store) throw AppError.notFound('Do\'kon topilmadi');
 
@@ -523,6 +538,7 @@ export class StoreService {
       }
     }
 
+    // Buyurtma bo'lsa — har doim bloklanadi.
     const orderCount = await this.prisma.order.count({ where: { storeId: id } });
     if (orderCount > 0) {
       throw AppError.conflict(
@@ -531,10 +547,21 @@ export class StoreService {
     }
 
     if (store.balance) {
+      // Balans musbat bo'lsa o'chirib bo'lmaydi — pul yo'qoladi.
+      const amount = new Prisma.Decimal(store.balance.amount);
+      if (amount.greaterThan(0)) {
+        throw AppError.conflict(
+          `Bu do'konning balansi ${amount.toString()} so'm — avval balansni nolga tushiring.`,
+        );
+      }
+
       const txCount = await this.prisma.balanceTransaction.count({
         where: { balanceId: store.balance.id },
       });
-      if (txCount > 0) {
+
+      // Balans 0, lekin tranzaksiya tarixi bor va admin hali
+      // tasdiqlagan emas — ogohlantirishga qaytamiz.
+      if (txCount > 0 && !force) {
         throw AppError.conflict(
           'Bu do\'konda balans harakatlari bor — o\'chirib bo\'lmaydi. Buning o\'rniga bloklang.',
         );
@@ -542,7 +569,12 @@ export class StoreService {
     }
 
     await this.prisma.$transaction(async (tx) => {
-      if (store.balance) await tx.balance.delete({ where: { id: store.balance.id } });
+      if (store.balance) {
+        // `force=true` da avval tranzaksiyalarni o'chiramiz,
+        // keyin balansni, oxirida do'konni.
+        await tx.balanceTransaction.deleteMany({ where: { balanceId: store.balance.id } });
+        await tx.balance.delete({ where: { id: store.balance.id } });
+      }
       await tx.store.delete({ where: { id } });
     });
 

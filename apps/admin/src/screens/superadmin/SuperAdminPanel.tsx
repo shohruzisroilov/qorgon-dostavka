@@ -111,7 +111,6 @@ export function SuperAdminPanel({
             admin.setStoreModalOpen(true);
           }}
           onToggleStatus={admin.handleAdminToggleStoreStatus}
-          onDelete={admin.handleAdminDeleteStore}
           onAdjustBalance={(store) => {
             admin.setAdminBalanceTarget({ balanceId: store.id, ownerName: store.name });
             admin.setAdminBalanceForm({
@@ -122,6 +121,7 @@ export function SuperAdminPanel({
             admin.setAdminBalanceModalOpen(true);
           }}
           onCreateInvite={(storeId) => admin.handleAdminCreateInviteCode(storeId, 'STORE_OWNER')}
+          onDelete={admin.handleDeleteStore}
         />
       ),
     },
@@ -152,7 +152,6 @@ export function SuperAdminPanel({
             admin.setCourierModalOpen(true);
           }}
           onToggleStatus={admin.handleAdminToggleCourierStatus}
-          onDelete={admin.handleAdminDeleteCourier}
           onAdjustBalance={(courier) => {
             admin.setAdminBalanceTarget({
               balanceId: courier.id,
@@ -166,6 +165,7 @@ export function SuperAdminPanel({
             admin.setAdminBalanceModalOpen(true);
           }}
           onCreateInvite={(courierId) => admin.handleAdminCreateInviteCode(courierId, 'COURIER')}
+          onDelete={admin.handleDeleteCourier}
         />
       ),
     },

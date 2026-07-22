@@ -102,8 +102,6 @@ export async function adminStoreRoutes(fastify: FastifyInstance): Promise<void> 
       preHandler: [
         fastify.requireAuth,
         fastify.requireAnyPermission(
-          // SUPER_ADMIN o'z mahallasida, ADMIN esa tizim bo'ylab.
-          // Qamrov keyin `assertNeighborhoodScope` bilan tekshiriladi.
           Permission.STORE_MANAGE_NEIGHBORHOOD,
           Permission.STORE_MANAGE_ALL,
         ),
@@ -118,15 +116,13 @@ export async function adminStoreRoutes(fastify: FastifyInstance): Promise<void> 
     },
   );
 
-  // ── DELETE /admin/stores/:id — Do'konni o'chirish ──────────────────
+  // ── DELETE /admin/stores/:id — Do'konni o'chirish ───────────────────
   fastify.delete(
     '/admin/stores/:id',
     {
       preHandler: [
         fastify.requireAuth,
         fastify.requireAnyPermission(
-          // SUPER_ADMIN o'z mahallasida, ADMIN esa tizim bo'ylab.
-          // Qamrov servis ichida tekshiriladi.
           Permission.STORE_MANAGE_NEIGHBORHOOD,
           Permission.STORE_MANAGE_ALL,
         ),
@@ -135,7 +131,13 @@ export async function adminStoreRoutes(fastify: FastifyInstance): Promise<void> 
     async (request, reply) => {
       const auth = getAuth(request);
       const { id } = idParamSchema.parse(request.params);
-      const result = await fastify.storeService.remove(auth, id);
+      const query = z.object({
+        force: z
+          .union([z.literal('true'), z.literal('false')])
+          .transform((v) => v === 'true')
+          .optional(),
+      }).parse(request.query);
+      const result = await fastify.storeService.remove(auth, id, query.force);
       return reply.send({ data: result });
     },
   );

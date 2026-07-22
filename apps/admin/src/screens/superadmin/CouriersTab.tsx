@@ -13,7 +13,7 @@ interface Props {
   onToggleStatus: (courierId: string, currentStatus: string) => void;
   onAdjustBalance: (courier: AdminCourier) => void;
   onCreateInvite: (courierId: string) => void;
-  onDelete: (courierId: string, courierName: string) => void;
+  onDelete: (courierId: string) => void;
 }
 
 /**
@@ -51,9 +51,6 @@ export function CouriersTab({
       title: 'Telefon',
       dataIndex: 'phoneNumber',
       key: 'phoneNumber',
-      // `href` da XOM raqam qoladi: `tel:` sxemasi probelli qiymatni
-      // ba'zi qurilmalarda noto'g'ri tushunadi. Ko'rinadigan matngina
-      // formatlanadi.
       render: (phone: string | null) =>
         phone ? (
           <a href={`tel:${phone}`}>{formatPhone(phone)}</a>
@@ -116,7 +113,7 @@ export function CouriersTab({
               size="small"
               danger
               icon={<Trash2 size={14} />}
-              onClick={() => onDelete(courier.id, courier.fullName)}
+              onClick={() => onDelete(courier.id)}
             />
           </Tooltip>
         </Space>

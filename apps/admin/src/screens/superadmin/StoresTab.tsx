@@ -13,7 +13,7 @@ interface Props {
   onToggleStatus: (storeId: string, currentStatus: string) => void;
   onAdjustBalance: (store: AdminStore) => void;
   onCreateInvite: (storeId: string) => void;
-  onDelete: (storeId: string, storeName: string) => void;
+  onDelete: (storeId: string) => void;
 }
 
 /** Mahalladagi do'konlar. */
@@ -42,9 +42,6 @@ export function StoresTab({
       title: 'Telefon',
       dataIndex: 'phoneNumber',
       key: 'phoneNumber',
-      // `href` da XOM raqam qoladi: `tel:` sxemasi probelli qiymatni
-      // ba'zi qurilmalarda noto'g'ri tushunadi. Ko'rinadigan matngina
-      // formatlanadi.
       render: (phone: string | null) =>
         phone ? (
           <a href={`tel:${phone}`}>{formatPhone(phone)}</a>
@@ -99,7 +96,7 @@ export function StoresTab({
               size="small"
               danger
               icon={<Trash2 size={14} />}
-              onClick={() => onDelete(store.id, store.name)}
+              onClick={() => onDelete(store.id)}
             />
           </Tooltip>
         </Space>

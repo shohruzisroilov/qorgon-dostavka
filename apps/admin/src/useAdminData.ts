@@ -608,16 +608,18 @@ export function useAdminData(params: {
   });
 
   const deleteStoreMutation = useMutation({
-    mutationFn: async (storeId: string) => {
-      await fetchApi(`/admin/stores/${storeId}`, { method: 'DELETE' });
+    mutationFn: async (vars: { id: string; force?: boolean }) => {
+      const url = vars.force ? `/admin/stores/${vars.id}?force=true` : `/admin/stores/${vars.id}`;
+      await fetchApi(url, { method: 'DELETE' });
     },
     onError: reportError,
     onSuccess: settle(),
   });
 
   const deleteCourierMutation = useMutation({
-    mutationFn: async (courierId: string) => {
-      await fetchApi(`/admin/couriers/${courierId}`, { method: 'DELETE' });
+    mutationFn: async (vars: { id: string; force?: boolean }) => {
+      const url = vars.force ? `/admin/couriers/${vars.id}?force=true` : `/admin/couriers/${vars.id}`;
+      await fetchApi(url, { method: 'DELETE' });
     },
     onError: reportError,
     onSuccess: settle(),
@@ -775,96 +777,12 @@ export function useAdminData(params: {
     },
     handleAdminToggleStoreStatus: (storeId: string, currentStatus: string) =>
       toggleStoreStatusMutation.mutate({ storeId, currentStatus }),
-    handleAdminDeleteStore: (storeId: string, storeName: string) => {
-      // Jadvaldan joriy balans qiymatini olamiz.
-      const storeRow = stores.rows.find((s) => s.id === storeId);
-      const balance = storeRow?.balance ?? 0;
-
-      const doDelete = () => {
-        modal.confirm({
-          title: 'Do\'konni o\'chirish',
-          content:
-            `Haqiqatan ham "${storeName}" do'konini o'chirmoqchimisiz? Bu amalni ortga ` +
-            'qaytarib bo\'lmaydi. Buyurtma yoki balans tarixi bo\'lsa o\'chirilmaydi — ' +
-            'bunday holatda buning o\'rniga bloklang.',
-          okText: 'Ha, o\'chirish',
-          cancelText: 'Bekor qilish',
-          okButtonProps: { danger: true },
-          onOk: async () => {
-            try {
-              await deleteStoreMutation.mutateAsync(storeId);
-            } catch {
-              // Xato banner/toast orqali ko'rinadi. Oyna yopilsin.
-            }
-          },
-        });
-      };
-
-      if (balance <= 0) {
-        // Balans 0 yoki manfiy — avval ogohlantirish ko'rsatamiz.
-        modal.confirm({
-          title: '⚠️ Balans 0 — diqqat!',
-          content: `"${storeName}" do'konining balansi 0 so'm. O'chirishdan oldin balansi bo'sh ekanligiga ishonch hosil qildingizmi?`,
-          okText: 'Ha, o\'chirishga davom etish',
-          cancelText: 'Bekor qilish',
-          okButtonProps: { danger: true },
-          onOk: () => {
-            // Tasdiqlash oynasi yopilgandan keyin asosiy ogohlantirish.
-            setTimeout(doDelete, 100);
-          },
-        });
-      } else {
-        doDelete();
-      }
-    },
     handleAdminCreateOrUpdateCourier: (e: React.FormEvent) => {
       e.preventDefault();
       courierMutation.mutate();
     },
     handleAdminToggleCourierStatus: (courierId: string, currentStatus: string) =>
       toggleCourierStatusMutation.mutate({ courierId, currentStatus }),
-    handleAdminDeleteCourier: (courierId: string, courierName: string) => {
-      // Jadvaldan joriy balans qiymatini olamiz.
-      const courierRow = couriers.rows.find((c) => c.id === courierId);
-      const balance = courierRow?.balance ?? 0;
-
-      const doDelete = () => {
-        modal.confirm({
-          title: 'Kuryerni o\'chirish',
-          content:
-            `Haqiqatan ham "${courierName}" kuryerini o'chirmoqchimisiz? Bu amalni ortga ` +
-            'qaytarib bo\'lmaydi. Buyurtma yoki balans tarixi bo\'lsa o\'chirilmaydi — ' +
-            'bunday holatda buning o\'rniga bloklang.',
-          okText: 'Ha, o\'chirish',
-          cancelText: 'Bekor qilish',
-          okButtonProps: { danger: true },
-          onOk: async () => {
-            try {
-              await deleteCourierMutation.mutateAsync(courierId);
-            } catch {
-              // Xato banner/toast orqali ko'rinadi. Oyna yopilsin.
-            }
-          },
-        });
-      };
-
-      if (balance <= 0) {
-        // Balans 0 yoki manfiy — avval ogohlantirish ko'rsatamiz.
-        modal.confirm({
-          title: '⚠️ Balans 0 — diqqat!',
-          content: `"${courierName}" kuryerining balansi 0 so'm. O'chirishdan oldin balansi bo'sh ekanligiga ishonch hosil qildingizmi?`,
-          okText: 'Ha, o\'chirishga davom etish',
-          cancelText: 'Bekor qilish',
-          okButtonProps: { danger: true },
-          onOk: () => {
-            // Tasdiqlash oynasi yopilgandan keyin asosiy ogohlantirish.
-            setTimeout(doDelete, 100);
-          },
-        });
-      } else {
-        doDelete();
-      }
-    },
     handleAdminAdjustBalance: (e: React.FormEvent) => {
       e.preventDefault();
       adjustBalanceMutation.mutate();
@@ -909,6 +827,70 @@ export function useAdminData(params: {
           } catch {
             // Xato banner orqali ko'rinadi (masalan "buyurtmalari bor").
             // Oyna yopilsin — aks holda banner ortida qolib ketardi.
+          }
+        },
+      });
+    },
+    handleDeleteStore: (storeId: string) => {
+      modal.confirm({
+        title: 'Do\'konni o\'chirish',
+        content: 'Haqiqatan ham ushbu do\'konni o\'chirmoqchimisiz?',
+        okText: 'Ha, o\'chirish',
+        cancelText: 'Bekor qilish',
+        okButtonProps: { danger: true },
+        onOk: async () => {
+          try {
+            await deleteStoreMutation.mutateAsync({ id: storeId, force: false });
+          } catch (err: any) {
+            // Agar balans harakatlari tufayli xato bersa va uni force bilan o'chirish mumkin bo'lsa:
+            if (err?.message?.includes('balans harakatlari bor') || err?.message?.includes('harakatlari bor')) {
+              modal.confirm({
+                title: 'Tranzaksiyalar bilan birga o\'chirish',
+                content: 'Ushbu do\'konda balans harakatlari mavjud. Ularni ham birga o\'chirib tashlamoqchimisiz?',
+                okText: 'Ha, force o\'chirish',
+                cancelText: 'Bekor qilish',
+                okButtonProps: { danger: true },
+                onOk: async () => {
+                  try {
+                    await deleteStoreMutation.mutateAsync({ id: storeId, force: true });
+                  } catch {
+                    // Xatolik allaqachon mutation orqali banner/toast'da ko'rsatilgan
+                  }
+                }
+              });
+            }
+          }
+        },
+      });
+    },
+    handleDeleteCourier: (courierId: string) => {
+      modal.confirm({
+        title: 'Kuryerni o\'chirish',
+        content: 'Haqiqatan ham ushbu kuryerni o\'chirmoqchimisiz?',
+        okText: 'Ha, o\'chirish',
+        cancelText: 'Bekor qilish',
+        okButtonProps: { danger: true },
+        onOk: async () => {
+          try {
+            await deleteCourierMutation.mutateAsync({ id: courierId, force: false });
+          } catch (err: any) {
+            // Agar balans harakatlari tufayli xato bersa va uni force bilan o'chirish mumkin bo'lsa:
+            if (err?.message?.includes('balans harakatlari bor') || err?.message?.includes('harakatlari bor')) {
+              modal.confirm({
+                title: 'Tranzaksiyalar bilan birga o\'chirish',
+                content: 'Ushbu kuryerda balans harakatlari mavjud. Ularni ham birga o\'chirib tashlamoqchimisiz?',
+                okText: 'Ha, force o\'chirish',
+                cancelText: 'Bekor qilish',
+                okButtonProps: { danger: true },
+                onOk: async () => {
+                  try {
+                    await deleteCourierMutation.mutateAsync({ id: courierId, force: true });
+                  } catch {
+                    // Xatolik allaqachon mutation orqali banner/toast'da ko'rsatilgan
+                  }
+                }
+              });
+            }
           }
         },
       });

@@ -73,14 +73,14 @@ const useAppState = () => {
   });
 
   /**
-   * Buyurtmalar ro'yxati va tarixi — pagination bilan (oxirgi 20 ta).
+   * Buyurtmalar ro'yxati va tarixi — pagination bilan (oxirgi 10 ta).
    */
   const ordersInfiniteQuery = useInfiniteQuery({
     queryKey: ['app', 'orders', role],
     enabled: Boolean(session) && !isAdmin && !isSuperAdmin,
     initialPageParam: 1,
     queryFn: async ({ pageParam = 1 }) => {
-      const res = await fetchApi(`/orders?page=${pageParam}&limit=20`);
+      const res = await fetchApi(`/orders?page=${pageParam}&limit=10`);
       return {
         data: res.data ?? [],
         meta: res.meta as PaginationMeta | undefined,
@@ -96,14 +96,14 @@ const useAppState = () => {
 
   /**
    * Balans tarixi — do'konchi/kuryer uchun (mijozda balans yo'q).
-   * Pagination bilan (oxirgi 20 ta tranzaksiya).
+   * Pagination bilan (oxirgi 10 ta tranzaksiya).
    */
   const historyQuery = useInfiniteQuery({
     queryKey: ['app', 'transactions'],
     enabled: (isStoreOwner || isCourier) && Boolean(session),
     initialPageParam: 1,
     queryFn: async ({ pageParam = 1 }) => {
-      const res = await fetchApi(`/balances/me/transactions?page=${pageParam}&limit=20`);
+      const res = await fetchApi(`/balances/me/transactions?page=${pageParam}&limit=10`);
       return {
         data: res.data ?? [],
         meta: res.meta as PaginationMeta | undefined,

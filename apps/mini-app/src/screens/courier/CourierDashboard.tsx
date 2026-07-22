@@ -34,8 +34,6 @@ export interface CourierDashboardProps {
   onToggleOnline: () => void;
   onAccept: (orderId: string) => void;
   onReject: (orderId: string) => void;
-  onPickup: (orderId: string) => void;
-  onTransit: (orderId: string) => void;
   onDeliver: (orderId: string) => void;
   onFail: (orderId: string, reason: string) => void;
   onOpenOrder: (orderId: string) => void;
@@ -207,8 +205,6 @@ export function CourierDashboard(props: CourierDashboardProps) {
                   <ActiveDeliveryActions
                     order={order}
                     loading={actionLoading}
-                    onPickup={() => props.onPickup(order.id)}
-                    onTransit={() => props.onTransit(order.id)}
                     onDeliver={async () => {
                       const ok = await confirmAction('Buyurtma yetkazildi deb belgilansinmi?');
                       if (!ok) return;

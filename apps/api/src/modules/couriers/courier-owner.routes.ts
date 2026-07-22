@@ -91,39 +91,6 @@ export async function courierOwnerRoutes(fastify: FastifyInstance): Promise<void
     },
   );
 
-  // ── POST /orders/:id/pickup — Buyurtmani do'kondan olish ────────────
-  fastify.post(
-    '/orders/:id/pickup',
-    {
-      preHandler: [
-        fastify.requireAuth,
-        fastify.requirePermission(Permission.ORDER_UPDATE_DELIVERY_STATUS),
-      ],
-    },
-    async (request, reply) => {
-      const auth = getAuth(request);
-      const { id } = idParamSchema.parse(request.params);
-      const data = await fastify.orderService.pickupOrder(auth, id);
-      return reply.send({ data });
-    },
-  );
-
-  // ── POST /orders/:id/transit — Yo'lga chiqish (IN_TRANSIT) ───────────
-  fastify.post(
-    '/orders/:id/transit',
-    {
-      preHandler: [
-        fastify.requireAuth,
-        fastify.requirePermission(Permission.ORDER_UPDATE_DELIVERY_STATUS),
-      ],
-    },
-    async (request, reply) => {
-      const auth = getAuth(request);
-      const { id } = idParamSchema.parse(request.params);
-      const data = await fastify.orderService.startTransit(auth, id);
-      return reply.send({ data });
-    },
-  );
 
   // ── POST /orders/:id/deliver — Yetkazish (Muvaffaqiyatli yakunlash) ──
   fastify.post(

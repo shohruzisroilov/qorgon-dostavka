@@ -6,19 +6,20 @@ import { PhoneLink, type OrderView } from '../shared';
  *
  * Mijoz telefoni shu yerda — kuryer buyurtmani allaqachon qabul qilgan.
  * Do'kon telefoni ham shu yerda — olib ketishda kerak bo'lishi mumkin.
+ *
+ * Ilgari bu yerda "Oldim"/"Yo'ldaman" degan oraliq tugmalar ham bor
+ * edi — ular buyurtma HOLATINI o'zgartirmasdi, faqat tarixga eslatma
+ * qo'shardi. Ikkita ortiqcha bosishdan boshqa foyda bermagani uchun
+ * olib tashlandi — kuryer to'g'ridan-to'g'ri "Yetkazdim" bosadi.
  */
 export function ActiveDeliveryActions({
   order,
   loading,
-  onPickup,
-  onTransit,
   onDeliver,
   onFail,
 }: {
   order: OrderView;
   loading: boolean;
-  onPickup: () => void;
-  onTransit: () => void;
   onDeliver: () => void;
   onFail: () => void;
 }) {
@@ -37,15 +38,6 @@ export function ActiveDeliveryActions({
           <PhoneLink phone={order.customerPhone} />
         </div>
       )}
-
-      <div className="qd-inline">
-        <Button size="sm" block loading={loading} onClick={onPickup}>
-          Oldim
-        </Button>
-        <Button size="sm" block loading={loading} onClick={onTransit}>
-          Yo'ldaman
-        </Button>
-      </div>
 
       <div className="qd-inline">
         <Button variant="primary" size="sm" block loading={loading} onClick={onDeliver}>

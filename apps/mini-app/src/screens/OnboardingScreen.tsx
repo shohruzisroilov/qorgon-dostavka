@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Card, Field, Screen } from '@qorgon/design';
+import { Field, Screen } from '@qorgon/design';
 import { useAuth } from '../context/AuthContext';
 import { useMainButton } from '../telegram/useTelegramButtons';
 import { haptic } from '../telegram/telegram';
@@ -134,13 +134,6 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
   return (
     <Screen>
       <h1 className="app-top__greeting">Xush kelibsiz{firstName ? `, ${firstName}` : ''}!</h1>
-
-      <Card>
-        <p className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
-          Buyurtma berishni boshlash uchun ma'lumotlaringizni to'ldiring va
-          mahallangizni tanlang. Do'konlar mahallangizga qarab ko'rsatiladi.
-        </p>
-      </Card>
 
       <Field
         label="Ismingiz"

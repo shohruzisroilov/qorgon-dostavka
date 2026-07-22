@@ -2,13 +2,30 @@ import { useState } from 'react';
 import { Button, Field, Sheet } from '@qorgon/design';
 import type { OrderView } from '../shared';
 
+/**
+ * Do'konchi buyurtmani to'xtatadi.
+ *
+ * Bitta oyna ikki holatga xizmat qiladi, chunki server uchun ikkalasi
+ * ham bir xil amal — buyurtma sabab bilan CANCELLED ga o'tadi:
+ *
+ *   `reject` — do'kon hali tasdiqlamagan (taymer ketmoqda).
+ *   `cancel` — tasdiqlangan buyurtma keyin to'xtatilyapti: kuryer
+ *              topilmadi yoki mijoz qo'ng'iroq qilib voz kechdi.
+ *
+ * Matnlar ajratilgan: "rad etish" tasdiqlangan buyurtmada noto'g'ri
+ * eshitiladi va do'konchi tugmani bosishga ikkilanadi. Tayyor sabablar
+ * ham har bosqichda boshqacha — kuryer topilmagani faqat tasdiqdan
+ * keyin bo'ladigan holat.
+ */
 export function RejectSheet({
   order,
+  mode = 'reject',
   loading,
   onClose,
   onSubmit,
 }: {
   order: OrderView | null;
+  mode?: 'reject' | 'cancel';
   loading: boolean;
   onClose: () => void;
   onSubmit: (reason: string) => void;
@@ -16,19 +33,28 @@ export function RejectSheet({
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  // Tayyor sabablar — do'konchi taymer ketayotganda matn yozib
-  // o'tirmasligi kerak.
-  const presets = ['Mahsulot tugagan', 'Hozir band', 'Manzil juda uzoq'];
+  const isCancel = mode === 'cancel';
+
+  // Tayyor sabablar — do'konchi matn yozib o'tirmasligi kerak.
+  const presets = isCancel
+    ? ['Kuryer topilmadi', 'Mijoz voz kechdi', 'Mahsulot tugagan']
+    : ['Mahsulot tugagan', 'Hozir band', 'Manzil juda uzoq'];
+
+  const close = () => {
+    setReason('');
+    setError(null);
+    onClose();
+  };
 
   return (
     <Sheet
       open={!!order}
-      title="Buyurtmani rad etish"
+      title={isCancel ? 'Buyurtmani bekor qilish' : 'Buyurtmani rad etish'}
       description="Mijoz sababni ko'radi."
-      onClose={onClose}
+      onClose={close}
       footer={
         <>
-          <Button block onClick={onClose}>
+          <Button block onClick={close}>
             Orqaga
           </Button>
           <Button
@@ -45,7 +71,7 @@ export function RejectSheet({
               setReason('');
             }}
           >
-            Rad etish
+            {isCancel ? 'Bekor qilish' : 'Rad etish'}
           </Button>
         </>
       }
@@ -61,7 +87,7 @@ export function RejectSheet({
       <Field
         label="Sabab"
         multiline
-        placeholder="Nima uchun rad etilyapti?"
+        placeholder={isCancel ? 'Nima uchun bekor qilinyapti?' : 'Nima uchun rad etilyapti?'}
         value={reason}
         error={error}
         onChange={(e) => setReason(e.currentTarget.value)}
@@ -69,4 +95,3 @@ export function RejectSheet({
     </Sheet>
   );
 }
-

@@ -113,3 +113,42 @@ describe('StoreDashboard — soddalashtirilgan qabul qilish', () => {
     expect(screen.queryByText(/\+998901234567/)).toBeNull();
   });
 });
+
+/**
+ * Jarayondagi buyurtmani bekor qilish.
+ *
+ * Kuryer topilmasa yoki mijoz telefon qilib voz kechsa, do'konchi
+ * buyurtmani sabab bilan to'xtatadi. Sabab MAJBURIY — mijoz aynan
+ * shuni ko'radi, sababsiz bekor qilish esa uni telefon qilishga
+ * majbur qiladi va butun maqsadni yo'qqa chiqaradi.
+ */
+describe('StoreDashboard — jarayondagi buyurtmani bekor qilish', () => {
+  const activeOrder = {
+    ...baseOrder,
+    id: 'o9',
+    status: OrderStatus.STORE_ACCEPTED,
+    customerName: 'Alisher',
+    customerPhone: '+998901234567',
+  };
+
+  it('sabab bilan bekor qiladi', async () => {
+    const user = userEvent.setup();
+    const props = setup({ orders: [activeOrder] as never });
+
+    await user.click(screen.getByRole('button', { name: /Bekor qilish/i }));
+    await user.click(screen.getByRole('button', { name: /Kuryer topilmadi/i }));
+    await user.click(screen.getAllByRole('button', { name: /^Bekor qilish$/i }).at(-1)!);
+
+    expect(props.onRejectOrder).toHaveBeenCalledWith('o9', 'Kuryer topilmadi');
+  });
+
+  it('sababsiz bekor qilishga YO\'L QO\'YMAYDI', async () => {
+    const user = userEvent.setup();
+    const props = setup({ orders: [activeOrder] as never });
+
+    await user.click(screen.getByRole('button', { name: /Bekor qilish/i }));
+    await user.click(screen.getAllByRole('button', { name: /^Bekor qilish$/i }).at(-1)!);
+
+    expect(props.onRejectOrder).not.toHaveBeenCalled();
+  });
+});

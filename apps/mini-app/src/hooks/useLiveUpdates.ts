@@ -3,6 +3,7 @@ import { RealtimeEvent } from '@qorgon/types';
 import type {
   BalanceChangedPayload,
   OrderEventPayload,
+  OrderStatusChangedPayload,
   OrderTimerPayload,
 } from '@qorgon/types';
 import { useRealtime, type RealtimeStatus } from './useRealtime';
@@ -148,7 +149,10 @@ export function useLiveUpdates(params: {
         // Payload shakli `@qorgon/types` da server bilan BIRGA e'lon
         // qilingan — shuning uchun bu yerda `any` emas, aniq tip
         // ishlatiladi. Nom o'zgarsa, typecheck shu yerda qizaradi.
-        const payload = data as OrderEventPayload & OrderTimerPayload & BalanceChangedPayload;
+        const payload = data as OrderEventPayload &
+          OrderStatusChangedPayload &
+          OrderTimerPayload &
+          BalanceChangedPayload;
 
         switch (type) {
           case RealtimeEvent.STORE_ORDER_RECEIVED:
@@ -241,9 +245,25 @@ export function useLiveUpdates(params: {
             onRefresh();
             break;
 
+          case RealtimeEvent.STORE_ORDER_REJECTED:
+            // Buyurtma to'xtadi — mijoz uchun bu eng muhim xabar, va
+            // SABABSIZ u foydasiz: do'kon nima uchun to'xtatganini
+            // bilmagan mijoz baribir qo'ng'iroq qiladi. Ilgari bu
+            // hodisa jimgina yangilanish qilardi va sabab faqat
+            // buyurtma tafsilotini ochgandagina ko'rinardi.
+            setLiveNotification({
+              message: 'Buyurtma bekor qilindi',
+              sub: payload.reason
+                ? `Sabab: ${payload.reason}`
+                : `Kod: #${payload.orderCode}`,
+            });
+            playNotificationSound('info');
+            haptic.warning();
+            onRefresh();
+            break;
+
           case RealtimeEvent.ORDER_STATUS_CHANGED:
           case RealtimeEvent.ORDER_CREATED:
-          case RealtimeEvent.STORE_ORDER_REJECTED:
             onRefresh();
             break;
         }

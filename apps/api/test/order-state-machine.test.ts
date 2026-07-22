@@ -154,3 +154,57 @@ describe('mijoz bekor qilish oynasi', () => {
     expect(canCustomerCancel(OrderStatus.IN_PROGRESS)).toBe(false);
   });
 });
+
+/**
+ * Do'kon buyurtmani tasdiqlagandan KEYIN ham to'xtata olishi.
+ *
+ * ══════════════════════════════════════════════════════════════════════
+ *  Nega bu test bor
+ *
+ *  Amaliyotda buyurtma ikki sababdan tasdiqlangandan keyin to'xtaydi:
+ *  kuryer topilmaydi, yoki mijoz qo'ng'iroq qilib voz kechadi. Ikkala
+ *  holatda ham do'konchi buyurtmani sabab bilan bekor qiladi.
+ *
+ *  Bu o'tishlar jadvalda bor, lekin ular UI'da yangi ochilgani uchun
+ *  bexosdan olib tashlanishi mumkin — o'shanda do'konchi buyurtmani
+ *  to'xtatolmay qoladi va u ro'yxatda abadiy osilib turadi.
+ * ══════════════════════════════════════════════════════════════════════
+ */
+describe('do\'kon jarayondagi buyurtmani bekor qiladi', () => {
+  const activeStages = [
+    OrderStatus.STORE_ACCEPTED,
+    OrderStatus.COURIER_SEARCHING,
+    OrderStatus.COURIER_ASSIGNED,
+    OrderStatus.IN_PROGRESS,
+  ];
+
+  it('har qanday faol bosqichdan bekor qilish mumkin', () => {
+    for (const from of activeStages) {
+      expect(canTransition(from, OrderStatus.CANCELLED), from).toBe(true);
+    }
+  });
+
+  it('do\'kon egasi bu o\'tishni bajara oladi', () => {
+    for (const from of activeStages) {
+      expect(() =>
+        assertTransition({
+          from,
+          to: OrderStatus.CANCELLED,
+          actorRole: RoleName.STORE_OWNER,
+          orderId: 'o1',
+        }),
+      ).not.toThrow();
+    }
+  });
+
+  it('yakunlangan buyurtmani bekor qilib bo\'lmaydi', () => {
+    expect(() =>
+      assertTransition({
+        from: OrderStatus.COMPLETED,
+        to: OrderStatus.CANCELLED,
+        actorRole: RoleName.STORE_OWNER,
+        orderId: 'o1',
+      }),
+    ).toThrow();
+  });
+});

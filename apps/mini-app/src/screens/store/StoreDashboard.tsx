@@ -53,6 +53,7 @@ export function StoreDashboard(props: StoreDashboardProps) {
   } = props;
 
   const [rejecting, setRejecting] = useState<OrderView | null>(null);
+  const [cancelling, setCancelling] = useState<OrderView | null>(null);
   const [assigning, setAssigning] = useState<OrderView | null>(null);
 
   const waiting = orders.filter((o) => o.status === OrderStatus.WAITING_FOR_STORE);
@@ -281,6 +282,15 @@ export function StoreDashboard(props: StoreDashboardProps) {
                       Kuryer: {order.courierName}
                     </span>
                   )}
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    block
+                    style={{ marginTop: 'var(--sp-2)' }}
+                    onClick={() => setCancelling(order)}
+                  >
+                    Bekor qilish
+                  </Button>
                 </OrderCard>
               ))
             )}
@@ -296,6 +306,19 @@ export function StoreDashboard(props: StoreDashboardProps) {
           if (!rejecting) return;
           props.onRejectOrder(rejecting.id, reason);
           setRejecting(null);
+        }}
+      />
+
+      <RejectSheet
+        order={cancelling}
+        mode="cancel"
+        loading={actionLoading}
+        onClose={() => setCancelling(null)}
+        onSubmit={(reason) => {
+          if (!cancelling) return;
+          haptic.warning();
+          props.onRejectOrder(cancelling.id, reason);
+          setCancelling(null);
         }}
       />
 

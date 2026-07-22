@@ -575,7 +575,7 @@ textarea.qd-field__input {
   margin: 0 auto;
   min-height: 100vh;
   padding: calc(var(--tg-top) + var(--sp-4)) var(--sp-4)
-           calc(var(--tg-bottom) + var(--sp-8));
+           calc(var(--tg-bottom) + var(--sp-8) + 64px);
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);

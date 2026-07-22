@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Card, Field, Screen, Section } from '@qorgon/design';
+import { Card, Field, Screen, Section } from '@qorgon/design';
 import { useAuth } from '../context/AuthContext';
 import { useMainButton, useBackButton } from '../telegram/useTelegramButtons';
 import { haptic } from '../telegram/telegram';
@@ -8,6 +8,40 @@ interface NeighborhoodOption {
   id: string;
   name: string;
   region?: string | null;
+}
+
+function formatUzPhone(value: string): string {
+  let input = value.replace(/[^\d+]/g, '');
+
+  if (!input.startsWith('+')) {
+    if (input.startsWith('998')) {
+      input = '+' + input;
+    } else if (input.length > 0) {
+      input = '+998' + input;
+    } else {
+      input = '+998';
+    }
+  }
+
+  const prefix = '+998';
+  let rest = input.substring(4).replace(/\D/g, '');
+  rest = rest.substring(0, 9);
+
+  let formatted = prefix;
+  if (rest.length > 0) {
+    const code = rest.substring(0, 2);
+    formatted += ` (${code}`;
+    if (rest.length > 2) {
+      formatted += `) ${rest.substring(2, 5)}`;
+      if (rest.length > 5) {
+        formatted += `-${rest.substring(5, 7)}`;
+        if (rest.length > 7) {
+          formatted += `-${rest.substring(7, 9)}`;
+        }
+      }
+    }
+  }
+  return formatted;
 }
 
 const PHONE_RE = /^\+998\d{9}$/;
@@ -45,7 +79,9 @@ export function EditProfileScreen({
 
   const [firstName, setFirstName] = useState(session?.user.firstName ?? '');
   const [lastName, setLastName] = useState(session?.user.lastName ?? '');
-  const [phone, setPhone] = useState(session?.user.phoneNumber ?? '+998');
+  const [phone, setPhone] = useState(
+    session?.user.phoneNumber ? formatUzPhone(session.user.phoneNumber) : '+998'
+  );
   const [neighborhoodId, setNeighborhoodId] = useState<string | null>(
     session?.role?.neighborhoodId ?? null,
   );
@@ -149,52 +185,64 @@ export function EditProfileScreen({
 
       <Field
         label="Telefon raqamingiz"
-        placeholder="+998 90 123 45 67"
+        placeholder="+998 (90) 123-45-67"
         value={phone}
         type="tel"
         inputMode="tel"
         disabled={submitting}
         hint="+998 bilan boshlanadi"
         onChange={(e) => {
-          setPhone(e.currentTarget.value);
+          const formatted = formatUzPhone(e.currentTarget.value);
+          setPhone(formatted);
           setFormError(null);
         }}
       />
 
       {isCustomer ? (
-        <Section title="Mahallangiz">
+        <div className="qd-field">
+          <label className="qd-field__label">Mahallangiz</label>
           {listLoading ? (
             <p className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
               Mahallalar yuklanmoqda…
             </p>
           ) : listError ? (
-            <p className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
-              {listError}
-            </p>
+            <p className="qd-field__error">{listError}</p>
           ) : neighborhoods.length === 0 ? (
             <p className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
               Hozircha mahalla qo'shilmagan.
             </p>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-2)' }}>
+            <select
+              className="qd-field__input"
+              value={neighborhoodId ?? ''}
+              disabled={submitting}
+              style={{
+                appearance: 'none',
+                backgroundImage: `url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='m6 9 6 6 6-6'/%3e%3c/svg%3e")`,
+                backgroundRepeat: 'no-repeat',
+                backgroundPosition: 'right 12px center',
+                backgroundSize: '16px',
+                paddingRight: '32px',
+                color: neighborhoodId ? 'var(--ink)' : 'var(--ink-muted)',
+              }}
+              onChange={(e) => {
+                const val = e.target.value;
+                setNeighborhoodId(val ? val : null);
+                setFormError(null);
+                haptic.tap();
+              }}
+            >
+              <option value="" disabled style={{ color: 'var(--ink-muted)' }}>
+                Mahallangizni tanlang
+              </option>
               {neighborhoods.map((n) => (
-                <Button
-                  key={n.id}
-                  block
-                  variant={neighborhoodId === n.id ? 'primary' : 'secondary'}
-                  disabled={submitting}
-                  onClick={() => {
-                    setNeighborhoodId(n.id);
-                    setFormError(null);
-                    haptic.tap();
-                  }}
-                >
+                <option key={n.id} value={n.id} style={{ background: 'var(--surface)', color: 'var(--ink)' }}>
                   {n.name}
-                </Button>
+                </option>
               ))}
-            </div>
+            </select>
           )}
-        </Section>
+        </div>
       ) : (
         // Kuryer/do'konchi: mahalla qulflangan, faqat ko'rsatiladi.
         <Section title="Mahallangiz">

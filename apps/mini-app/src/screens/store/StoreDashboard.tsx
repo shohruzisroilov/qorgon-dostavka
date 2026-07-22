@@ -193,32 +193,6 @@ export function StoreDashboard(props: StoreDashboardProps) {
                     )}
                   </div>
 
-                  {/*
-                    Qo'ng'iroq — BIRINCHI amal, "Qabul qilish" dan ham oldin.
-
-                    Mijoz nima olishini va summani yozmaydi; ular telefonda
-                    kelishiladi. Ya'ni do'konchi avval qo'ng'iroq qilmasdan
-                    turib "Qabul qilish" ni bosa olmaydi — narx so'raladigan
-                    oynada yozadigan summasi bo'lmaydi. Shuning uchun tugma
-                    alohida qatorda va to'liq kenglikda.
-                  */}
-                  {order.customerPhone && (
-                    <div style={{ marginTop: 'var(--sp-4)' }}>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        block
-                        icon={<Glyph.Phone />}
-                        onClick={() => {
-                          haptic.tap();
-                          window.location.href = `tel:${order.customerPhone}`;
-                        }}
-                      >
-                        Mijozga qo'ng'iroq qilish
-                      </Button>
-                    </div>
-                  )}
-
                   <div
                     className="qd-stack"
                     style={{

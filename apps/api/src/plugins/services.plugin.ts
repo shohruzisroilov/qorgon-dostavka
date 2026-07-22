@@ -101,13 +101,11 @@ async function servicesPlugin(fastify: FastifyInstance): Promise<void> {
   );
   fastify.decorate('passwordService', passwordService);
 
-  fastify.decorate(
-    'telegramBotService',
-    new TelegramBotService({
-      botToken: env.TELEGRAM_BOT_TOKEN,
-      miniAppUrl: env.TELEGRAM_MINI_APP_URL,
-    }),
-  );
+  const telegramBotService = new TelegramBotService({
+    botToken: env.TELEGRAM_BOT_TOKEN,
+    miniAppUrl: env.TELEGRAM_MINI_APP_URL,
+  });
+  fastify.decorate('telegramBotService', telegramBotService);
 
   const auditService = new AuditService(prisma);
   fastify.decorate('auditService', auditService);
@@ -154,6 +152,7 @@ async function servicesPlugin(fastify: FastifyInstance): Promise<void> {
     settingsService,
     balanceService,
     realtimePublisher,
+    telegramBotService,
   );
 
   fastify.decorate('settingsService', settingsService);

@@ -18,6 +18,7 @@ import { StoreService } from '../stores/store.service';
 import { SettingsService } from '../settings/settings.service';
 import { BalanceService } from '../balances/balance.service';
 import { RealtimePublisher } from '../websocket/realtime.publisher';
+import { TelegramBotService } from '../telegram-bot/telegram-bot.service';
 import {
   ORDER_INCLUDE,
   toOrderDto,
@@ -36,7 +37,47 @@ export class OrderService {
     private readonly settingsService: SettingsService,
     private readonly balanceService: BalanceService,
     private readonly realtime: RealtimePublisher,
+    /**
+     * Ixtiyoriy: Telegram push bildirishnomasi uchun.
+     *
+     * `undefined` bo'lsa (testlarda), push jimgina o'tkazib
+     * yuboriladi — real-time oqim (`realtime`) baribir ishlayveradi,
+     * faqat mini-app yopiq bo'lganda push kelmaydi.
+     */
+    private readonly telegramBot?: TelegramBotService,
   ) {}
+
+  /**
+   * Do'kon egasiga yoki kuryerga Telegram orqali push yuboradi.
+   *
+   * Mini App yopiq bo'lsa WebSocket va undagi ovoz umuman ishlamaydi —
+   * shu yerdan yuborilgan xabar Telegram'ning o'z push+ovoz tizimi
+   * bilan yetib boradi. Xato (telegramId yo'q, tarmoq nosozligi)
+   * buyurtma oqimini TO'XTATMASLIGI kerak, shuning uchun jimgina
+   * yutiladi — buyurtma bari bir yaratiladi/biriktiriladi, faqat
+   * bildirishnoma yetib bormay qolishi mumkin.
+   */
+  private async pushNotify(
+    where: { storeId: string } | { courierId: string },
+    text: string,
+  ): Promise<void> {
+    if (!this.telegramBot) return;
+
+    try {
+      const userRole = await this.prisma.userRole.findFirst({
+        where,
+        select: { user: { select: { telegramId: true } } },
+      });
+
+      const telegramId = userRole?.user.telegramId;
+      if (!telegramId) return;
+
+      await this.telegramBot.sendMessage(Number(telegramId), text);
+    } catch {
+      // Push muvaffaqiyatsiz bo'lsa ham buyurtma oqimi davom etadi —
+      // real-time WebSocket allaqachon yuborilgan.
+    }
+  }
 
   // ═══════════════════════════════════════════════════════════════════
   // REAL-TIME
@@ -131,6 +172,10 @@ export class OrderService {
       order: snapshot,
       fromStatus: null,
     });
+    void this.pushNotify(
+      { storeId: order.storeId },
+      `🛎 Yangi buyurtma! Kod: #${order.orderCode}. Javob berish uchun ilovani oching.`,
+    );
 
     return toOrderDto(order, auth);
   }
@@ -638,6 +683,10 @@ export class OrderService {
     const snapshot = toOrderSnapshot(updated);
     this.realtime.courierAssigned(snapshot);
     this.realtime.statusChanged({ order: snapshot, fromStatus: current });
+    void this.pushNotify(
+      { courierId },
+      `🚴 Sizga yangi taklif! Do'kon: ${snapshot.storeName}. Ilovani oching.`,
+    );
 
     return toOrderDto(updated, auth);
   }

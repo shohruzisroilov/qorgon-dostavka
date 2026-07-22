@@ -1,0 +1,160 @@
+import { describe, it, expect, vi } from 'vitest';
+import { OrderStatus, RoleName, UserRoleStatus } from '@qorgon/types';
+import { OrderService } from '../src/modules/orders/order.service';
+
+/**
+ * Buyurtma hodisalarida Telegram push bildirishnomasi.
+ *
+ * ══════════════════════════════════════════════════════════════════════
+ *  Nega bu test bor
+ *
+ *  Mini App'dagi ovoz Web Audio API bilan ishlaydi — u faqat ilova
+ *  OCHIQ bo'lganda ishlaydi. Do'konchi yoki kuryer Telegram'ni yopib
+ *  qo'ysa, WebSocket uziladi va hech qanday ovoz chiqmaydi. Shuning
+ *  uchun yangi buyurtma va yangi taklif alohida Telegram xabari
+ *  orqali ham yuboriladi — bu Telegram'ning o'z push+ovoz tizimidan
+ *  foydalanadi va ilova yopiq bo'lsa ham yetib boradi.
+ *
+ *  `telegramBot` konstruktorda IXTIYORIY — testlarning aksari uni
+ *  bermaydi. Shu holatda push jimgina o'tkazib yuborilishi (xato
+ *  tashlamasligi) ham shu yerda mahkamlangan, aks holda mavjud
+ *  testlarning barchasi buzilardi.
+ * ══════════════════════════════════════════════════════════════════════
+ */
+
+function mockAuth(role: RoleName, storeId: string | null = null): any {
+  return {
+    userId: 'test-user-id',
+    roles: [{ role, status: UserRoleStatus.ACTIVE, storeId, courierId: null }],
+    activeRole: { role, neighborhoodId: 'neighborhood-1', storeId, courierId: null },
+    permissions: new Set(['order:assign_courier']),
+  };
+}
+
+const noopRealtime: any = {
+  orderCreated: vi.fn(),
+  storeAccepted: vi.fn(),
+  storeRejected: vi.fn(),
+  courierAssigned: vi.fn(),
+  courierAccepted: vi.fn(),
+  courierRejected: vi.fn(),
+  statusChanged: vi.fn(),
+  timerTick: vi.fn(),
+  timerExpired: vi.fn(),
+  balanceChanged: vi.fn(),
+};
+
+function buildAssignCourierService(telegramBot?: any) {
+  const orderId = 'order-1';
+  const courierId = 'courier-1';
+  const storeId = 'store-1';
+
+  const orderData = {
+    id: orderId,
+    storeId,
+    status: OrderStatus.STORE_ACCEPTED,
+    neighborhoodId: 'neighborhood-1',
+  };
+  const updatedOrderData = {
+    ...orderData,
+    status: OrderStatus.COURIER_ASSIGNED,
+    courierId,
+    orderCode: '123456',
+    subtotalAmount: { toString: () => '0' },
+    deliveryFee: { toString: () => '0' },
+    totalAmount: { toString: () => '0' },
+    deliveryAddress: null,
+    customerNote: null,
+    createdAt: new Date(),
+    expiresAt: null,
+    confirmedAt: null,
+    completedAt: null,
+    cancelledAt: null,
+    store: { name: 'Test Store', phoneNumber: '1234' },
+    courier: { id: courierId, fullName: 'Test Courier', phoneNumber: '5678' },
+    customer: { firstName: 'John', lastName: 'Doe', phoneNumber: '9999' },
+  };
+
+  const prisma: any = {
+    order: {
+      findUnique: vi.fn().mockResolvedValue(orderData),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      findUniqueOrThrow: vi.fn().mockResolvedValue(updatedOrderData),
+    },
+    orderStatusHistory: { create: vi.fn().mockResolvedValue({}) },
+    userRole: {
+      findFirst: vi.fn().mockResolvedValue({ user: { telegramId: 555n } }),
+    },
+    $transaction: vi.fn().mockImplementation((cb) => cb(prisma)),
+  };
+
+  const service = new OrderService(
+    prisma,
+    {} as any,
+    {} as any,
+    {} as any,
+    {} as any,
+    noopRealtime,
+    telegramBot,
+  );
+
+  const auth = mockAuth(RoleName.STORE_OWNER, storeId);
+  const assertCourierAssignable = vi.fn().mockResolvedValue({ id: courierId, fullName: 'Test Courier' });
+
+  return { service, prisma, auth, orderId, courierId, assertCourierAssignable };
+}
+
+describe('OrderService — Telegram push bildirishnomasi', () => {
+  it('kuryer biriktirilganda uning telegramId siga xabar yuboriladi', async () => {
+    const telegramBot: any = { sendMessage: vi.fn().mockResolvedValue(true) };
+    const { service, prisma, auth, orderId, courierId, assertCourierAssignable } =
+      buildAssignCourierService(telegramBot);
+
+    await service.assignCourier(auth, orderId, courierId, assertCourierAssignable);
+    // pushNotify `void` bilan chaqiriladi — mikrotasklarning
+    // tugashini kutamiz.
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(prisma.userRole.findFirst).toHaveBeenCalledWith({
+      where: { courierId },
+      select: { user: { select: { telegramId: true } } },
+    });
+    expect(telegramBot.sendMessage).toHaveBeenCalledWith(555, expect.stringContaining('Test Store'));
+  });
+
+  it('telegramBot berilmagan bo\'lsa (testlardagi odatiy holat) xato tashlamaydi', async () => {
+    const { service, prisma, auth, orderId, courierId, assertCourierAssignable } =
+      buildAssignCourierService(undefined);
+
+    await expect(
+      service.assignCourier(auth, orderId, courierId, assertCourierAssignable),
+    ).resolves.toBeDefined();
+    await new Promise((resolve) => setImmediate(resolve));
+
+    // `telegramBot` yo'q bo'lsa, DB'ga qo'shimcha so'rov ham
+    // yuborilmasligi kerak — ortiqcha ish yo'q.
+    expect(prisma.userRole.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('foydalanuvchida telegramId bo\'lmasa jimgina o\'tkazib yuboradi', async () => {
+    const telegramBot: any = { sendMessage: vi.fn().mockResolvedValue(true) };
+    const { service, prisma, auth, orderId, courierId, assertCourierAssignable } =
+      buildAssignCourierService(telegramBot);
+    prisma.userRole.findFirst.mockResolvedValue({ user: { telegramId: null } });
+
+    await service.assignCourier(auth, orderId, courierId, assertCourierAssignable);
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(telegramBot.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('Telegram API xato bersa ham buyurtma oqimi buzilmaydi', async () => {
+    const telegramBot: any = { sendMessage: vi.fn().mockRejectedValue(new Error('network')) };
+    const { service, auth, orderId, courierId, assertCourierAssignable } =
+      buildAssignCourierService(telegramBot);
+
+    await expect(
+      service.assignCourier(auth, orderId, courierId, assertCourierAssignable),
+    ).resolves.toBeDefined();
+  });
+});

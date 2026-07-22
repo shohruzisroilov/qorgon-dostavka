@@ -74,19 +74,46 @@ export function ProfileScreen({
       <h1 className="app-top__greeting">Profil</h1>
 
       <Card>
-        <div className="qd-stack">
-          <span style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-title)', fontWeight: 600 }}>
-            {fullName}
-          </span>
-          {phone && (
-            <span className="qd-muted" data-selectable>
-              {formatPhone(phone)}
+        <div className="qd-spread" style={{ alignItems: 'flex-start' }}>
+          <div className="qd-stack">
+            <span style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-title)', fontWeight: 600 }}>
+              {fullName}
             </span>
-          )}
-          {neighborhoodName && (
-            <span className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
-              {neighborhoodName}
-            </span>
+            {phone && (
+              <span className="qd-muted" data-selectable>
+                {formatPhone(phone)}
+              </span>
+            )}
+            {neighborhoodName && (
+              <span className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
+                {neighborhoodName}
+              </span>
+            )}
+          </div>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={onEdit}
+              title="Profilni tahrirlash"
+              aria-label="Profilni tahrirlash"
+              style={{
+                background: 'rgba(255, 255, 255, 0.08)',
+                border: '1px solid var(--border)',
+                borderRadius: '50%',
+                width: 36,
+                height: 36,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--brand)',
+                cursor: 'pointer',
+                transition: 'all 0.18s ease',
+                padding: 0,
+                flexShrink: 0,
+              }}
+            >
+              <Glyph.Edit />
+            </button>
           )}
         </div>
       </Card>
@@ -121,11 +148,6 @@ export function ProfileScreen({
       </Section>
 
       <Section>
-        {canEdit && (
-          <Button block variant="secondary" onClick={onEdit}>
-            Profilni tahrirlash
-          </Button>
-        )}
         <Button block onClick={onOpenInvite}>
           Taklif kodini kiritish
         </Button>

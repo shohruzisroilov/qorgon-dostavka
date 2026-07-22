@@ -172,7 +172,10 @@ export function StoreDashboard(props: StoreDashboardProps) {
 
                   <div className="qd-stack">
                     {order.customerName && (
-                      <span style={{ fontWeight: 600 }}>{order.customerName}</span>
+                      <span className="qd-spread">
+                        <span style={{ fontWeight: 600 }}>{order.customerName}</span>
+                        {order.customerPhone && <PhoneLink phone={order.customerPhone} />}
+                      </span>
                     )}
                     {order.deliveryAddress && (
                       <span className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>

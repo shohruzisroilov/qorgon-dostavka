@@ -95,6 +95,7 @@ export default function AdminApp() {
         { key: 'dashboard', icon: <IconStats />, label: 'Dashboard' },
         { key: 'neighborhoods', icon: <IconNeighborhood />, label: 'Mahallalar' },
         { key: 'super-admins', icon: <IconSuperAdmin />, label: 'Super Adminlar' },
+        { key: 'users', icon: <IconUsers />, label: 'Foydalanuvchilar' },
       ]
     : [
         { key: 'dashboard', icon: <IconDashboard />, label: 'Dashboard' },
@@ -228,6 +229,7 @@ export default function AdminApp() {
               <Route path="/" element={<GlobalAdminPanel tab="stats" admin={admin} error={error} loading={actionLoading} />} />
               <Route path="/neighborhoods" element={<GlobalAdminPanel tab="neighborhoods" admin={admin} error={error} loading={actionLoading} />} />
               <Route path="/super-admins" element={<GlobalAdminPanel tab="superAdmins" admin={admin} error={error} loading={actionLoading} />} />
+              <Route path="/users" element={<GlobalAdminPanel tab="users" admin={admin} error={error} loading={actionLoading} />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           ) : (

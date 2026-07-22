@@ -599,6 +599,28 @@ export function useAdminData(params: {
     onSuccess: settle(),
   });
 
+  const toggleUserBlockMutation = useMutation({
+    mutationFn: async (vars: { userId: string; isBlocked: boolean }) => {
+      await fetchApi(`/admin/users/${vars.userId}/block`, {
+        method: 'POST',
+        body: JSON.stringify({ isBlocked: vars.isBlocked }),
+      });
+    },
+    onError: reportError,
+    onSuccess: settle(),
+  });
+
+  const resetPasswordMutation = useMutation({
+    mutationFn: async (vars: { userId: string; password: string }) => {
+      await fetchApi(`/admin/users/${vars.userId}/password`, {
+        method: 'POST',
+        body: JSON.stringify({ password: vars.password }),
+      });
+    },
+    onError: reportError,
+    onSuccess: settle(),
+  });
+
   /** Istalgan mutatsiya ishlayaptimi — tugmalarni bloklash uchun. */
   const actionLoading = [
     neighborhoodMutation,
@@ -614,6 +636,8 @@ export function useAdminData(params: {
     cancelOrderMutation,
     toggleUserRoleStatusMutation,
     revertUserRoleMutation,
+    toggleUserBlockMutation,
+    resetPasswordMutation,
   ].some((m) => m.isPending);
 
   return {
@@ -878,5 +902,9 @@ export function useAdminData(params: {
         },
       });
     },
+    handleToggleUserBlock: (userId: string, isBlocked: boolean) =>
+      toggleUserBlockMutation.mutate({ userId, isBlocked }),
+    handleResetPassword: (userId: string, password: string) =>
+      resetPasswordMutation.mutate({ userId, password }),
   };
 }

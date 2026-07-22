@@ -719,4 +719,34 @@ export async function adminGlobalRoutes(fastify: FastifyInstance): Promise<void>
       });
     },
   );
+
+  // ── USER BLOCK/UNBLOCK ─────────────────────────────────────────────
+  fastify.post(
+    '/admin/users/:id/block',
+    { preHandler: [fastify.requireAuth, requireGlobalAdmin] },
+    async (request, reply) => {
+      const { id } = idParamSchema.parse(request.params);
+      const { isBlocked } = z.object({ isBlocked: z.boolean() }).parse(request.body);
+
+      const user = await fastify.prisma.user.findUnique({
+        where: { id },
+        select: { id: true, userRole: { include: { role: true } } },
+      });
+
+      if (!user) throw AppError.notFound('Foydalanuvchi topilmadi');
+
+      if (user.userRole?.role.name === RoleName.ADMIN) {
+        throw AppError.forbidden(ErrorCode.FORBIDDEN, 'Bosh administratorni bloklash taqiqlanadi');
+      }
+
+      const updated = await fastify.prisma.user.update({
+        where: { id },
+        data: { isBlocked, tokenVersion: { increment: 1 } },
+      });
+
+      await fastify.identityService.invalidate(id);
+
+      return reply.send({ data: updated });
+    },
+  );
 }

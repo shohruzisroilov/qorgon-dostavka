@@ -4,6 +4,7 @@ import { StatsTab } from './StatsTab';
 import { StatsFilters } from './StatsFilters';
 import { NeighborhoodsTab } from './NeighborhoodsTab';
 import { SuperAdminsTab } from './SuperAdminsTab';
+import { AllUsersTab } from './AllUsersTab';
 import type { OverallStats } from '../admin-types';
 import type { useAdminData } from '../../useAdminData';
 
@@ -148,6 +149,17 @@ export function GlobalAdminPanel({ admin, error, loading, tab }: Props) {
             admin.setSuperAdminModalOpen(true);
           }}
           onRevoke={admin.handleRemoveSuperAdmin}
+        />
+      ),
+    },
+    {
+      key: 'users',
+      label: 'Foydalanuvchilar',
+      children: (
+        <AllUsersTab
+          query={admin.allUsers}
+          onToggleBlock={admin.handleToggleUserBlock}
+          onResetPassword={admin.handleResetPassword}
         />
       ),
     },

@@ -122,6 +122,8 @@ export class IdentityService {
       isBlocked: user.isBlocked,
       tokenVersion: user.tokenVersion,
       role,
+      // Rol bor, lekin SUSPENDED — "bloklangan" holatni "rolsiz"dan ajratamiz.
+      suspended: ur?.status === UserRoleStatus.SUSPENDED,
     };
   }
 }

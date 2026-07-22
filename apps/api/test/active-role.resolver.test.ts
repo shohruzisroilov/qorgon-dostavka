@@ -14,13 +14,14 @@ function role(partial: Partial<RoleAssignment> & { role: RoleName }): RoleAssign
   };
 }
 
-function identity(assigned: RoleAssignment | null): CachedIdentity {
+function identity(assigned: RoleAssignment | null, suspended = false): CachedIdentity {
   return {
     userId: 'user-1',
     telegramId: '12345',
     isBlocked: false,
     tokenVersion: 0,
     role: assigned,
+    suspended,
   };
 }
 
@@ -41,11 +42,18 @@ describe('resolveActiveRole — bitta user, bitta rol', () => {
     }
   });
 
-  it('SUSPENDED rol identity ga umuman tushmaydi', () => {
-    // `IdentityService` suspend qilingan biriktirmani `null` ga
-    // aylantiradi — ya'ni bu yerda u "rol yo'q" dan farq qilmaydi va
-    // foydalanuvchi hech qanday himoyalangan amalni bajara olmaydi.
-    expect(() => resolveActiveRole(identity(null))).toThrowError(AppError);
+  it('SUSPENDED rol — aniq bloklangan xabarini (USER_BLOCKED) beradi', () => {
+    // `IdentityService` suspend qilingan biriktirmani `role: null` ga
+    // aylantiradi, LEKIN `suspended: true` ni saqlaydi. Shu bilan
+    // "bloklangan" holat "umuman rolsiz" dan ajraladi — foydalanuvchiga
+    // "Mahalla administratoriga murojaat qiling" deb aniq aytiladi.
+    try {
+      resolveActiveRole(identity(null, true));
+      expect.unreachable();
+    } catch (e) {
+      expect((e as AppError).code).toBe(ErrorCode.USER_BLOCKED);
+      expect((e as AppError).statusCode).toBe(403);
+    }
   });
 
   it('client rolni TAKLIF QILA OLMAYDI — funksiya faqat identity ni oladi', () => {

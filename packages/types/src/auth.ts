@@ -59,6 +59,12 @@ export type CachedIdentity = Pick<
    * himoyalangan amalni bajara olmaydi.
    */
   role: RoleAssignment | null;
+  /**
+   * `true` — foydalanuvchida rol BOR, lekin u SUSPENDED (super admin
+   * bloklagan). `role: null` bo'lgan ikki holatni ajratadi: "bloklangan"
+   * va "umuman rolsiz". `resolveActiveRole` shu asosda turli xabar beradi.
+   */
+  suspended: boolean;
 };
 
 // ─────────────────────────────────────────────────────────────────────

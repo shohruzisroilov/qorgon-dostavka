@@ -44,7 +44,7 @@ const queryClient = new QueryClient({
  * ══════════════════════════════════════════════════════════════════════
  */
 function Root() {
-  const { session, loading } = useAuth();
+  const { session, loading, error } = useAuth();
 
   // Sessiya tiklanayotganda ham skeleton — bo'sh oq ekran "ilova
   // qotib qoldi" degan taassurot beradi.
@@ -59,11 +59,17 @@ function Root() {
   }
 
   if (!session) {
+    // Server aniq sabab qaytargan bo'lsa (masalan "Siz bloklangansiz.
+    // Mahalla administratoriga murojaat qiling.") — uni ko'rsatamiz.
+    // Aks holda umumiy maslahat.
     return (
       <Screen>
         <ErrorState
-          title="Kirish amalga oshmadi"
-          description="Ilovani Telegram orqali oching. Muammo takrorlansa, botni qayta ishga tushiring."
+          title={error ? 'Kirish cheklangan' : 'Kirish amalga oshmadi'}
+          description={
+            error ??
+            'Ilovani Telegram orqali oching. Muammo takrorlansa, botni qayta ishga tushiring.'
+          }
           onRetry={() => window.location.reload()}
         />
       </Screen>

@@ -22,6 +22,16 @@ import { AppError, ErrorCode } from '../../shared/errors/app-error';
  */
 export function resolveActiveRole(identity: CachedIdentity): RoleAssignment {
   if (!identity.role) {
+    // Rol bor, lekin SUSPENDED (super admin bloklagan) — "rolsiz"dan
+    // farqli, aniq xabar: kimga murojaat qilishni ko'rsatamiz.
+    if (identity.suspended) {
+      throw AppError.forbidden(
+        ErrorCode.USER_BLOCKED,
+        'Siz bloklangansiz. Mahalla administratoriga murojaat qiling.',
+        `user=${identity.userId} roli SUSPENDED — bloklangan`,
+      );
+    }
+
     throw AppError.forbidden(
       ErrorCode.NO_ACTIVE_ROLE,
       'Sizda faol rol yo\'q. Administrator bilan bog\'laning.',

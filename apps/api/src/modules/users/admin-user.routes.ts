@@ -147,6 +147,10 @@ export async function adminUserRoutes(fastify: FastifyInstance): Promise<void> {
         },
       });
 
+      // Holat identity cache'dan o'qiladi — tozalamasak, blok/faollashtirish
+      // TTL tugaguncha (5 daq) kuchga kirmaydi.
+      await fastify.identityService.invalidate(userRole.userId);
+
       return reply.send({ data: updated });
     },
   );

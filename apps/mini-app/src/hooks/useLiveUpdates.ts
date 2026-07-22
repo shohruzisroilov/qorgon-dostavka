@@ -13,11 +13,48 @@ export interface LiveNotification {
   sub: string;
 }
 
+let globalAudioCtx: AudioContext | null = null;
+
+function initGlobalAudioContext() {
+  if (globalAudioCtx) return;
+  try {
+    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioContextClass) return;
+    globalAudioCtx = new AudioContextClass();
+  } catch (err) {
+    console.error('Failed to initialize AudioContext', err);
+  }
+}
+
+function unlockAudioContext() {
+  initGlobalAudioContext();
+  if (globalAudioCtx && globalAudioCtx.state === 'suspended') {
+    globalAudioCtx.resume().then(() => {
+      // Play a short silent buffer to fully wake up iOS Web Audio
+      const osc = globalAudioCtx!.createOscillator();
+      const gain = globalAudioCtx!.createGain();
+      gain.gain.value = 0.0001; // Silent
+      osc.connect(gain);
+      gain.connect(globalAudioCtx!.destination);
+      osc.start(0);
+      osc.stop(0.01);
+    }).catch((err) => {
+      console.warn('AudioContext resume failed:', err);
+    });
+  }
+}
+
 function playNotificationSound(pattern: 'new-order' | 'info' = 'info') {
   try {
-    const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AudioContext) return;
-    const ctx = new AudioContext();
+    if (!globalAudioCtx) {
+      initGlobalAudioContext();
+    }
+    const ctx = globalAudioCtx;
+    if (!ctx) return;
+
+    if (ctx.state === 'suspended') {
+      ctx.resume();
+    }
 
     const playNote = (frequency: number, startTime: number, duration: number, volume = 0.25) => {
       const osc = ctx.createOscillator();
@@ -86,6 +123,21 @@ export function useLiveUpdates(params: {
 
   const [liveNotification, setLiveNotification] = useState<LiveNotification | null>(null);
   const [orderTimers, setOrderTimers] = useState<Record<string, number>>({});
+
+  // Ekranga birinchi teginishda ovoz tizimini (AudioContext) unlock qilish
+  useEffect(() => {
+    const unlock = () => {
+      unlockAudioContext();
+      document.removeEventListener('click', unlock);
+      document.removeEventListener('touchstart', unlock);
+    };
+    document.addEventListener('click', unlock);
+    document.addEventListener('touchstart', unlock);
+    return () => {
+      document.removeEventListener('click', unlock);
+      document.removeEventListener('touchstart', unlock);
+    };
+  }, []);
 
   // Ulanish, qayta ulanish va tiklash mantiqi `useRealtime` ichida.
   const { status: realtimeStatus } = useRealtime({

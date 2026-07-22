@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { OrderStatus } from '@qorgon/types';
+import { formatPhone } from '@qorgon/shared';
 import { Button, Card, OrderCode, RelayStrip, StatusBadge } from '@qorgon/design';
 import type { RealtimeStatus } from '../hooks/useRealtime';
 
@@ -247,6 +248,32 @@ export function ActionErrorBanner({
 }
 
 // ═══════════════════════════════════════════════════════════════════
+// TELEFON
+// ═══════════════════════════════════════════════════════════════════
+
+/**
+ * Telefon raqami — bosilsa qo'ng'iroq, uzoq bosilsa/tanlansa nusxa
+ * olinadi.
+ *
+ * "Qo'ng'iroq qilish" degan qo'shimcha yozuv ATAYLAB yo'q: raqamning
+ * o'zi (`tel:` havola ko'k rangda) allaqachon nima ekanini
+ * ko'rsatadi, ortiqcha so'z faqat kartani band qiladi.
+ */
+export function PhoneLink({ phone }: { phone: string }) {
+  return (
+    <a
+      href={`tel:${phone}`}
+      className="phone-link"
+      data-selectable
+      onClick={(e) => e.stopPropagation()}
+    >
+      <Glyph.Phone />
+      {formatPhone(phone)}
+    </a>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════
 // BUYURTMA KARTASI
 // ═══════════════════════════════════════════════════════════════════
 
@@ -285,7 +312,17 @@ export function OrderCard({
       <RelayStrip status={order.status} expiresAt={order.expiresAt} />
 
       <div className="qd-stack" style={{ marginTop: 'var(--sp-3)' }}>
-        <span style={{ fontWeight: 600 }}>{order.storeName}</span>
+        <span className="qd-spread">
+          <span style={{ fontWeight: 600 }}>{order.storeName}</span>
+          {/* Do'kon telefoni faqat javob berilgandan keyin keladi —
+              server o'zi yashiradi (`order.mapper.ts`), shuning uchun
+              bu yerda holatni tekshirish shart emas. */}
+          {order.storePhone && (
+            <span onClick={(e) => e.stopPropagation()}>
+              <PhoneLink phone={order.storePhone} />
+            </span>
+          )}
+        </span>
 
         {order.customerNote && (
           <p className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>

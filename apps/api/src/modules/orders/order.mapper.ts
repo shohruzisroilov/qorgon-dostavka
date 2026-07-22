@@ -40,6 +40,7 @@ export type OrderWithRelations = Prisma.OrderGetPayload<{ include: typeof ORDER_
 export function toOrderDto(order: OrderWithRelations, auth?: AuthContext): OrderDto {
   let customerName: string | null = null;
   let customerPhone: string | null = null;
+  let storePhone: string | null = order.store.phoneNumber;
 
   if (auth) {
     const role = auth.activeRole.role;
@@ -57,6 +58,16 @@ export function toOrderDto(order: OrderWithRelations, auth?: AuthContext): Order
         .join(' ');
       customerPhone = order.customer.phoneNumber;
     }
+
+    // Mijoz do'kon telefonini FAQAT do'kon javob bergandan keyin
+    // ko'radi. Buyurtma hali javob kutayotgan bo'lsa, mijozning
+    // do'konga to'g'ridan-to'g'ri qo'ng'iroq qilishi kerak emas —
+    // butun oqim aksincha, do'konchi mijozga qo'ng'iroq qiladi.
+    if (isCustomer) {
+      const stillWaiting =
+        order.status === OrderStatus.NEW || order.status === OrderStatus.WAITING_FOR_STORE;
+      if (stillWaiting) storePhone = null;
+    }
   }
 
   return {
@@ -65,7 +76,7 @@ export function toOrderDto(order: OrderWithRelations, auth?: AuthContext): Order
     status: order.status as OrderStatus,
     storeId: order.storeId,
     storeName: order.store.name,
-    storePhone: order.store.phoneNumber,
+    storePhone,
     courierId: order.courier?.id ?? null,
     courierName: order.courier?.fullName ?? null,
     courierPhone: order.courier?.phoneNumber ?? null,

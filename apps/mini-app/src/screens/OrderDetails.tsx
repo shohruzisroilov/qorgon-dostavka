@@ -13,8 +13,7 @@ import {
   StatusBadge,
   statusLabel,
 } from '@qorgon/design';
-import { Glyph, type OrderView } from './shared';
-import { Button } from '@qorgon/design';
+import { PhoneLink, type OrderView } from './shared';
 import { useBackButton } from '../telegram/useTelegramButtons';
 
 export interface OrderHistoryEntry {
@@ -163,18 +162,9 @@ function ContactValue({ name, phone }: { name: string; phone?: string | null }) 
   if (!phone) return <span>{name}</span>;
 
   return (
-    <span className="qd-inline">
+    <span className="qd-stack" style={{ gap: 2, alignItems: 'flex-start' }}>
       <span data-selectable>{name}</span>
-      <Button
-        size="sm"
-        variant="ghost"
-        icon={<Glyph.Phone />}
-        onClick={() => {
-          window.location.href = `tel:${phone}`;
-        }}
-      >
-        <span className="qd-sr-only">{name} ga qo'ng'iroq qilish</span>
-      </Button>
+      <PhoneLink phone={phone} />
     </span>
   );
 }

@@ -93,7 +93,9 @@ describe('StoreDashboard — soddalashtirilgan qabul qilish', () => {
     });
 
     expect(screen.getByText(/Alisher/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: /\+998901234567/ })).toBeTruthy();
+    // Telefon endi formatlangan matn bilan tel: havola — "Qo'ng'iroq
+    // qilish" degan qo'shimcha yozuv yo'q.
+    expect(screen.getByRole('link').getAttribute('href')).toBe('tel:+998901234567');
   });
 
   it('kutayotgan buyurtmada mijoz telefoni HALI ko\'rinmaydi', () => {

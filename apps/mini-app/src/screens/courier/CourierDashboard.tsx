@@ -12,7 +12,7 @@ import {
   Screen,
   Section,
 } from '@qorgon/design';
-import { ActionErrorBanner, AppTop, ConnectionStrip, Glyph, OrderCard, ShiftControl, type OrderView } from '../shared';
+import { ActionErrorBanner, AppTop, ConnectionStrip, Glyph, OrderCard, PhoneLink, ShiftControl, type OrderView } from '../shared';
 import type { RealtimeStatus } from '../../hooks/useRealtime';
 import { useOrderAlertLoop } from '../../hooks/useOrderAlertLoop';
 import { confirmAction, haptic } from '../../telegram/telegram';
@@ -143,7 +143,14 @@ export function CourierDashboard(props: CourierDashboardProps) {
                   </div>
 
                   <div className="qd-stack">
-                    <span style={{ fontWeight: 600 }}>{order.storeName}</span>
+                    <span className="qd-spread">
+                      <span style={{ fontWeight: 600 }}>{order.storeName}</span>
+                      {order.storePhone && (
+                        <span onClick={(e) => e.stopPropagation()}>
+                          <PhoneLink phone={order.storePhone} />
+                        </span>
+                      )}
+                    </span>
                     {/* Manzilning faqat umumiy qismi — aniq uy raqami
                         qabul qilingandan keyin ochiladi. */}
                     {order.deliveryAddress && (

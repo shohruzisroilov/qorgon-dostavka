@@ -96,6 +96,20 @@ textarea,
 
 .conn-strip--lost { background: var(--stop-bg); color: var(--stop); }
 
+/* ── Telefon havolasi ────────────────────────────────────────────── */
+.phone-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--brand);
+  font-weight: 600;
+  font-size: var(--text-label);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.phone-link svg { flex-shrink: 0; width: 15px; height: 15px; }
+
 /* ── Do'kon kartochkasi (mijoz ekrani) ───────────────────────────── */
 
 .store-grid {

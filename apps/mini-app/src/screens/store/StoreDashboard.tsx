@@ -14,7 +14,7 @@ import {
   Screen,
   Section,
 } from '@qorgon/design';
-import { ActionErrorBanner, AppTop, ConnectionStrip, Glyph, OrderCard, ShiftControl, type OrderView } from '../shared';
+import { ActionErrorBanner, AppTop, ConnectionStrip, Glyph, OrderCard, PhoneLink, ShiftControl, type OrderView } from '../shared';
 import type { RealtimeStatus } from '../../hooks/useRealtime';
 import { useOrderAlertLoop } from '../../hooks/useOrderAlertLoop';
 import { confirmAction, haptic } from '../../telegram/telegram';
@@ -265,18 +265,9 @@ export function StoreDashboard(props: StoreDashboardProps) {
                       <span style={{ fontWeight: 600, fontSize: '14px' }}>Mijoz: {order.customerName}</span>
                     )}
                     {order.customerPhone && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        icon={<Glyph.Phone />}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          haptic.tap();
-                          window.location.href = `tel:${order.customerPhone}`;
-                        }}
-                      >
-                        Qo'ng'iroq qilish ({order.customerPhone})
-                      </Button>
+                      <span onClick={(e) => e.stopPropagation()}>
+                        <PhoneLink phone={order.customerPhone} />
+                      </span>
                     )}
                     {order.status === OrderStatus.STORE_ACCEPTED && (
                       <Button variant="primary" size="sm" block onClick={() => setAssigning(order)}>
@@ -284,8 +275,15 @@ export function StoreDashboard(props: StoreDashboardProps) {
                       </Button>
                     )}
                     {order.courierName && (
-                      <span className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
-                        Kuryer: {order.courierName}
+                      <span className="qd-spread" style={{ width: '100%' }}>
+                        <span className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
+                          Kuryer: {order.courierName}
+                        </span>
+                        {order.courierPhone && (
+                          <span onClick={(e) => e.stopPropagation()}>
+                            <PhoneLink phone={order.courierPhone} />
+                          </span>
+                        )}
                       </span>
                     )}
                     <Button

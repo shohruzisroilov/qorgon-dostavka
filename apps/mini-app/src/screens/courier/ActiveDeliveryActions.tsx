@@ -1,12 +1,11 @@
 import { Button } from '@qorgon/design';
-import { Glyph, type OrderView } from '../shared';
+import { PhoneLink, type OrderView } from '../shared';
 
 /**
  * Yetkazish bosqichlari.
  *
  * Mijoz telefoni shu yerda — kuryer buyurtmani allaqachon qabul qilgan.
- * Qo'ng'iroq tugmasi eng oson tegiladigan joyda: kuryer ko'pincha
- * mashina yoki mopedda va bir qo'l bilan ishlaydi.
+ * Do'kon telefoni ham shu yerda — olib ketishda kerak bo'lishi mumkin.
  */
 export function ActiveDeliveryActions({
   order,
@@ -25,18 +24,17 @@ export function ActiveDeliveryActions({
 }) {
   return (
     <div className="qd-stack" style={{ width: '100%' }}>
+      {order.storePhone && (
+        <div className="qd-spread">
+          <span style={{ fontWeight: 600 }}>{order.storeName}</span>
+          <PhoneLink phone={order.storePhone} />
+        </div>
+      )}
+
       {order.customerPhone && (
         <div className="qd-spread">
           <span style={{ fontWeight: 600 }}>{order.customerName}</span>
-          <Button
-            size="sm"
-            icon={<Glyph.Phone />}
-            onClick={() => {
-              window.location.href = `tel:${order.customerPhone}`;
-            }}
-          >
-            Qo'ng'iroq
-          </Button>
+          <PhoneLink phone={order.customerPhone} />
         </div>
       )}
 

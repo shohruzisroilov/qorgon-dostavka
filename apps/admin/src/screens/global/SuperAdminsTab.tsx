@@ -1,6 +1,6 @@
 import { Button, Space, Tag, Tooltip } from 'antd';
 import type { TableProps } from 'antd';
-import { Pencil, UserX } from 'lucide-react';
+import { Pencil, UserX, ShieldOff, ShieldCheck, Trash2 } from 'lucide-react';
 import { DataTable } from '../DataTable';
 import type { TableQuery } from '../../useTableQuery';
 import type { GlobalUser } from '../admin-types';
@@ -10,10 +10,12 @@ interface Props {
   onCreate: () => void;
   onEdit: (user: GlobalUser) => void;
   onRevoke: (userRoleId: string) => void;
+  onToggleStatus: (roleId: string, currentStatus: string) => void;
+  onDelete: (userId: string) => void;
 }
 
 interface Assignment {
-  /** `UserRole.id` — tahrirlash va bekor qilish endpoint'lari shuni oladi. */
+  /** `UserRole.id` — tahrirlash va bekor qilish endpoint'lari shuni olagi. */
   id: string;
   fullName: string;
   username: string | null;
@@ -25,19 +27,15 @@ interface Assignment {
 
 /**
  * Tayinlangan SUPER_ADMIN'lar.
- *
- * Har bir userda bitta rol bo'lgani uchun bitta odam — ko'pi bilan
- * bitta qator. Ro'yxat baribir rol yozuvidan quriladi (`user.role.id`),
- * chunki tahrirlash va bekor qilish endpoint'lari aynan `UserRole` ni
- * oladi.
- *
- * DIQQAT: filtrlash SAHIFA ICHIDA bo'ladi — server barcha
- * foydalanuvchilarni qaytaradi va biz undan super-adminlarni
- * ajratamiz. Ya'ni "jami" soni sahifadagi super-adminlar sonini
- * ko'rsatmaydi. Super-admin soni kichik bo'lgani uchun bu hozircha
- * yetarli; o'sib ketsa, backend'ga `roleName` filtri qo'shiladi.
  */
-export function SuperAdminsTab({ query, onCreate, onEdit, onRevoke }: Props) {
+export function SuperAdminsTab({
+  query,
+  onCreate,
+  onEdit,
+  onRevoke,
+  onToggleStatus,
+  onDelete,
+}: Props) {
   const assignments: Assignment[] = query.rows.flatMap((user) =>
     user.role?.roleName === 'SUPER_ADMIN'
       ? [
@@ -64,8 +62,6 @@ export function SuperAdminsTab({ query, onCreate, onEdit, onRevoke }: Props) {
       title: 'Login',
       dataIndex: 'username',
       key: 'username',
-      // Login — bu odam saytga aynan shu bilan kiradi, shuning uchun
-      // uni boshqa matndan ajratib turadigan monospace shrift.
       render: (v: string | null) =>
         v ? (
           <span style={{ fontFamily: 'ui-monospace, monospace', fontSize: 13 }}>{v}</span>
@@ -91,14 +87,30 @@ export function SuperAdminsTab({ query, onCreate, onEdit, onRevoke }: Props) {
       title: 'Amallar',
       key: 'actions',
       fixed: 'right',
-      width: 100,
+      width: 180,
       render: (_, row) => (
-        <Space size="small">
+        <Space size="small" wrap>
           <Tooltip title="Tahrirlash">
             <Button size="small" icon={<Pencil size={14} />} onClick={() => onEdit(row.user)} />
           </Tooltip>
-          <Tooltip title="Huquqni olish">
+          <Tooltip title={row.status === 'ACTIVE' ? 'Bloklash' : 'Faollashtirish'}>
+            <Button
+              size="small"
+              danger={row.status === 'ACTIVE'}
+              icon={row.status === 'ACTIVE' ? <ShieldOff size={14} /> : <ShieldCheck size={14} />}
+              onClick={() => onToggleStatus(row.id, row.status)}
+            />
+          </Tooltip>
+          <Tooltip title="Huquqni olish (Mijozga tushirish)">
             <Button size="small" danger icon={<UserX size={14} />} onClick={() => onRevoke(row.id)} />
+          </Tooltip>
+          <Tooltip title="Butunlay o'chirish">
+            <Button
+              size="small"
+              danger
+              icon={<Trash2 size={14} />}
+              onClick={() => onDelete(row.user.id)}
+            />
           </Tooltip>
         </Space>
       ),

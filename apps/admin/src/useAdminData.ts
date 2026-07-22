@@ -621,6 +621,33 @@ export function useAdminData(params: {
     onSuccess: settle(),
   });
 
+  const deleteUserMutation = useMutation({
+    mutationFn: async (vars: { userId: string; force?: boolean }) => {
+      const url = vars.force ? `/admin/users/${vars.userId}?force=true` : `/admin/users/${vars.userId}`;
+      await fetchApi(url, { method: 'DELETE' });
+    },
+    onError: reportError,
+    onSuccess: settle(),
+  });
+
+  const deleteStoreMutation = useMutation({
+    mutationFn: async (vars: { id: string; force?: boolean }) => {
+      const url = vars.force ? `/admin/stores/${vars.id}?force=true` : `/admin/stores/${vars.id}`;
+      await fetchApi(url, { method: 'DELETE' });
+    },
+    onError: reportError,
+    onSuccess: settle(),
+  });
+
+  const deleteCourierMutation = useMutation({
+    mutationFn: async (vars: { id: string; force?: boolean }) => {
+      const url = vars.force ? `/admin/couriers/${vars.id}?force=true` : `/admin/couriers/${vars.id}`;
+      await fetchApi(url, { method: 'DELETE' });
+    },
+    onError: reportError,
+    onSuccess: settle(),
+  });
+
   /** Istalgan mutatsiya ishlayaptimi — tugmalarni bloklash uchun. */
   const actionLoading = [
     neighborhoodMutation,
@@ -628,8 +655,10 @@ export function useAdminData(params: {
     removeSuperAdminMutation,
     storeMutation,
     toggleStoreStatusMutation,
+    deleteStoreMutation,
     courierMutation,
     toggleCourierStatusMutation,
+    deleteCourierMutation,
     adjustBalanceMutation,
     inviteCodeMutation,
     updateSettingsMutation,
@@ -638,6 +667,7 @@ export function useAdminData(params: {
     revertUserRoleMutation,
     toggleUserBlockMutation,
     resetPasswordMutation,
+    deleteUserMutation,
   ].some((m) => m.isPending);
 
   return {
@@ -810,94 +840,100 @@ export function useAdminData(params: {
       });
     },
     handleDeleteUser: (userId: string) => {
-      const roleRow = userRoles.rows.find((u: any) => u.userId === userId);
-      if (!roleRow) return;
-
-      if (roleRow.status === 'SUSPENDED') {
-        modal.info({
-          title: 'Ma\'lumot',
-          content: 'Ushbu foydalanuvchi allaqachon bloklangan.',
-        });
-        return;
-      }
-
       modal.confirm({
-        title: 'Foydalanuvchini bloklash',
+        title: 'Foydalanuvchini butunlay o\'chirish',
         content:
-          'Haqiqatan ham ushbu foydalanuvchini bloklamoqchimisiz? U o\'chirib tashlanmaydi, faqat faolsiz holatga o\'tadi.',
-        okText: 'Ha, bloklash',
+          'Haqiqatan ham ushbu foydalanuvchini bazadan butunlay o\'chirmoqchimisiz? Bu amalni ortga qaytarib bo\'lmaydi.',
+        okText: 'Ha, o\'chirish',
         cancelText: 'Bekor qilish',
         okButtonProps: { danger: true },
         onOk: async () => {
           try {
-            await toggleUserRoleStatusMutation.mutateAsync({
-              roleId: roleRow.id,
-              currentStatus: 'ACTIVE', // Sets to SUSPENDED since currentStatus is active
-            });
-          } catch {
-            // Xato
+            await deleteUserMutation.mutateAsync({ userId, force: false });
+          } catch (err: any) {
+            const msg = err?.message || '';
+            if (msg.includes('buyurtmalar') || msg.includes('tarix') || msg.includes('bog\'langan') || msg.includes('biriktirilgan')) {
+              modal.confirm({
+                title: 'Tarix bilan birga o\'chirish',
+                content: 'Ushbu foydalanuvchida buyurtmalar, kuryer/do\'kon profili yoki tarixiy yozuvlar mavjud. Ularni ham birga majburan (force) o\'chirib tashlamoqchimisiz?',
+                okText: 'Ha, majburan o\'chirish',
+                cancelText: 'Bekor qilish',
+                okButtonProps: { danger: true },
+                onOk: async () => {
+                  try {
+                    await deleteUserMutation.mutateAsync({ userId, force: true });
+                  } catch {
+                    // Xato
+                  }
+                }
+              });
+            }
           }
         },
       });
     },
     handleDeleteStore: (storeId: string) => {
-      const storeRow = stores.rows.find((s: any) => s.id === storeId);
-      if (!storeRow) return;
-
-      if (storeRow.status === 'INACTIVE') {
-        modal.info({
-          title: 'Ma\'lumot',
-          content: 'Ushbu do\'kon allaqachon bloklangan.',
-        });
-        return;
-      }
-
       modal.confirm({
-        title: 'Do\'konni bloklash',
+        title: 'Do\'konni butunlay o\'chirish',
         content:
-          'Haqiqatan ham ushbu do\'konni faolsizlantirmoqchimisiz? U o\'chirib tashlanmaydi va uni keyinchalik qayta faollashtirish mumkin.',
-        okText: 'Ha, bloklash',
+          'Haqiqatan ham ushbu do\'konni bazadan butunlay o\'chirmoqchimisiz? Do\'konga tegishli barcha mahsulotlar ham o\'chib ketadi.',
+        okText: 'Ha, o\'chirish',
         cancelText: 'Bekor qilish',
         okButtonProps: { danger: true },
         onOk: async () => {
           try {
-            await toggleStoreStatusMutation.mutateAsync({
-              storeId,
-              currentStatus: 'ACTIVE', // Sets to INACTIVE
-            });
-          } catch {
-            // Xato
+            await deleteStoreMutation.mutateAsync({ id: storeId, force: false });
+          } catch (err: any) {
+            const msg = err?.message || '';
+            if (msg.includes('buyurtmalar') || msg.includes('tarix') || msg.includes('bog\'langan') || msg.includes('biriktirilgan')) {
+              modal.confirm({
+                title: 'Tarix bilan birga o\'chirish',
+                content: 'Ushbu do\'konda buyurtmalar yoki tarixiy yozuvlar mavjud. Ularni ham birga majburan (force) o\'chirib tashlamoqchimisiz?',
+                okText: 'Ha, majburan o\'chirish',
+                cancelText: 'Bekor qilish',
+                okButtonProps: { danger: true },
+                onOk: async () => {
+                  try {
+                    await deleteStoreMutation.mutateAsync({ id: storeId, force: true });
+                  } catch {
+                    // Xato
+                  }
+                }
+              });
+            }
           }
         },
       });
     },
     handleDeleteCourier: (courierId: string) => {
-      const courierRow = couriers.rows.find((c: any) => c.id === courierId);
-      if (!courierRow) return;
-
-      if (courierRow.status === 'INACTIVE') {
-        modal.info({
-          title: 'Ma\'lumot',
-          content: 'Ushbu kuryer allaqachon bloklangan.',
-        });
-        return;
-      }
-
       modal.confirm({
-        title: 'Kuryerni bloklash',
+        title: 'Kuryerni butunlay o\'chirish',
         content:
-          'Haqiqatan ham ushbu kuryerni faolsizlantirmoqchimisiz? U o\'chirib tashlanmaydi va uni keyinchalik qayta faollashtirish mumkin.',
-        okText: 'Ha, bloklash',
+          'Haqiqatan ham ushbu kuryerni bazadan butunlay o\'chirmoqchimisiz? Bu amalni ortga qaytarib bo\'lmaydi.',
+        okText: 'Ha, o\'chirish',
         cancelText: 'Bekor qilish',
         okButtonProps: { danger: true },
         onOk: async () => {
           try {
-            await toggleCourierStatusMutation.mutateAsync({
-              courierId,
-              currentStatus: 'ACTIVE', // Sets to INACTIVE
-            });
-          } catch {
-            // Xato
+            await deleteCourierMutation.mutateAsync({ id: courierId, force: false });
+          } catch (err: any) {
+            const msg = err?.message || '';
+            if (msg.includes('buyurtmalar') || msg.includes('tarix') || msg.includes('bog\'langan') || msg.includes('biriktirilgan')) {
+              modal.confirm({
+                title: 'Tarix bilan birga o\'chirish',
+                content: 'Ushbu kuryerda buyurtmalar yoki tarixiy yozuvlar mavjud. Ularni ham birga majburan (force) o\'chirib tashlamoqchimisiz?',
+                okText: 'Ha, majburan o\'chirish',
+                cancelText: 'Bekor qilish',
+                okButtonProps: { danger: true },
+                onOk: async () => {
+                  try {
+                    await deleteCourierMutation.mutateAsync({ id: courierId, force: true });
+                  } catch {
+                    // Xato
+                  }
+                }
+              });
+            }
           }
         },
       });

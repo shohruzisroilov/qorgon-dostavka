@@ -149,6 +149,8 @@ export function GlobalAdminPanel({ admin, error, loading, tab }: Props) {
             admin.setSuperAdminModalOpen(true);
           }}
           onRevoke={admin.handleRemoveSuperAdmin}
+          onToggleStatus={admin.handleAdminToggleUserRoleStatus}
+          onDelete={admin.handleDeleteUser}
         />
       ),
     },

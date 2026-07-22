@@ -211,17 +211,18 @@ export function StoreDashboard(props: StoreDashboardProps) {
                   )}
 
                   <div
-                    className="qd-inline"
+                    className="qd-stack"
                     style={{
-                      marginTop: 'var(--sp-3)',
+                      marginTop: 'var(--sp-4)',
                       paddingTop: 'var(--sp-3)',
                       borderTop: '1px solid var(--border)',
+                      gap: 'var(--sp-2)',
                     }}
                   >
-                    <Button variant="primary" size="sm" block onClick={() => setPricing(order)}>
+                    <Button variant="primary" block onClick={() => setPricing(order)}>
                       Qabul qilish
                     </Button>
-                    <Button variant="danger" size="sm" block onClick={() => setRejecting(order)}>
+                    <Button variant="danger" block onClick={() => setRejecting(order)}>
                       Rad etish
                     </Button>
                   </div>

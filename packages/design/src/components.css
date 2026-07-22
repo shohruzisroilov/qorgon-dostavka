@@ -20,7 +20,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: background var(--transition), border-color var(--transition), opacity var(--transition);
+  transition: background var(--transition), border-color var(--transition), opacity var(--transition), transform var(--transition), box-shadow var(--transition);
   white-space: nowrap;
   /* Teginish maydoni hech qachon 44px dan kichik bo'lmaydi —
      barmoq bilan aniq tegish uchun minimum. */
@@ -39,13 +39,14 @@
 .qd-btn--block { width: 100%; }
 
 .qd-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.qd-btn:not(:disabled):active { transform: scale(0.985); }
+.qd-btn:not(:disabled):active { transform: scale(0.965); }
 
 .qd-btn--primary {
-  background: var(--brand);
+  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-hover) 100%);
   color: var(--brand-contrast);
+  box-shadow: 0 4px 12px rgba(30, 136, 229, 0.22);
 }
-.qd-btn--primary:not(:disabled):hover { background: var(--brand-hover); }
+.qd-btn--primary:not(:disabled):hover { background: var(--brand-hover); box-shadow: 0 6px 16px rgba(30, 136, 229, 0.35); }
 
 .qd-btn--secondary {
   background: var(--surface);
@@ -90,20 +91,35 @@
   border-radius: var(--radius-md);
   padding: var(--sp-4);
   box-shadow: var(--shadow-raised);
+  transition: border-color var(--transition), background var(--transition), transform var(--transition), box-shadow var(--transition);
 }
 
 .qd-card--interactive {
   cursor: pointer;
   text-align: left;
   width: 100%;
-  transition: border-color var(--transition), background var(--transition);
+  transition: border-color var(--transition), background var(--transition), transform var(--transition), box-shadow var(--transition);
 }
-.qd-card--interactive:hover { border-color: var(--border-strong); }
-.qd-card--interactive:active { background: var(--surface-sunken); }
+.qd-card--interactive:hover {
+  border-color: var(--brand);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), var(--shadow-glow);
+}
+.qd-card--interactive:active { background: var(--surface-sunken); transform: translateY(0); }
 
 /* Diqqat talab qiladigan karta (javob kutilmoqda). Fon emas —
    chap chekkadagi ingichka chiziq. */
-.qd-card--attention { border-left: 3px solid var(--wait); }
+.qd-card--attention {
+  border-left: 3px solid var(--wait);
+  animation: qd-pulse-glow 3s infinite ease-in-out;
+}
+
+.qd-card--glass {
+  background: var(--surface-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-glass);
+}
 
 .qd-card__header {
   display: flex;
@@ -229,7 +245,10 @@
 }
 
 .qd-countdown--lg { font-size: var(--text-display-md); }
-.qd-countdown--urgent { color: var(--stop); }
+.qd-countdown--urgent {
+  color: var(--stop);
+  animation: qd-pulse-urgent 1.5s infinite ease-in-out;
+}
 
 .qd-countdown__unit {
   font-size: var(--text-caption);

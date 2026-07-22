@@ -50,6 +50,11 @@ export interface OrderView {
 // SARLAVHA
 // ═══════════════════════════════════════════════════════════════════
 
+function getInitials(text: string) {
+  const clean = text.replace(/Salom,\s*/i, '').trim();
+  return clean.charAt(0).toUpperCase() || '?';
+}
+
 export function AppTop({
   greeting,
   subtitle,
@@ -59,11 +64,30 @@ export function AppTop({
   subtitle?: string;
   action?: ReactNode;
 }) {
+  const initial = getInitials(greeting);
   return (
-    <header className="app-top">
-      <div>
-        <h1 className="app-top__greeting">{greeting}</h1>
-        {subtitle && <p className="app-top__sub">{subtitle}</p>}
+    <header className="app-top" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-3)' }}>
+        <div style={{
+          width: 40,
+          height: 40,
+          borderRadius: '50%',
+          background: 'linear-gradient(135deg, var(--brand) 0%, var(--brand-hover) 100%)',
+          color: 'var(--brand-contrast)',
+          display: 'grid',
+          placeItems: 'center',
+          fontFamily: 'var(--font-display)',
+          fontWeight: 700,
+          fontSize: '18px',
+          boxShadow: 'var(--shadow-glow)',
+          flexShrink: 0,
+        }}>
+          {initial}
+        </div>
+        <div>
+          <h1 className="app-top__greeting" style={{ margin: 0 }}>{greeting}</h1>
+          {subtitle && <p className="app-top__sub" style={{ margin: 0 }}>{subtitle}</p>}
+        </div>
       </div>
       {action}
     </header>
@@ -106,8 +130,9 @@ export function ShiftControl({
               height: 10,
               borderRadius: '50%',
               flexShrink: 0,
-              background: active ? 'var(--go, #22c55e)' : 'var(--ink-muted)',
-              boxShadow: active ? '0 0 0 4px color-mix(in srgb, var(--go, #22c55e) 20%, transparent)' : 'none',
+              background: active ? 'var(--done, #10b981)' : 'var(--ink-muted)',
+              boxShadow: active ? '0 0 0 4px rgba(16, 185, 129, 0.2)' : 'none',
+              animation: active ? 'qd-pulse-live 2s infinite ease-in-out' : 'none',
             }}
           />
           <div className="qd-stack">

@@ -75,6 +75,13 @@
   --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.8);
   --shadow-raised: 0 2px 8px rgba(0, 0, 0, 0.4);
 
+  --surface-glass: rgba(18, 20, 26, 0.75);
+  --border-glass: rgba(34, 38, 52, 0.55);
+  --shadow-glow: 0 0 16px rgba(30, 136, 229, 0.18);
+  --shadow-glow-success: 0 0 16px rgba(16, 185, 129, 0.18);
+  --shadow-glow-danger: 0 0 16px rgba(239, 68, 68, 0.18);
+  --shadow-glow-wait: 0 0 16px rgba(245, 158, 11, 0.18);
+
   --transition: 0.16s cubic-bezier(0.4, 0, 0.2, 1);
 
   /* Telegram safe-area (mini-app'da JS to'ldiradi, brauzerda 0). */
@@ -219,4 +226,19 @@ button, input, textarea, select {
 @keyframes qd-sheet-up {
   from { transform: translateY(100%); }
   to { transform: none; }
+}
+
+@keyframes qd-pulse-live {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+  50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+}
+
+@keyframes qd-pulse-urgent {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 2px rgba(239, 68, 68, 0.4)); }
+  50% { transform: scale(1.04); filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.7)); }
+}
+
+@keyframes qd-pulse-glow {
+  0%, 100% { box-shadow: 0 0 8px rgba(30, 136, 229, 0.1); }
+  50% { box-shadow: 0 0 20px rgba(30, 136, 229, 0.35); }
 }

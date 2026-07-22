@@ -129,9 +129,18 @@ export function CourierDashboard(props: CourierDashboardProps) {
             ) : (
               offers.map((order) => (
                 <Card key={order.id} attention>
-                  <div className="qd-spread" style={{ marginBottom: 'var(--sp-3)' }}>
+                  <div className="qd-spread" style={{ marginBottom: 'var(--sp-3)', alignItems: 'center' }}>
                     <OrderCode code={order.orderCode} />
-                    <Money amount={order.deliveryFee ?? '0'} />
+                    <div style={{
+                      background: 'var(--done-bg)',
+                      color: 'var(--done)',
+                      padding: 'var(--sp-1) var(--sp-2)',
+                      borderRadius: 'var(--radius-sm)',
+                      fontWeight: 700,
+                      boxShadow: 'var(--shadow-glow-success)',
+                    }}>
+                      <Money amount={order.deliveryFee ?? '0'} />
+                    </div>
                   </div>
 
                   <div className="qd-stack">
@@ -146,16 +155,16 @@ export function CourierDashboard(props: CourierDashboardProps) {
                   </div>
 
                   <div
-                    className="qd-inline"
+                    className="qd-stack"
                     style={{
                       marginTop: 'var(--sp-4)',
                       paddingTop: 'var(--sp-3)',
                       borderTop: '1px solid var(--border)',
+                      gap: 'var(--sp-2)',
                     }}
                   >
                     <Button
                       variant="primary"
-                      size="sm"
                       block
                       loading={actionLoading}
                       onClick={() => {
@@ -167,7 +176,6 @@ export function CourierDashboard(props: CourierDashboardProps) {
                     </Button>
                     <Button
                       variant="danger"
-                      size="sm"
                       block
                       onClick={async () => {
                         const ok = await confirmAction(

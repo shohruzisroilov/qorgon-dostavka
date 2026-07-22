@@ -12,7 +12,7 @@
 
 .qd-btn {
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -22,15 +22,14 @@
   cursor: pointer;
   transition: background var(--transition), border-color var(--transition), opacity var(--transition), transform var(--transition), box-shadow var(--transition);
   white-space: nowrap;
-  /* Teginish maydoni hech qachon 44px dan kichik bo'lmaydi —
-     barmoq bilan aniq tegish uchun minimum. */
-  min-height: 44px;
+  /* Teginish maydoni barmoq bilan qulay va aniq tegishi uchun kamida 48px. */
+  min-height: 48px;
   padding: 0 var(--sp-4);
   font-size: var(--text-body);
 }
 
 .qd-btn--sm {
-  min-height: 36px;
+  min-height: 40px;
   padding: 0 var(--sp-3);
   font-size: var(--text-label);
   border-radius: var(--radius-sm);

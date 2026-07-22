@@ -100,28 +100,29 @@ textarea,
 .phone-link {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 }
 
 .phone-link__number {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   color: var(--brand);
   font-weight: 700;
-  font-size: var(--text-body);
+  font-size: var(--text-title);
+  letter-spacing: 0.02em;
   text-decoration: none;
   white-space: nowrap;
 }
 
-.phone-link__number svg { flex-shrink: 0; width: 17px; height: 17px; }
+.phone-link__number svg { flex-shrink: 0; width: 19px; height: 19px; }
 
 .phone-link__copy {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
   border: none;
   border-radius: var(--radius-sm);

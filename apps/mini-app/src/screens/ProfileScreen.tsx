@@ -11,7 +11,6 @@ import {
 } from '@qorgon/design';
 import { formatPhone } from '@qorgon/shared';
 import { Glyph } from './shared';
-import { confirmAction } from '../telegram/telegram';
 
 const ROLE_LABELS: Record<string, string> = {
   CUSTOMER: 'Mijoz',
@@ -46,7 +45,6 @@ export interface ProfileScreenProps {
   onEdit: () => void;
   onOpenInvite: () => void;
   onOpenBalance?: () => void;
-  onLogout: () => void;
 }
 
 export function ProfileScreen({
@@ -61,7 +59,6 @@ export function ProfileScreen({
   onEdit,
   onOpenInvite,
   onOpenBalance,
-  onLogout,
 }: ProfileScreenProps) {
   if (error) {
     return (
@@ -137,16 +134,6 @@ export function ProfileScreen({
             Balans
           </Button>
         )}
-        <Button
-          variant="danger"
-          block
-          onClick={async () => {
-            const ok = await confirmAction('Hisobdan chiqilsinmi?');
-            if (ok) onLogout();
-          }}
-        >
-          Chiqish
-        </Button>
       </Section>
     </Screen>
   );

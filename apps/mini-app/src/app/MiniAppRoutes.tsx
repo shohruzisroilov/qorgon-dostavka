@@ -28,7 +28,7 @@ import { TabBar } from './TabBar';
  * ══════════════════════════════════════════════════════════════════════
  */
 export function MiniAppRoutes() {
-  const { session, logout } = useAuth();
+  const { session } = useAuth();
   const app = useAppState();
   const navigate = useNavigate();
   const location = useLocation();
@@ -180,7 +180,6 @@ export function MiniAppRoutes() {
               onEdit={() => navigate(Routes.editProfile)}
               onOpenInvite={() => navigate(Routes.invite)}
               onOpenBalance={app.isCustomer ? undefined : () => navigate(Routes.balance)}
-              onLogout={logout}
             />
           }
         />

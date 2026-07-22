@@ -109,6 +109,9 @@ export function MiniAppRoutes() {
               orders={orders}
               loading={app.initialLoading}
               error={app.loadError}
+              hasMore={app.hasMoreOrders}
+              loadingMore={app.loadingMoreOrders}
+              onLoadMore={app.loadMoreOrders}
               onBack={goBack}
               onRetry={() => window.location.reload()}
               onOpenOrder={openOrder}
@@ -124,6 +127,9 @@ export function MiniAppRoutes() {
               transactions={app.transactions ?? []}
               loading={app.initialLoading}
               error={app.loadError}
+              hasMore={app.hasMoreTransactions}
+              loadingMore={app.loadingMoreTransactions}
+              onLoadMore={app.loadMoreTransactions}
               onBack={goBack}
               onRetry={() => window.location.reload()}
               onOpenOrder={openOrder}

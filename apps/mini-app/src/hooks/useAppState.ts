@@ -1,19 +1,10 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { PaginationMeta } from '@qorgon/types';
 import type { StoreTileLike } from '../screens/shared';
 import { useAuth } from '../context/AuthContext';
 import { useLiveUpdates } from './useLiveUpdates';
 import { explainOrderError } from './order-error-message';
-
-/**
- * Mock rejimi — Telegram'siz brauzerda ochilganda.
- *
- * Server yo'q, shuning uchun so'rovlar o'rniga soxta ma'lumot
- * qaytariladi. Bu `queryFn` ICHIDA hal qilinadi: shunda react-query
- * uchun mock ham, haqiqiy ma'lumot ham bir xil ko'rinadi va qolgan
- * kodda "mock'mi?" degan shart takrorlanmaydi.
- */
-
 
 /**
  * Mini App holati.
@@ -27,7 +18,7 @@ import { explainOrderError } from './order-error-message';
  *  talab qilardi.
  *
  *  Endi mutatsiya tugagach kesh yangilanadi va so'rovlar O'ZI qayta
- *  yuklanadi. Ro'l-ga bog'liq so'rovlar `enabled` orqali faqat
+ *  yuklanadi. Ro'l-ga bog'liq so me so'rovlar `enabled` orqali faqat
  *  kerakli rolda ishga tushadi — ilgari buni `useEffect` qilardi.
  *
  *  Modal va input holati bu yerda QOLADI: ular server holati emas.
@@ -57,16 +48,9 @@ const useAppState = () => {
     queryKey: ['app', 'dashboard', role],
     enabled: Boolean(session) && !isAdmin && !isSuperAdmin,
     queryFn: async () => {
-
-
-      // Mijozda balans yo'q — u faqat buyurtma va do'konlarni ko'radi.
       if (isCustomer) {
-        const [orders, stores] = await Promise.all([
-          fetchApi('/orders?limit=50'),
-          fetchApi('/stores'),
-        ]);
+        const stores = await fetchApi('/stores');
         return {
-          orders: orders.data ?? [],
           stores: (stores.data ?? []) as StoreTileLike[],
           storeData: null,
           courierData: null,
@@ -74,22 +58,12 @@ const useAppState = () => {
         };
       }
 
-      // Do'konchi va kuryer: profil + balans + buyurtmalar.
-      //
-      // Ikkalasi ham ADMIN kiritgan yozuvdan keladi (`/stores/me`,
-      // `/couriers/me`), Telegram/sessiyadan EMAS — mijozga ko'rinadigan
-      // nom/telefon SUPER_ADMIN belgilagan qiymatdir va kuryer/do'konchi
-      // uni tahrirlay olmaydi.
       const storeData = isStoreOwner ? (await fetchApi('/stores/me')).data : null;
       const courierData = isCourier ? (await fetchApi('/couriers/me')).data : null;
 
-      const [balance, orders] = await Promise.all([
-        fetchApi('/balances/me'),
-        fetchApi('/orders?limit=50'),
-      ]);
+      const balance = await fetchApi('/balances/me');
 
       return {
-        orders: orders.data ?? [],
         stores: [] as StoreTileLike[],
         storeData,
         courierData,
@@ -99,39 +73,57 @@ const useAppState = () => {
   });
 
   /**
-   * Balans tarixi — do'konchi/kuryer uchun (mijozda balans yo'q).
-   *
-   * Ilgari `currentView === 'history'` bilan cheklangan edi, lekin
-   * `setCurrentView('history')` HECH QAYERDA chaqirilmasdi (Balans
-   * ekrani React Router orqali ochiladi, bu eski `currentView`
-   * sxemasi bilan bog'lanmagan) — natijada bu so'rov HECH QACHON
-   * yoqilmasdi va Balans ekranidagi tarix doim BO'SH ko'rinardi.
+   * Buyurtmalar ro'yxati va tarixi — pagination bilan (oxirgi 20 ta).
    */
-  const historyQuery = useQuery({
-    queryKey: ['app', 'transactions'],
-    enabled: (isStoreOwner || isCourier) && Boolean(session),
-    queryFn: async () => {
-
-      const res = await fetchApi('/balances/me/transactions?limit=20');
-      return res.data ?? [];
+  const ordersInfiniteQuery = useInfiniteQuery({
+    queryKey: ['app', 'orders', role],
+    enabled: Boolean(session) && !isAdmin && !isSuperAdmin,
+    initialPageParam: 1,
+    queryFn: async ({ pageParam = 1 }) => {
+      const res = await fetchApi(`/orders?page=${pageParam}&limit=20`);
+      return {
+        data: res.data ?? [],
+        meta: res.meta as PaginationMeta | undefined,
+      };
+    },
+    getNextPageParam: (lastPage) => {
+      if (!lastPage.meta) return undefined;
+      return lastPage.meta.page < lastPage.meta.totalPages ? lastPage.meta.page + 1 : undefined;
     },
   });
 
+  const orders = ordersInfiniteQuery.data?.pages.flatMap((p) => p.data) ?? [];
+
+  /**
+   * Balans tarixi — do'konchi/kuryer uchun (mijozda balans yo'q).
+   * Pagination bilan (oxirgi 20 ta tranzaksiya).
+   */
+  const historyQuery = useInfiniteQuery({
+    queryKey: ['app', 'transactions'],
+    enabled: (isStoreOwner || isCourier) && Boolean(session),
+    initialPageParam: 1,
+    queryFn: async ({ pageParam = 1 }) => {
+      const res = await fetchApi(`/balances/me/transactions?page=${pageParam}&limit=20`);
+      return {
+        data: res.data ?? [],
+        meta: res.meta as PaginationMeta | undefined,
+      };
+    },
+    getNextPageParam: (lastPage) => {
+      if (!lastPage.meta) return undefined;
+      return lastPage.meta.page < lastPage.meta.totalPages ? lastPage.meta.page + 1 : undefined;
+    },
+  });
+
+  const transactions = historyQuery.data?.pages.flatMap((p) => p.data) ?? [];
+
   /**
    * Kuryerlar ro'yxati — do'konchi "Kuryer qidirish" bosganda kerak.
-   *
-   * Ilgari `currentView === 'couriers'` bilan cheklangan edi, lekin
-   * hech qayerda `setCurrentView('couriers')` chaqirilmasdi (eski,
-   * ishlatilmay qolgan navigatsiya sxemasidan meros) — natijada bu
-   * so'rov HECH QACHON yoqilmasdi va ro'yxat doim bo'sh qaytardi,
-   * "Mahallada kuryer yo'q" degan noto'g'ri xabar chiqardi, hatto
-   * kuryer bor bo'lsa ham.
    */
   const couriersQuery = useQuery({
     queryKey: ['app', 'couriers'],
     enabled: isStoreOwner && Boolean(session),
     queryFn: async () => {
-
       const res = await fetchApi('/couriers');
       return res.data ?? [];
     },
@@ -236,7 +228,11 @@ const useAppState = () => {
    *   `actionError` — bitta AMAL muvaffaqiyatsiz bo'ldi. Qolgan ekran
    *                   ishlayveradi, faqat kichik banner chiqadi.
    */
-  const queryError = dashboardQuery.error ?? historyQuery.error ?? couriersQuery.error;
+  const queryError =
+    dashboardQuery.error ??
+    ordersInfiniteQuery.error ??
+    historyQuery.error ??
+    couriersQuery.error;
   const loadError = queryError instanceof Error ? queryError.message : null;
   const actionError = localError;
 
@@ -247,11 +243,20 @@ const useAppState = () => {
     // ma'lumot
     initialLoading: dashboardQuery.isLoading,
     stores: data?.stores ?? [],
-    orders: data?.orders ?? [],
+    orders,
+    hasMoreOrders: Boolean(ordersInfiniteQuery.hasNextPage),
+    loadingMoreOrders: ordersInfiniteQuery.isFetchingNextPage,
+    loadMoreOrders: () => void ordersInfiniteQuery.fetchNextPage(),
+
     storeData: data?.storeData ?? null,
     courierData: data?.courierData ?? null,
     balance: data?.balance ?? null,
-    transactions: historyQuery.data ?? [],
+
+    transactions,
+    hasMoreTransactions: Boolean(historyQuery.hasNextPage),
+    loadingMoreTransactions: historyQuery.isFetchingNextPage,
+    loadMoreTransactions: () => void historyQuery.fetchNextPage(),
+
     couriers: couriersQuery.data ?? [],
 
     // holat

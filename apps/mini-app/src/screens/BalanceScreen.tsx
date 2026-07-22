@@ -44,6 +44,9 @@ export interface BalanceScreenProps {
   transactions: BalanceTx[];
   loading: boolean;
   error: string | null;
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  onLoadMore?: () => void;
   onBack: () => void;
   onRetry: () => void;
   onOpenOrder?: (orderId: string) => void;
@@ -62,6 +65,9 @@ export function BalanceScreen({
   transactions,
   loading,
   error,
+  hasMore,
+  loadingMore,
+  onLoadMore,
   onBack,
   onRetry,
   onOpenOrder,
@@ -146,40 +152,54 @@ export function BalanceScreen({
               : {})}
           />
         ) : (
-          <Card>
-            {filtered.map((tx) => {
-              const signed = tx.direction === 'DEBIT' ? `-${tx.amount}` : tx.amount;
-              const clickable = !!(tx.relatedOrderId && onOpenOrder);
+          <>
+            <Card>
+              {filtered.map((tx) => {
+                const signed = tx.direction === 'DEBIT' ? `-${tx.amount}` : tx.amount;
+                const clickable = !!(tx.relatedOrderId && onOpenOrder);
 
-              return (
-                <div
-                  key={tx.id}
-                  className="qd-row"
-                  onClick={
-                    clickable ? () => onOpenOrder!(tx.relatedOrderId!) : undefined
-                  }
-                  style={clickable ? { cursor: 'pointer' } : undefined}
-                >
-                  <span className="qd-stack" style={{ gap: 3, alignItems: 'flex-start' }}>
-                    <span style={{ fontWeight: 600, fontSize: 'var(--text-label)' }}>
-                      {txLabel(tx.type)}
+                return (
+                  <div
+                    key={tx.id}
+                    className="qd-row"
+                    onClick={
+                      clickable ? () => onOpenOrder!(tx.relatedOrderId!) : undefined
+                    }
+                    style={clickable ? { cursor: 'pointer' } : undefined}
+                  >
+                    <span className="qd-stack" style={{ gap: 3, alignItems: 'flex-start' }}>
+                      <span style={{ fontWeight: 600, fontSize: 'var(--text-label)' }}>
+                        {txLabel(tx.type)}
+                      </span>
+                      <span className="qd-muted" style={{ fontSize: 'var(--text-caption)' }}>
+                        {formatDateTime(tx.createdAt)}
+                        {tx.note ? ` · ${tx.note}` : ''}
+                      </span>
                     </span>
-                    <span className="qd-muted" style={{ fontSize: 'var(--text-caption)' }}>
-                      {formatDateTime(tx.createdAt)}
-                      {tx.note ? ` · ${tx.note}` : ''}
-                    </span>
-                  </span>
 
-                  <span className="qd-stack" style={{ gap: 3, alignItems: 'flex-end' }}>
-                    <Money amount={signed} currency="" signed />
-                    <span className="qd-muted" style={{ fontSize: 'var(--text-caption)' }}>
-                      qoldiq <Money amount={tx.balanceAfter} currency="" />
+                    <span className="qd-stack" style={{ gap: 3, alignItems: 'flex-end' }}>
+                      <Money amount={signed} currency="" signed />
+                      <span className="qd-muted" style={{ fontSize: 'var(--text-caption)' }}>
+                        qoldiq <Money amount={tx.balanceAfter} currency="" />
+                      </span>
                     </span>
-                  </span>
-                </div>
-              );
-            })}
-          </Card>
+                  </div>
+                );
+              })}
+            </Card>
+
+            {hasMore && onLoadMore && (
+              <button
+                type="button"
+                className="qd-btn qd-btn--secondary qd-btn--block"
+                style={{ marginTop: 12 }}
+                disabled={loadingMore}
+                onClick={onLoadMore}
+              >
+                {loadingMore ? 'Yuklanmoqda...' : 'Ko\'proq ko\'rsatish'}
+              </button>
+            )}
+          </>
         )}
       </Section>
     </Screen>

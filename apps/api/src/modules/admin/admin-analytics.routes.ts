@@ -184,33 +184,51 @@ export async function adminAnalyticsRoutes(fastify: FastifyInstance): Promise<vo
         ? auth.activeRole.neighborhoodId ?? undefined
         : body.neighborhoodId;
 
-      const userRoleWhere: any = {
-        status: 'ACTIVE',
-      };
+      let uniqueTelegramIds: bigint[] = [];
 
-      if (targetNeighborhoodId) {
-        userRoleWhere.neighborhoodId = targetNeighborhoodId;
-      }
+      if (body.targetRole === 'ALL' && !targetNeighborhoodId) {
+        // Butun tizimdagi BARCHA Telegram foydalanuvchilari
+        const allUsers = await fastify.prisma.user.findMany({
+          where: { telegramId: { not: null }, isBlocked: false },
+          select: { telegramId: true },
+        });
+        uniqueTelegramIds = Array.from(
+          new Set(allUsers.map((u) => u.telegramId).filter((tid): tid is bigint => tid !== null)),
+        );
+      } else {
+        const userRoleWhere: any = {
+          status: 'ACTIVE',
+        };
 
-      if (body.targetRole !== 'ALL') {
-        const role = await fastify.prisma.role.findUnique({ where: { name: body.targetRole as RoleName } });
-        if (role) {
-          userRoleWhere.roleId = role.id;
+        if (targetNeighborhoodId) {
+          userRoleWhere.neighborhoodId = targetNeighborhoodId;
         }
-      }
 
-      const userRoles = await fastify.prisma.userRole.findMany({
-        where: userRoleWhere,
-        select: {
-          user: {
-            select: { telegramId: true },
+        if (body.targetRole !== 'ALL') {
+          const role = await fastify.prisma.role.findUnique({ where: { name: body.targetRole as RoleName } });
+          if (role) {
+            userRoleWhere.roleId = role.id;
+          }
+        }
+
+        const userRoles = await fastify.prisma.userRole.findMany({
+          where: userRoleWhere,
+          select: {
+            user: {
+              select: { telegramId: true, isBlocked: true },
+            },
           },
-        },
-      });
+        });
 
-      const uniqueTelegramIds = Array.from(
-        new Set(userRoles.map((ur) => ur.user.telegramId).filter((tid): tid is bigint => tid !== null)),
-      );
+        uniqueTelegramIds = Array.from(
+          new Set(
+            userRoles
+              .filter((ur) => !ur.user.isBlocked)
+              .map((ur) => ur.user.telegramId)
+              .filter((tid): tid is bigint => tid !== null),
+          ),
+        );
+      }
 
       let sentCount = 0;
       const formattedMessage = `📢 Admin E'loni:\n\n${body.message}`;

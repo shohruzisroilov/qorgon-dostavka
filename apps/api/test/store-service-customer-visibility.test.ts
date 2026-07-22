@@ -55,7 +55,7 @@ function buildService(storeOverrides: Record<string, unknown> = {}) {
     requireCustomerNeighborhood: vi.fn().mockReturnValue('nbhd-1'),
   };
 
-  return { service: new StoreService(prisma, userService), prisma };
+  return { service: new StoreService(prisma, userService, {} as any), prisma };
 }
 
 describe('StoreService — mijoz ko\'rinishi', () => {

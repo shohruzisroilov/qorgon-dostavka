@@ -14,6 +14,7 @@ import { STORE_SORT_FIELDS } from '@qorgon/shared';
 import { AppError, ErrorCode } from '../../shared/errors/app-error';
 import { paginated, parseSort, toPrismaPagination } from '../../shared/utils/pagination';
 import { UserService } from '../users/user.service';
+import { StoreImageService } from './store-image.service';
 
 const STORE_SELECT = {
   id: true,
@@ -24,12 +25,14 @@ const STORE_SELECT = {
   address: true,
   neighborhoodId: true,
   isOpen: true,
+  imageUrl: true,
 } satisfies Prisma.StoreSelect;
 
 export class StoreService {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly userService: UserService,
+    private readonly storeImageService: StoreImageService,
   ) {}
 
   /**
@@ -153,6 +156,7 @@ export class StoreService {
       address: store.address,
       neighborhoodId: store.neighborhoodId,
       isOpen: store.isOpen,
+      imageUrl: store.imageUrl,
       neighborhoodName: store.neighborhood.name,
       createdAt: store.createdAt.toISOString(),
     };
@@ -286,6 +290,7 @@ export class StoreService {
       neighborhoodName: store.neighborhood.name,
       createdAt: store.createdAt.toISOString(),
       isOpen: store.isOpen,
+      imageUrl: store.imageUrl,
       openedAt: store.openedAt?.toISOString() ?? null,
       activeOrderCount,
       pendingOrderCount,
@@ -449,6 +454,7 @@ export class StoreService {
       address: created.address,
       neighborhoodId: created.neighborhoodId,
       isOpen: created.isOpen,
+      imageUrl: created.imageUrl,
       neighborhoodName: '',
       createdAt: created.createdAt.toISOString(),
     };
@@ -491,6 +497,58 @@ export class StoreService {
       address: updated.address,
       neighborhoodId: updated.neighborhoodId,
       isOpen: updated.isOpen,
+      imageUrl: updated.imageUrl,
+      neighborhoodName: '',
+      createdAt: updated.createdAt.toISOString(),
+    };
+  }
+
+  /**
+   * Do'kon rasmini yuklaydi/almashtiradi.
+   *
+   * Validatsiya (format, 1 MB) `StoreImageService` ichida — bu yerda
+   * faqat kim va qaysi do'konga yuklashi mumkinligi tekshiriladi,
+   * `update()` bilan bir xil qamrov qoidasi.
+   */
+  async updateImage(
+    auth: AuthContext,
+    id: string,
+    file: { buffer: Buffer; mimetype: string },
+  ): Promise<StoreDetailDto> {
+    if (auth.activeRole.role !== RoleName.SUPER_ADMIN && auth.activeRole.role !== RoleName.ADMIN) {
+      throw AppError.forbidden(ErrorCode.FORBIDDEN, 'Ushbu amalni bajarish ruxsati yo\'q');
+    }
+
+    const store = await this.prisma.store.findUnique({ where: { id } });
+    if (!store) throw AppError.notFound('Do\'kon topilmadi');
+
+    if (auth.activeRole.role === RoleName.SUPER_ADMIN) {
+      if (store.neighborhoodId !== auth.activeRole.neighborhoodId) {
+        throw AppError.forbidden(ErrorCode.OUT_OF_SCOPE, 'Faqat o\'z mahallangizdagi do\'konni tahrirlashingiz mumkin');
+      }
+    }
+
+    const imageUrl = await this.storeImageService.save({
+      buffer: file.buffer,
+      mimetype: file.mimetype,
+      previousImageUrl: store.imageUrl,
+    });
+
+    const updated = await this.prisma.store.update({
+      where: { id },
+      data: { imageUrl },
+    });
+
+    return {
+      id: updated.id,
+      name: updated.name,
+      category: updated.category,
+      status: updated.status as StoreStatus,
+      phoneNumber: updated.phoneNumber,
+      address: updated.address,
+      neighborhoodId: updated.neighborhoodId,
+      isOpen: updated.isOpen,
+      imageUrl: updated.imageUrl,
       neighborhoodName: '',
       createdAt: updated.createdAt.toISOString(),
     };
@@ -535,6 +593,7 @@ export class StoreService {
       select: {
         id: true,
         neighborhoodId: true,
+        imageUrl: true,
         balance: { select: { id: true, amount: true } },
       },
     });
@@ -586,6 +645,11 @@ export class StoreService {
       await tx.store.delete({ where: { id } });
     });
 
+    // DB tranzaksiyasi tugagandan keyin — agar disk operatsiyasi
+    // muvaffaqiyatsiz bo'lsa ham, do'kon o'chirilgani rollback
+    // bo'lmasligi kerak (yetim fayl diskda qolishi jiddiy emas).
+    await this.storeImageService.remove(store.imageUrl);
+
     return { id };
   }
 
@@ -621,6 +685,7 @@ export class StoreService {
       address: updated.address,
       neighborhoodId: updated.neighborhoodId,
       isOpen: updated.isOpen,
+      imageUrl: updated.imageUrl,
       neighborhoodName: '',
       createdAt: updated.createdAt.toISOString(),
     };

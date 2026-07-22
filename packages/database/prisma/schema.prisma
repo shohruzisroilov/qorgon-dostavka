@@ -243,9 +243,12 @@ model Store {
   status           StoreStatus @default(INACTIVE)
   // `isOpen` — do'konchining O'Z smenasi: "hozir buyurtma qabul qilyapmanmi".
   // "Ishni boshlash"/"Ishni tugatish" tugmalari shuni o'zgartiradi.
-  // Mijoz do'konni faqat status=ACTIVE VA isOpen=true bo'lganda ko'radi.
+  // Mijoz `status=ACTIVE` bo'lgan har bir do'konni ko'radi (yopiq
+  // bo'lsa ham) — faqat `isOpen=false` bo'lsa buyurtma bera olmaydi.
   isOpen           Boolean     @default(false)
   openedAt         DateTime?
+  /// Nisbiy yo'l, masalan `/uploads/stores/<uuid>.jpg`. Admin yuklaydi, max 1MB.
+  imageUrl         String?
   createdByAdminId String      @db.Uuid
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @updatedAt

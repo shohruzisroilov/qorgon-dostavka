@@ -12,6 +12,10 @@ dist
 .turbo
 **/.turbo
 
+# Lokal ishlab chiqishda yuklangan fayllar — prod'da bu Docker
+# volume'dan keladi, image ichiga qotib qolmasligi kerak.
+apps/api/uploads
+
 # Sirlar hech qachon image ichiga tushmasligi kerak — ular ishga
 # tushirishda muhit o'zgaruvchilari orqali beriladi.
 .env

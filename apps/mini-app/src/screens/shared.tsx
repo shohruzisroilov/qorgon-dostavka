@@ -26,6 +26,7 @@ export interface StoreTileLike {
   category?: string | null;
   address?: string | null;
   isOpen: boolean;
+  imageUrl?: string | null;
 }
 
 /** Ekranlar kutadigan buyurtma shakli (API `OrderDto` ning ko'rinish qismi). */

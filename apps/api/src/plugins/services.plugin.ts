@@ -18,6 +18,7 @@ import { OrderReminderJob } from '../modules/orders/order-reminder.job';
 import { OrderService } from '../modules/orders/order.service';
 import { RoleClaimService } from '../modules/roles/role-claim.service';
 import { SettingsService } from '../modules/settings/settings.service';
+import { StoreImageService } from '../modules/stores/store-image.service';
 import { StoreService } from '../modules/stores/store.service';
 import { TelegramBotService } from '../modules/telegram-bot/telegram-bot.service';
 import { UserService } from '../modules/users/user.service';
@@ -40,6 +41,7 @@ declare module 'fastify' {
     neighborhoodService: NeighborhoodService;
     userService: UserService;
     storeService: StoreService;
+    storeImageService: StoreImageService;
     orderService: OrderService;
     orderExpiryJob: OrderExpiryJob;
     orderReminderJob: OrderReminderJob;
@@ -146,7 +148,8 @@ async function servicesPlugin(fastify: FastifyInstance): Promise<void> {
     neighborhoodService,
     roleClaimService,
   );
-  const storeService = new StoreService(prisma, userService);
+  const storeImageService = new StoreImageService(env.UPLOADS_DIR);
+  const storeService = new StoreService(prisma, userService, storeImageService);
   const orderService = new OrderService(
     prisma,
     userService,
@@ -166,6 +169,7 @@ async function servicesPlugin(fastify: FastifyInstance): Promise<void> {
   fastify.decorate('roleClaimService', roleClaimService);
   fastify.decorate('userService', userService);
   fastify.decorate('storeService', storeService);
+  fastify.decorate('storeImageService', storeImageService);
   fastify.decorate('orderService', orderService);
 
   const orderExpiryJob = new OrderExpiryJob(prisma, redis, fastify.log, realtimePublisher);

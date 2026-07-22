@@ -5,6 +5,7 @@ import { formatPhone, formatMoneyWithCurrency } from '@qorgon/shared';
 import { DataTable } from '../DataTable';
 import type { TableQuery } from '../../useTableQuery';
 import type { AdminStore } from '../admin-types';
+import { resolveImageUrl } from '../../image-url';
 
 interface Props {
   query: TableQuery<AdminStore>;
@@ -31,12 +32,31 @@ export function StoresTab({
       title: 'Nomi',
       dataIndex: 'name',
       key: 'name',
-      render: (name: string, store) => (
-        <div>
-          <div style={{ fontWeight: 600 }}>{name}</div>
-          <div style={{ fontSize: 12, opacity: 0.6 }}>{store.category ?? '—'}</div>
-        </div>
-      ),
+      render: (name: string, store) => {
+        const imageUrl = resolveImageUrl(store.imageUrl);
+        return (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 8,
+                overflow: 'hidden',
+                background: 'rgba(148, 163, 184, 0.12)',
+                flexShrink: 0,
+              }}
+            >
+              {imageUrl && (
+                <img src={imageUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              )}
+            </div>
+            <div>
+              <div style={{ fontWeight: 600 }}>{name}</div>
+              <div style={{ fontSize: 12, opacity: 0.6 }}>{store.category ?? '—'}</div>
+            </div>
+          </div>
+        );
+      },
     },
     {
       title: 'Telefon',

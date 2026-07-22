@@ -62,6 +62,13 @@ RUN pnpm --filter @qorgon/database generate
 
 COPY --from=build /app/apps/api/dist ./apps/api/dist
 
+# Yuklangan fayllar (do'kon rasmlari) uchun — `docker-compose.prod.yml`
+# shu yo'lga doimiy volume ulaydi. Egasi OLDINDAN `node`ga o'tkaziladi:
+# Docker named volume birinchi marta ulanganda shu papkaning egasini
+# ("root" emas) meros oladi — aks holda quyidagi `USER node` bilan
+# ishga tushgan process bu yerga yoza olmay, konteyner yiqilardi.
+RUN mkdir -p /data/uploads/stores && chown -R node:node /data/uploads
+
 # Root'dan ishlamaydi — konteyner buzilsa, hujumchining imkoniyati
 # cheklangan bo'lsin.
 USER node

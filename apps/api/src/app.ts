@@ -1,6 +1,10 @@
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
+import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
+import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { loadEnv } from './config/env';
@@ -130,6 +134,40 @@ export async function buildApp(): Promise<FastifyInstance> {
   await fastify.register(servicesPlugin);
   await fastify.register(authPlugin);
   await fastify.register(fastifyWebsocket);
+
+  // Do'kon rasmi yuklash. `bodyLimit` (yuqorida, JSON uchun) bu yerga
+  // TA'SIR QILMAYDI — multipart o'z oqimi bilan alohida ishlaydi.
+  // Haqiqiy hajm cheklovi `StoreImageService` ichida (1 MB) tekshiriladi;
+  // `fileSize` shu yerda faqat XAVFSIZLIK to'sig'i sifatida biroz
+  // kattaroq qilib qo'yilgan — aniq xato xabari servis darajasida.
+  await fastify.register(multipart, {
+    limits: { fileSize: 2 * 1024 * 1024, files: 1 },
+  });
+
+  // Yuklangan rasmlar shu yerdan ochiq o'qiladi:
+  // https://api.<domen>/uploads/stores/<uuid>.jpg
+  //
+  // Papka oldindan yaratiladi — aks holda birinchi ishga tushishda
+  // (hali birorta rasm yuklanmagan bo'lsa) `@fastify/static` faqat
+  // ogohlantirish yozadi, lekin biz buni kutmasdan hal qilamiz.
+  mkdirSync(path.resolve(env.UPLOADS_DIR, 'stores'), { recursive: true });
+
+  await fastify.register(fastifyStatic, {
+    root: path.resolve(env.UPLOADS_DIR),
+    prefix: '/uploads/',
+    // Faqat statik fayl berish — papka mazmunini ko'rsatmaymiz.
+    list: false,
+    // `helmet` global sukut bo'yicha `Cross-Origin-Resource-Policy:
+    // same-origin` qo'yadi — bu rasmni BOSHQA origin'dan (mini-app
+    // `app.<domen>`, admin `admin.<domen>`) <img> orqali yuklashni
+    // brauzerda BLOKLAYDI, garchi CORS/CSP muammosiz bo'lsa ham (CORP
+    // alohida, mustaqil mexanizm). Rasmlar ochiq va sirsiz, shuning
+    // uchun bu yerda ataylab bo'shatiladi — qolgan JSON API'ga
+    // tegmaydi.
+    setHeaders: (reply) => {
+      reply.header('Cross-Origin-Resource-Policy', 'cross-origin');
+    },
+  });
 
   await fastify.register(authRoutes, { prefix: '/api/v1/auth' });
   await fastify.register(inviteCodeRoutes, { prefix: '/api/v1/invite-codes' });

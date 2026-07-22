@@ -10,6 +10,7 @@ import {
 } from '@qorgon/design';
 import { AppTop, ConnectionStrip, Glyph, OrderCard, type OrderView } from './shared';
 import type { RealtimeStatus } from '../hooks/useRealtime';
+import { resolveImageUrl } from '../utils/image-url';
 
 /**
  * Mijozga ko'rinadigan do'kon.
@@ -24,6 +25,7 @@ export interface StoreTile {
   category?: string | null;
   address?: string | null;
   isOpen: boolean;
+  imageUrl?: string | null;
 }
 
 export interface CustomerDashboardProps {
@@ -133,29 +135,39 @@ export function CustomerDashboard({
               />
             ) : (
               <div className="store-grid">
-                {stores.map((store) => (
-                  <button
-                    key={store.id}
-                    type="button"
-                    className="store-tile"
-                    // Ikki sabab bilan bosilmaydi: bitta faol buyurtma
-                    // cheklovi (ikkinchisi serverdan 409 qaytarardi) YOKI
-                    // do'kon hozir yopiq — mijoz buni ko'rishi kerak,
-                    // ro'yxatdan butunlay yashirilmasligi kerak.
-                    disabled={!!activeOrder || !store.isOpen}
-                    onClick={() => onStartOrder(store.id)}
-                  >
-                    <span className="qd-spread" style={{ width: '100%' }}>
-                      <span className="store-tile__name">{store.name}</span>
-                      {!store.isOpen && (
-                        <Badge tone="idle" dot>Yopiq</Badge>
-                      )}
-                    </span>
-                    <span className="store-tile__meta">
-                      {store.category ?? store.address ?? 'Do\'kon'}
-                    </span>
-                  </button>
-                ))}
+                {stores.map((store) => {
+                  const imageUrl = resolveImageUrl(store.imageUrl);
+                  return (
+                    <button
+                      key={store.id}
+                      type="button"
+                      className="store-tile"
+                      // Ikki sabab bilan bosilmaydi: bitta faol buyurtma
+                      // cheklovi (ikkinchisi serverdan 409 qaytarardi) YOKI
+                      // do'kon hozir yopiq — mijoz buni ko'rishi kerak,
+                      // ro'yxatdan butunlay yashirilmasligi kerak.
+                      disabled={!!activeOrder || !store.isOpen}
+                      onClick={() => onStartOrder(store.id)}
+                    >
+                      <div className="store-tile__image">
+                        {imageUrl ? (
+                          <img src={imageUrl} alt="" loading="lazy" />
+                        ) : (
+                          <Glyph.Store />
+                        )}
+                      </div>
+                      <span className="qd-spread" style={{ width: '100%' }}>
+                        <span className="store-tile__name">{store.name}</span>
+                        {!store.isOpen && (
+                          <Badge tone="idle" dot>Yopiq</Badge>
+                        )}
+                      </span>
+                      <span className="store-tile__meta">
+                        {store.category ?? store.address ?? 'Do\'kon'}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </Section>

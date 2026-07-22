@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { Permission, listStoresQuerySchema, phoneNumberSchema } from '@qorgon/shared';
 import { StoreStatus } from '@qorgon/types';
 import { getAuth } from '../../plugins/auth.plugin';
+import { AppError } from '../../shared/errors/app-error';
 
 const idParamSchema = z.object({ id: z.string().uuid() });
 
@@ -91,6 +92,44 @@ export async function adminStoreRoutes(fastify: FastifyInstance): Promise<void> 
       const { id } = idParamSchema.parse(request.params);
       const body = updateStoreBodySchema.parse(request.body);
       const result = await fastify.storeService.update(auth, id, body);
+      return reply.send({ data: result });
+    },
+  );
+
+  // ── POST /admin/stores/:id/image — Do'kon rasmini yuklash ───────────
+  fastify.post(
+    '/admin/stores/:id/image',
+    {
+      preHandler: [
+        fastify.requireAuth,
+        fastify.requireAnyPermission(
+          Permission.STORE_MANAGE_NEIGHBORHOOD,
+          Permission.STORE_MANAGE_ALL,
+        ),
+      ],
+    },
+    async (request, reply) => {
+      const auth = getAuth(request);
+      const { id } = idParamSchema.parse(request.params);
+
+      const file = await request.file();
+      if (!file) {
+        throw AppError.validation('Rasm fayli topilmadi');
+      }
+
+      // `@fastify/multipart`ning `limits.fileSize` chegarasidan
+      // o'tib ketgan qismlarda `file.file.truncated` true bo'ladi —
+      // shu holatda ham aniq xato berish uchun bufferni to'liq o'qib
+      // OLGANDAN keyin tekshiramiz (aks holda oqim tugallanmay qoladi).
+      const buffer = await file.toBuffer();
+      if (file.file.truncated) {
+        throw AppError.validation('Rasm hajmi 1 MB dan oshmasligi kerak.');
+      }
+
+      const result = await fastify.storeService.updateImage(auth, id, {
+        buffer,
+        mimetype: file.mimetype,
+      });
       return reply.send({ data: result });
     },
   );

@@ -97,6 +97,7 @@ export function SuperAdminPanel({
               phoneNumber: '',
               neighborhoodId: defaultNeighborhoodId || '',
             });
+            admin.setStoreImageFile(null);
             admin.setStoreModalOpen(true);
           }}
           onEdit={(store) => {
@@ -108,6 +109,7 @@ export function SuperAdminPanel({
               phoneNumber: store.phoneNumber || '',
               neighborhoodId: store.neighborhoodId,
             });
+            admin.setStoreImageFile(null);
             admin.setStoreModalOpen(true);
           }}
           onToggleStatus={admin.handleAdminToggleStoreStatus}

@@ -81,6 +81,11 @@ services:
       # Bot /start webhook'i uchun — bularsiz webhook route ulanmaydi.
       TELEGRAM_MINI_APP_URL: ${TELEGRAM_MINI_APP_URL}
       TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET}
+      # Do'kon rasmlari shu yerga yoziladi. Volume'siz har `--build`da
+      # (ya'ni har deploy'da) yuklangan rasmlar butunlay o'chib ketardi.
+      UPLOADS_DIR: /data/uploads
+    volumes:
+      - uploads:/data/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -132,3 +137,4 @@ services:
 volumes:
   pgdata:
   redisdata:
+  uploads:

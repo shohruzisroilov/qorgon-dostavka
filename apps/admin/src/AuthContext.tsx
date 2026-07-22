@@ -100,7 +100,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const fetchApi = async (path: string, options: RequestInit = {}) => {
     const headers = new Headers(options.headers ?? {});
-    headers.set('Content-Type', 'application/json');
+    // `FormData` (fayl yuklashda) o'ziga xos `multipart/form-data;
+    // boundary=...` sarlavhasini brauzer o'zi qo'yishi kerak — biz
+    // uni qo'lda `application/json` bilan almashtirib qo'ysak,
+    // server multipart tanani parslay olmay qoladi.
+    if (!(options.body instanceof FormData)) {
+      headers.set('Content-Type', 'application/json');
+    }
 
     if (session?.accessToken) {
       headers.set('Authorization', `Bearer ${session.accessToken}`);

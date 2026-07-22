@@ -45,7 +45,7 @@ describe('StoreService — Admin operations', () => {
       $transaction: vi.fn().mockImplementation((cb) => cb(prisma)),
     };
     const userService: any = {};
-    const service = new StoreService(prisma, userService);
+    const service = new StoreService(prisma, userService, {} as any);
     const auth = mockAuth(RoleName.SUPER_ADMIN, 'n1');
 
     const result = await service.create(auth, {
@@ -64,7 +64,7 @@ describe('StoreService — Admin operations', () => {
   it('SUPER_ADMIN cannot create store in another neighborhood', async () => {
     const prisma: any = {};
     const userService: any = {};
-    const service = new StoreService(prisma, userService);
+    const service = new StoreService(prisma, userService, {} as any);
     const auth = mockAuth(RoleName.SUPER_ADMIN, 'n1');
 
     await expect(

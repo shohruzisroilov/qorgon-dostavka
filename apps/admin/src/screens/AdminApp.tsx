@@ -308,8 +308,14 @@ export default function AdminApp() {
           setForm={admin.setStoreForm}
           editing={Boolean(admin.editingStore)}
           loading={actionLoading}
+          imageFile={admin.storeImageFile}
+          onImageFileChange={admin.setStoreImageFile}
+          existingImageUrl={admin.editingStore?.imageUrl}
           onSubmit={admin.handleAdminCreateOrUpdateStore}
-          onClose={() => admin.setStoreModalOpen(false)}
+          onClose={() => {
+            admin.setStoreModalOpen(false);
+            admin.setStoreImageFile(null);
+          }}
         />
       )}
 

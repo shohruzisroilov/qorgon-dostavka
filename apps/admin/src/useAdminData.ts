@@ -172,6 +172,8 @@ export function useAdminData(params: {
   const [storeModalOpen, setStoreModalOpen] = useState(false);
   const [editingStore, setEditingStore] = useState<AdminStore | null>(null);
   const [storeForm, setStoreForm] = useState<StoreForm>({ name: '', category: '', address: '', phoneNumber: '', neighborhoodId: '' });
+  /** Tanlangan rasm — do'kon yaratilgan/yangilangandan KEYIN yuklanadi (§storeMutation). */
+  const [storeImageFile, setStoreImageFile] = useState<File | null>(null);
   const [courierModalOpen, setCourierModalOpen] = useState(false);
   const [editingCourier, setEditingCourier] = useState<AdminCourier | null>(null);
   const [courierForm, setCourierForm] = useState<CourierForm>({ fullName: '', vehicleType: '', phoneNumber: '', neighborhoodId: '' });
@@ -421,6 +423,8 @@ export function useAdminData(params: {
 
   const storeMutation = useMutation({
     mutationFn: async () => {
+      let storeId: string;
+
       if (editingStore) {
         await fetchApi(`/admin/stores/${editingStore.id}`, {
           method: 'PUT',
@@ -431,8 +435,9 @@ export function useAdminData(params: {
             phoneNumber: optionalPhone(storeForm.phoneNumber),
           }),
         });
+        storeId = editingStore.id;
       } else {
-        await fetchApi('/admin/stores', {
+        const created = await fetchApi('/admin/stores', {
           method: 'POST',
           body: JSON.stringify({
             ...storeForm,
@@ -440,12 +445,26 @@ export function useAdminData(params: {
             neighborhoodId: storeForm.neighborhoodId || defaultNeighborhoodId,
           }),
         });
+        storeId = created.data.id;
+      }
+
+      // Rasm ALOHIDA endpoint'ga yuklanadi — u do'kon ID'sini talab
+      // qiladi, shuning uchun bu qadam do'kon yaratilgandan/
+      // yangilangandan KEYIN keladi.
+      if (storeImageFile) {
+        const formData = new FormData();
+        formData.append('image', storeImageFile);
+        await fetchApi(`/admin/stores/${storeId}/image`, {
+          method: 'POST',
+          body: formData,
+        });
       }
     },
     onError: reportError,
     onSuccess: settle(() => {
       setStoreModalOpen(false);
       setEditingStore(null);
+      setStoreImageFile(null);
     }),
   });
 
@@ -725,6 +744,7 @@ export function useAdminData(params: {
     editingSuperAdmin, setEditingSuperAdmin,
     storeModalOpen, setStoreModalOpen, editingStore, setEditingStore,
     storeForm, setStoreForm,
+    storeImageFile, setStoreImageFile,
     courierModalOpen, setCourierModalOpen, editingCourier, setEditingCourier,
     courierForm, setCourierForm,
     adminBalanceModalOpen, setAdminBalanceModalOpen,

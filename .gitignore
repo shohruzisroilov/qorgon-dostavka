@@ -11,6 +11,10 @@ dist/
 # Prisma generatsiya qilgan client
 packages/database/src/generated/
 
+# Lokal ishlab chiqishda yuklangan fayllar (do'kon rasmlari va h.k.).
+# Prod'da Docker volume orqali saqlanadi — bu yerga tegishli emas.
+apps/api/uploads/
+
 .DS_Store
 .vscode/
 .idea/

@@ -35,6 +35,8 @@ export interface AdminStore {
   phoneNumber: string | null;
   neighborhoodId: string;
   status: EntityStatus;
+  /** Nisbiy yo'l (`/uploads/stores/<uuid>.jpg`) yoki `null`. */
+  imageUrl?: string | null;
   /** Balans (so'm) — admin ro'yxatida backend qaytaradi. */
   balance?: number | null;
 }

@@ -27,6 +27,8 @@ export interface StoreListItemDto {
    * har doim keladi.
    */
   isOpen: boolean;
+  /** Admin yuklagan rasm — nisbiy yo'l (`/uploads/stores/<uuid>.jpg`) yoki `null`. */
+  imageUrl: string | null;
   /**
    * Balans (so'm). FAQAT admin/super-admin ro'yxatida to'ldiriladi —
    * mijoz do'kon ro'yxatida bu maydon bo'lmaydi (balans sir).

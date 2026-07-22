@@ -47,6 +47,13 @@ const envSchema = z.object({
 
   /** Auth kontekstini Redis'da qancha ushlab turish. Qisqa TTL = tezroq izchillik. */
   AUTH_CACHE_TTL_SECONDS: z.coerce.number().int().positive().default(300),
+
+  /**
+   * Yuklangan fayllar (do'kon rasmlari) qayerda saqlanadi. Prod'da bu
+   * Docker volume'ga ishora qiladi (`infra/docker-compose.prod.yml`) —
+   * aks holda har qayta deploy'da rasmlar o'chib ketardi.
+   */
+  UPLOADS_DIR: z.string().min(1).default('./uploads'),
 });
 
 export type Env = z.infer<typeof envSchema>;

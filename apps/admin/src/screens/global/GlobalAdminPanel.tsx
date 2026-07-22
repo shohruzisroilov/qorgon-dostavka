@@ -5,6 +5,8 @@ import { StatsFilters } from './StatsFilters';
 import { NeighborhoodsTab } from './NeighborhoodsTab';
 import { SuperAdminsTab } from './SuperAdminsTab';
 import { AllUsersTab } from './AllUsersTab';
+import { AnalyticsDashboard } from '../AnalyticsDashboard';
+import { useAuth } from '../../AuthContext';
 import type { OverallStats } from '../admin-types';
 import type { useAdminData } from '../../useAdminData';
 
@@ -15,6 +17,7 @@ interface Props {
   error: string | null;
   loading: boolean;
   tab: string;
+  onOpenBroadcast: () => void;
 }
 
 const FilterIcon = () => (
@@ -38,7 +41,8 @@ const EMPTY_OVERALL: OverallStats = {
 /**
  * Global ADMIN paneli — butun tizim bo'yicha.
  */
-export function GlobalAdminPanel({ admin, error, loading, tab }: Props) {
+export function GlobalAdminPanel({ admin, error, loading, tab, onOpenBroadcast }: Props) {
+  const { fetchApi } = useAuth();
   const stats = admin.globalStats;
   const [showFilters, setShowFilters] = useState(false);
 
@@ -89,6 +93,10 @@ export function GlobalAdminPanel({ admin, error, loading, tab }: Props) {
             couriers={stats?.couriers ?? []}
             stores={stats?.stores ?? []}
           />
+
+          <div style={{ marginTop: 24 }}>
+            <AnalyticsDashboard apiFetch={fetchApi} onOpenBroadcast={onOpenBroadcast} />
+          </div>
         </div>
       ),
     },

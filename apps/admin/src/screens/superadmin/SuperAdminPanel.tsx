@@ -5,6 +5,8 @@ import { OrdersTab } from './OrdersTab';
 import { UsersTab } from './UsersTab';
 import { SettingsTab } from '../SettingsTab';
 import { StatsTab } from '../global/StatsTab';
+import { AnalyticsDashboard } from '../AnalyticsDashboard';
+import { useAuth } from '../../AuthContext';
 import type { OverallStats } from '../admin-types';
 import type { useAdminData } from '../../useAdminData';
 
@@ -29,6 +31,7 @@ interface Props {
   error: string | null;
   loading: boolean;
   tab: string;
+  onOpenBroadcast: () => void;
 }
 
 /**
@@ -54,7 +57,9 @@ export function SuperAdminPanel({
   error,
   loading,
   tab,
+  onOpenBroadcast,
 }: Props) {
+  const { fetchApi } = useAuth();
   const stats = admin.globalStats;
 
   const items = [
@@ -79,6 +84,10 @@ export function SuperAdminPanel({
             couriers={stats?.couriers ?? []}
             stores={stats?.stores ?? []}
           />
+
+          <div style={{ marginTop: 24 }}>
+            <AnalyticsDashboard apiFetch={fetchApi} onOpenBroadcast={onOpenBroadcast} />
+          </div>
         </div>
       ),
     },

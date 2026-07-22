@@ -18,7 +18,6 @@ import {
   IconSettings,
   IconLogout,
 } from './icons';
-import { AnalyticsDashboard } from './AnalyticsDashboard';
 import { BroadcastModal } from './BroadcastModal';
 import { SuperAdminPanel } from './superadmin/SuperAdminPanel';
 import { GlobalAdminPanel } from './global/GlobalAdminPanel';
@@ -96,14 +95,12 @@ export default function AdminApp() {
   const menuItems = isGlobalAdmin
     ? [
         { key: 'dashboard', icon: <IconStats />, label: 'Dashboard' },
-        { key: 'analytics', icon: <IconStats />, label: 'Analitika & Control Room' },
         { key: 'neighborhoods', icon: <IconNeighborhood />, label: 'Mahallalar' },
         { key: 'super-admins', icon: <IconSuperAdmin />, label: 'Super Adminlar' },
         { key: 'users', icon: <IconUsers />, label: 'Foydalanuvchilar' },
       ]
     : [
         { key: 'dashboard', icon: <IconDashboard />, label: 'Dashboard' },
-        { key: 'analytics', icon: <IconStats />, label: 'Analitika & Control Room' },
         { key: 'stores', icon: <IconStore />, label: "Do'konlar" },
         { key: 'couriers', icon: <IconCourier />, label: 'Kuryerlar' },
         { key: 'orders', icon: <IconOrder />, label: 'Buyurtmalar' },
@@ -231,11 +228,10 @@ export default function AdminApp() {
             </div>
           ) : isGlobalAdmin ? (
             <Routes>
-              <Route path="/" element={<GlobalAdminPanel tab="stats" admin={admin} error={error} loading={actionLoading} />} />
-              <Route path="/analytics" element={<AnalyticsDashboard apiFetch={fetchApi} onOpenBroadcast={() => setBroadcastModalOpen(true)} />} />
-              <Route path="/neighborhoods" element={<GlobalAdminPanel tab="neighborhoods" admin={admin} error={error} loading={actionLoading} />} />
-              <Route path="/super-admins" element={<GlobalAdminPanel tab="superAdmins" admin={admin} error={error} loading={actionLoading} />} />
-              <Route path="/users" element={<GlobalAdminPanel tab="users" admin={admin} error={error} loading={actionLoading} />} />
+              <Route path="/" element={<GlobalAdminPanel tab="stats" admin={admin} error={error} loading={actionLoading} onOpenBroadcast={() => setBroadcastModalOpen(true)} />} />
+              <Route path="/neighborhoods" element={<GlobalAdminPanel tab="neighborhoods" admin={admin} error={error} loading={actionLoading} onOpenBroadcast={() => setBroadcastModalOpen(true)} />} />
+              <Route path="/super-admins" element={<GlobalAdminPanel tab="superAdmins" admin={admin} error={error} loading={actionLoading} onOpenBroadcast={() => setBroadcastModalOpen(true)} />} />
+              <Route path="/users" element={<GlobalAdminPanel tab="users" admin={admin} error={error} loading={actionLoading} onOpenBroadcast={() => setBroadcastModalOpen(true)} />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           ) : (
@@ -248,9 +244,9 @@ export default function AdminApp() {
                   defaultNeighborhoodId={session?.role?.neighborhoodId}
                   error={error}
                   loading={actionLoading}
+                  onOpenBroadcast={() => setBroadcastModalOpen(true)}
                 />
               } />
-              <Route path="/analytics" element={<AnalyticsDashboard apiFetch={fetchApi} onOpenBroadcast={() => setBroadcastModalOpen(true)} />} />
               <Route path="/stores" element={
                 <SuperAdminPanel
                   tab="stores"
@@ -259,6 +255,7 @@ export default function AdminApp() {
                   defaultNeighborhoodId={session?.role?.neighborhoodId}
                   error={error}
                   loading={actionLoading}
+                  onOpenBroadcast={() => setBroadcastModalOpen(true)}
                 />
               } />
               <Route path="/couriers" element={
@@ -269,6 +266,7 @@ export default function AdminApp() {
                   defaultNeighborhoodId={session?.role?.neighborhoodId}
                   error={error}
                   loading={actionLoading}
+                  onOpenBroadcast={() => setBroadcastModalOpen(true)}
                 />
               } />
               <Route path="/orders" element={
@@ -279,6 +277,7 @@ export default function AdminApp() {
                   defaultNeighborhoodId={session?.role?.neighborhoodId}
                   error={error}
                   loading={actionLoading}
+                  onOpenBroadcast={() => setBroadcastModalOpen(true)}
                 />
               } />
               <Route path="/users" element={
@@ -289,6 +288,7 @@ export default function AdminApp() {
                   defaultNeighborhoodId={session?.role?.neighborhoodId}
                   error={error}
                   loading={actionLoading}
+                  onOpenBroadcast={() => setBroadcastModalOpen(true)}
                 />
               } />
               <Route path="/settings" element={
@@ -299,6 +299,7 @@ export default function AdminApp() {
                   defaultNeighborhoodId={session?.role?.neighborhoodId}
                   error={error}
                   loading={actionLoading}
+                  onOpenBroadcast={() => setBroadcastModalOpen(true)}
                 />
               } />
               <Route path="*" element={<Navigate to="/" replace />} />

@@ -6,10 +6,51 @@ import type {
   OrderTimerPayload,
 } from '@qorgon/types';
 import { useRealtime, type RealtimeStatus } from './useRealtime';
+import { haptic } from '../telegram/telegram';
 
 export interface LiveNotification {
   message: string;
   sub: string;
+}
+
+function playNotificationSound(pattern: 'new-order' | 'info' = 'info') {
+  try {
+    const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioContext) return;
+    const ctx = new AudioContext();
+
+    const playNote = (frequency: number, startTime: number, duration: number, volume = 0.25) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(frequency, startTime);
+
+      gain.gain.setValueAtTime(0, startTime);
+      gain.gain.linearRampToValueAtTime(volume, startTime + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(startTime);
+      osc.stop(startTime + duration);
+    };
+
+    const now = ctx.currentTime;
+    if (pattern === 'new-order') {
+      // Premium rising chime for critical alerts
+      playNote(523.25, now, 0.45, 0.28);
+      playNote(659.25, now + 0.12, 0.45, 0.28);
+      playNote(783.99, now + 0.24, 0.5, 0.28);
+    } else {
+      // Soft informative beep
+      playNote(659.25, now, 0.3, 0.15);
+      playNote(783.99, now + 0.1, 0.35, 0.15);
+    }
+  } catch (err) {
+    console.error('Notification sound failed to play', err);
+  }
 }
 
 /**
@@ -63,6 +104,8 @@ export function useLiveUpdates(params: {
               message: 'Yangi buyurtma keldi!',
               sub: `Kod: #${payload.orderCode}. Tasdiqlash muddati ketmoqda.`,
             });
+            playNotificationSound('new-order');
+            haptic.success();
             onRefresh();
             break;
 
@@ -71,6 +114,8 @@ export function useLiveUpdates(params: {
               message: 'Do\'kon buyurtmani qabul qildi!',
               sub: `Kod: #${payload.orderCode}. Summa: ${payload.totalAmount}`,
             });
+            playNotificationSound('info');
+            haptic.tap();
             onRefresh();
             break;
 
@@ -79,6 +124,8 @@ export function useLiveUpdates(params: {
               message: 'Sizga yangi buyurtma biriktirildi!',
               sub: `Kod: #${payload.orderCode}. Do'kon: ${payload.storeName}`,
             });
+            playNotificationSound('new-order');
+            haptic.success();
             onRefresh();
             break;
 
@@ -87,6 +134,8 @@ export function useLiveUpdates(params: {
               message: 'Kuryer buyurtmani qabul qildi!',
               sub: `Kuryer: ${payload.courierName}. Kod: #${payload.orderCode}`,
             });
+            playNotificationSound('info');
+            haptic.tap();
             onRefresh();
             break;
 
@@ -95,6 +144,8 @@ export function useLiveUpdates(params: {
               message: 'Kuryer buyurtmani rad etdi!',
               sub: `Kod: #${payload.orderCode} yana bo'sh.`,
             });
+            playNotificationSound('info');
+            haptic.warning();
             onRefresh();
             break;
 
@@ -112,6 +163,8 @@ export function useLiveUpdates(params: {
               message: 'Buyurtma muddati tugadi!',
               sub: `Kod: #${payload.orderCode} avtomatik bekor qilindi.`,
             });
+            playNotificationSound('info');
+            haptic.error();
             setOrderTimers((prev) => {
               const next = { ...prev };
               delete next[payload.orderId];
@@ -128,6 +181,8 @@ export function useLiveUpdates(params: {
                 message: 'Balans chegaradan pastga tushdi!',
                 sub: 'Yangi buyurtmalar qabul qilinmaydi. Balansni to\'ldiring.',
               });
+              playNotificationSound('info');
+              haptic.warning();
             }
             onRefresh();
             break;

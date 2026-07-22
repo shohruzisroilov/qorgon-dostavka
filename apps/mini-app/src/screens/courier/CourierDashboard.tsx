@@ -13,7 +13,7 @@ import {
   Screen,
   Section,
 } from '@qorgon/design';
-import { AppTop, ConnectionStrip, Glyph, OrderCard, ShiftControl, type OrderView } from '../shared';
+import { AppTop, ConnectionStrip, Glyph, hasAmount, OrderCard, ShiftControl, type OrderView } from '../shared';
 import type { RealtimeStatus } from '../../hooks/useRealtime';
 import { confirmAction, haptic } from '../../telegram/telegram';
 import { ActiveDeliveryActions } from './ActiveDeliveryActions';
@@ -133,7 +133,7 @@ export function CourierDashboard(props: CourierDashboardProps) {
                     <OrderCode code={order.orderCode} />
                     {/* Narx do'kon bilan telefonda kelishiladi — kelishilmagan
                         buyurtmada 0 so'm ko'rsatish kuryerni chalg'itadi. */}
-                    {order.deliveryFee && order.deliveryFee !== '0.00' && (
+                    {hasAmount(order.deliveryFee) && (
                       <div style={{
                         background: 'var(--done-bg)',
                         color: 'var(--done)',

@@ -13,7 +13,7 @@ import {
   SegmentedControl,
   StatusBadge,
 } from '@qorgon/design';
-import { Glyph, type OrderView } from './shared';
+import { Glyph, hasAmount, type OrderView } from './shared';
 import { useBackButton } from '../telegram/useTelegramButtons';
 
 type Filter = 'all' | 'completed' | 'cancelled';
@@ -135,7 +135,7 @@ export function OrderHistory({
                       </span>
                     </span>
                     <span className="qd-stack" style={{ gap: 4, alignItems: 'flex-end' }}>
-                      <Money amount={order.totalAmount} />
+                      {hasAmount(order.totalAmount) && <Money amount={order.totalAmount} />}
                       <StatusBadge status={order.status} />
                     </span>
                   </button>

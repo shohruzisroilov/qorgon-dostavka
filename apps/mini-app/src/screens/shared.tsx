@@ -189,6 +189,21 @@ export function ConnectionStrip({ status }: { status: RealtimeStatus }) {
   );
 }
 
+/**
+ * Summa ko'rsatishga arziydimi?
+ *
+ * Narx telefonda kelishiladi, shuning uchun buyurtmalarning aksarida
+ * summa 0 bo'ladi va "0 so'm" yozuvi faqat chalg'itadi.
+ *
+ * Satr sifatida taqqoslab bo'lmaydi: API `Decimal` ni turli shaklda
+ * qaytaradi — nol uchun `"0"`, `"0.00"`, hatto `"0.0"` ham bo'lishi
+ * mumkin. Ilgari shu yerda `!== '0.00'` turgan va `"0"` ni o'tkazib
+ * yuborardi, natijada ekranda "0 so'm" ko'rinib qolardi.
+ */
+export function hasAmount(value: string | null | undefined): value is string {
+  return value != null && Number(value) > 0;
+}
+
 // ═══════════════════════════════════════════════════════════════════
 // BUYURTMA KARTASI
 // ═══════════════════════════════════════════════════════════════════
@@ -230,7 +245,7 @@ export function OrderCard({
       <div className="qd-stack" style={{ marginTop: 'var(--sp-3)' }}>
         <div className="qd-spread">
           <span style={{ fontWeight: 600 }}>{order.storeName}</span>
-          {order.totalAmount !== '0.00' && <Money amount={order.totalAmount} />}
+          {hasAmount(order.totalAmount) && <Money amount={order.totalAmount} />}
         </div>
 
         {order.customerNote && (

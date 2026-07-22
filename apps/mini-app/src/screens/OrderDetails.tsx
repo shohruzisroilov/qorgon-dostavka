@@ -14,7 +14,7 @@ import {
   StatusBadge,
   statusLabel,
 } from '@qorgon/design';
-import { Glyph, type OrderView } from './shared';
+import { Glyph, hasAmount, type OrderView } from './shared';
 import { Button } from '@qorgon/design';
 import { useBackButton } from '../telegram/useTelegramButtons';
 
@@ -96,17 +96,17 @@ export function OrderDetails({
         </Card>
       </Section>
 
-      {/* Narx faqat do'kon tasdiqlagandan keyin mavjud — undan oldin
-          hammasi nol bo'ladi va uni ko'rsatish chalg'itadi. */}
-      {order.status !== OrderStatus.WAITING_FOR_STORE && order.totalAmount !== '0.00' && (
+      {/* Narx odatda telefonda kelishiladi va ilovaga kiritilmaydi —
+          bunday buyurtmada butun bo'lim yashiriladi. */}
+      {hasAmount(order.totalAmount) && (
         <Section title="Narx">
           <Card>
-            {order.subtotalAmount && (
+            {hasAmount(order.subtotalAmount) && (
               <Row label="Mahsulotlar">
                 <Money amount={order.subtotalAmount} />
               </Row>
             )}
-            {order.deliveryFee && (
+            {hasAmount(order.deliveryFee) && (
               <Row label="Yetkazish">
                 <Money amount={order.deliveryFee} />
               </Row>

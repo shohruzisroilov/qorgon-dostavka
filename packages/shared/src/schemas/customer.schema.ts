@@ -207,12 +207,19 @@ export const cancelOrderSchema = z.object({
 
 export type CancelOrderInput = z.infer<typeof cancelOrderSchema>;
 
-/** Do'konchi tasdiqlashi — narxni SHU YERDA belgilaydi (katalogsiz model). */
+/**
+ * Do'konchi tasdiqlashi.
+ *
+ * Summa NOL bo'lishi mumkin va bu odatiy holat: do'konchi narxni
+ * mijoz bilan telefonda kelishadi, ilovaga esa hech narsa kiritmaydi.
+ * Ilgari bu yerda `> 0` talabi bor edi va u tasdiqlashni butunlay
+ * to'sib qo'yardi.
+ */
 export const confirmOrderSchema = z.object({
   subtotalAmount: z
     .string()
     .regex(/^\d+(\.\d{1,2})?$/, 'Summa musbat son bo\'lishi kerak')
-    .refine((v) => Number(v) > 0, 'Summa noldan katta bo\'lishi kerak'),
+    .default('0'),
   deliveryFee: z
     .string()
     .regex(/^\d+(\.\d{1,2})?$/, 'Yetkazish narxi musbat son bo\'lishi kerak')

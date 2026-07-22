@@ -83,7 +83,6 @@ export function MiniAppRoutes() {
               neighborhoodName={session?.role?.neighborhoodName}
               onOpenOrder={openOrder}
               onStartOrder={async (storeId) => {
-                if (!storeId) return;
                 const store = app.stores.find((s) => s.id === storeId);
                 const storeName = store ? store.name : "do'konga";
                 const ok = await confirmAction(

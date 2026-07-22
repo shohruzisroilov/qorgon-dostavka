@@ -9,7 +9,6 @@ import {
 } from '@qorgon/design';
 import { AppTop, ConnectionStrip, Glyph, OrderCard, type OrderView } from './shared';
 import type { RealtimeStatus } from '../hooks/useRealtime';
-import { haptic } from '../telegram/telegram';
 
 /**
  * Mijozga ko'rinadigan do'kon.
@@ -35,7 +34,7 @@ export interface CustomerDashboardProps {
   error: string | null;
   realtimeStatus: RealtimeStatus;
   onRetry: () => void;
-  onStartOrder: (storeId?: string) => void;
+  onStartOrder: (storeId: string) => void;
   onOpenOrder: (orderId: string) => void;
   onCancelOrder: (orderId: string) => void;
   actionLoading: boolean;
@@ -82,38 +81,6 @@ export function CustomerDashboard({
       <AppTop greeting={`Salom, ${firstName}`} subtitle={neighborhoodName ?? undefined} />
 
       <ConnectionStrip status={realtimeStatus} />
-
-      {/* Buyurtma berish — sahifa ichida, tepada. Faol buyurtma turganda ko'rsatilmaydi. */}
-      {!loading && !activeOrder && stores.length > 0 && (
-        <div style={{
-          background: 'linear-gradient(135deg, rgba(30, 136, 229, 0.12) 0%, rgba(30, 136, 229, 0.03) 100%)',
-          border: '1px solid rgba(30, 136, 229, 0.3)',
-          borderRadius: 'var(--radius-lg)',
-          padding: 'var(--sp-4)',
-          textAlign: 'center',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 'var(--sp-2)',
-          boxShadow: 'var(--shadow-glow)',
-          animation: 'qd-fade-in var(--transition)',
-        }}>
-          <h2 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--ink)', margin: 0 }}>Uydan chiqmasdan buyurtma bering!</h2>
-          <p className="qd-muted" style={{ fontSize: '13px', margin: '0 0 var(--sp-2) 0', maxWidth: '30ch', lineHeight: '1.4' }}>
-            Mahallangizdagi ochiq do'konlardan tez va oson mahsulotlar sotib oling.
-          </p>
-          <Button
-            variant="primary"
-            block
-            onClick={() => {
-              haptic.tap();
-              onStartOrder();
-            }}
-          >
-            Buyurtma berishni boshlash
-          </Button>
-        </div>
-      )}
 
       {loading ? (
         <LoadingState />

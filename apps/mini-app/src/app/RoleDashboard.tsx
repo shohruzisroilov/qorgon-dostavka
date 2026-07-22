@@ -25,7 +25,7 @@ export function RoleDashboard({
   firstName: string;
   neighborhoodName: string | null | undefined;
   onOpenOrder: (orderId: string) => void;
-  onStartOrder: (storeId?: string) => void;
+  onStartOrder: (storeId: string) => void;
   onOpenBalance: () => void;
 }) {
   if (app.isStoreOwner) {

@@ -7,13 +7,12 @@ import {
   InlineError,
   ListSkeleton,
   LoadingAnnouncer,
-  Money,
   OrderCode,
   Screen,
   SegmentedControl,
   StatusBadge,
 } from '@qorgon/design';
-import { Glyph, hasAmount, type OrderView } from './shared';
+import { Glyph, type OrderView } from './shared';
 import { useBackButton } from '../telegram/useTelegramButtons';
 
 type Filter = 'all' | 'completed' | 'cancelled';
@@ -134,10 +133,7 @@ export function OrderHistory({
                         {order.storeName}
                       </span>
                     </span>
-                    <span className="qd-stack" style={{ gap: 4, alignItems: 'flex-end' }}>
-                      {hasAmount(order.totalAmount) && <Money amount={order.totalAmount} />}
-                      <StatusBadge status={order.status} />
-                    </span>
+                    <StatusBadge status={order.status} />
                   </button>
                 ))}
               </Card>

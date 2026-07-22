@@ -3,7 +3,6 @@ import {
   Card,
   ErrorState,
   LoadingAnnouncer,
-  Money,
   OrderCardSkeleton,
   OrderCode,
   RelayStrip,
@@ -14,7 +13,7 @@ import {
   StatusBadge,
   statusLabel,
 } from '@qorgon/design';
-import { Glyph, hasAmount, type OrderView } from './shared';
+import { Glyph, type OrderView } from './shared';
 import { Button } from '@qorgon/design';
 import { useBackButton } from '../telegram/useTelegramButtons';
 
@@ -95,28 +94,6 @@ export function OrderDetails({
           )}
         </Card>
       </Section>
-
-      {/* Narx odatda telefonda kelishiladi va ilovaga kiritilmaydi —
-          bunday buyurtmada butun bo'lim yashiriladi. */}
-      {hasAmount(order.totalAmount) && (
-        <Section title="Narx">
-          <Card>
-            {hasAmount(order.subtotalAmount) && (
-              <Row label="Mahsulotlar">
-                <Money amount={order.subtotalAmount} />
-              </Row>
-            )}
-            {hasAmount(order.deliveryFee) && (
-              <Row label="Yetkazish">
-                <Money amount={order.deliveryFee} />
-              </Row>
-            )}
-            <Row label={<strong>Jami</strong>}>
-              <Money amount={order.totalAmount} />
-            </Row>
-          </Card>
-        </Section>
-      )}
 
       <Section title="Ishtirokchilar">
         <Card>

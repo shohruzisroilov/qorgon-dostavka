@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Button, Form, Input, Modal, Select, Tag, Typography } from 'antd';
 import type { TableProps } from 'antd';
-import { formatMoneyWithCurrency } from '@qorgon/shared';
 import { DataTable } from '../DataTable';
 import type { TableQuery } from '../../useTableQuery';
 import type { AdminOrder } from '../admin-types';
@@ -21,8 +20,6 @@ const STATUS_COLOR: Record<string, string> = {
   WAITING_FOR_STORE: 'warning',
   IN_PROGRESS: 'processing',
 };
-
-const uzs = (v: string) => formatMoneyWithCurrency(v);
 
 /**
  * Mahalladagi buyurtmalar.
@@ -80,13 +77,6 @@ export function OrdersTab({ query, loading, onCancel }: Props) {
       dataIndex: 'deliveryAddress',
       key: 'deliveryAddress',
       render: (v: string | null) => v ?? <span style={{ opacity: 0.5 }}>—</span>,
-    },
-    {
-      title: 'Summa',
-      dataIndex: 'totalAmount',
-      key: 'totalAmount',
-      align: 'right',
-      render: (v: string) => uzs(v),
     },
     {
       title: 'Amallar',

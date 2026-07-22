@@ -7,13 +7,12 @@ import {
   EmptyState,
   ErrorState,
   LoadingAnnouncer,
-  Money,
   OrderCardSkeleton,
   OrderCode,
   Screen,
   Section,
 } from '@qorgon/design';
-import { AppTop, ConnectionStrip, Glyph, hasAmount, OrderCard, ShiftControl, type OrderView } from '../shared';
+import { AppTop, ConnectionStrip, Glyph, OrderCard, ShiftControl, type OrderView } from '../shared';
 import type { RealtimeStatus } from '../../hooks/useRealtime';
 import { confirmAction, haptic } from '../../telegram/telegram';
 import { ActiveDeliveryActions } from './ActiveDeliveryActions';
@@ -131,20 +130,6 @@ export function CourierDashboard(props: CourierDashboardProps) {
                 <Card key={order.id} attention>
                   <div className="qd-spread" style={{ marginBottom: 'var(--sp-3)', alignItems: 'center' }}>
                     <OrderCode code={order.orderCode} />
-                    {/* Narx do'kon bilan telefonda kelishiladi — kelishilmagan
-                        buyurtmada 0 so'm ko'rsatish kuryerni chalg'itadi. */}
-                    {hasAmount(order.deliveryFee) && (
-                      <div style={{
-                        background: 'var(--done-bg)',
-                        color: 'var(--done)',
-                        padding: 'var(--sp-1) var(--sp-2)',
-                        borderRadius: 'var(--radius-sm)',
-                        fontWeight: 700,
-                        boxShadow: 'var(--shadow-glow-success)',
-                      }}>
-                        <Money amount={order.deliveryFee} />
-                      </div>
-                    )}
                   </div>
 
                   <div className="qd-stack">

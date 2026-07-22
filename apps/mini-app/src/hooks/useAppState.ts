@@ -4,9 +4,6 @@ import type { StoreTileLike } from '../screens/shared';
 import { useAuth } from '../context/AuthContext';
 import { useLiveUpdates } from './useLiveUpdates';
 import { explainOrderError } from './order-error-message';
-import type { ViewType } from './form-types';
-
-export type { ViewType } from './form-types';
 
 /**
  * Mock rejimi — Telegram'siz brauzerda ochilganda.
@@ -30,9 +27,8 @@ export type { ViewType } from './form-types';
  *  talab qilardi.
  *
  *  Endi mutatsiya tugagach kesh yangilanadi va so'rovlar O'ZI qayta
- *  yuklanadi. `currentView` ga bog'liq so'rovlar esa `enabled` orqali
- *  faqat kerak bo'lganda ishga tushadi — ilgari buni `useEffect`
- *  qilardi.
+ *  yuklanadi. Ro'l-ga bog'liq so'rovlar `enabled` orqali faqat
+ *  kerakli rolda ishga tushadi — ilgari buni `useEffect` qilardi.
  *
  *  Modal va input holati bu yerda QOLADI: ular server holati emas.
  * ══════════════════════════════════════════════════════════════════════
@@ -48,9 +44,6 @@ const useAppState = () => {
   const isAdmin = role === 'ADMIN';
   const isCustomer = role === 'CUSTOMER';
 
-
-
-  const [currentView, setCurrentView] = useState<ViewType>('dashboard');
   const [localError, setLocalError] = useState<string | null>(null);
 
   /** Bir nechta so'rovni bitta kalit ostida yangilash uchun. */
@@ -106,15 +99,17 @@ const useAppState = () => {
   });
 
   /**
-   * Balans tarixi — faqat "Balans" ekrani ochilganda.
+   * Balans tarixi — do'konchi/kuryer uchun (mijozda balans yo'q).
    *
-   * `enabled` ilgarigi `useEffect(() => { if (view === 'history') ... })`
-   * o'rnini bosadi va ortiqcha so'rovni ham to'sadi: ekran yopilib
-   * qayta ochilsa, kesh'dagi ma'lumot darhol ko'rinadi.
+   * Ilgari `currentView === 'history'` bilan cheklangan edi, lekin
+   * `setCurrentView('history')` HECH QAYERDA chaqirilmasdi (Balans
+   * ekrani React Router orqali ochiladi, bu eski `currentView`
+   * sxemasi bilan bog'lanmagan) — natijada bu so'rov HECH QACHON
+   * yoqilmasdi va Balans ekranidagi tarix doim BO'SH ko'rinardi.
    */
   const historyQuery = useQuery({
     queryKey: ['app', 'transactions'],
-    enabled: currentView === 'history' && Boolean(session),
+    enabled: (isStoreOwner || isCourier) && Boolean(session),
     queryFn: async () => {
 
       const res = await fetchApi('/balances/me/transactions?limit=20');
@@ -122,10 +117,19 @@ const useAppState = () => {
     },
   });
 
-  /** Kuryerlar ro'yxati — do'konchi biriktirish oynasini ochganda. */
+  /**
+   * Kuryerlar ro'yxati — do'konchi "Kuryer qidirish" bosganda kerak.
+   *
+   * Ilgari `currentView === 'couriers'` bilan cheklangan edi, lekin
+   * hech qayerda `setCurrentView('couriers')` chaqirilmasdi (eski,
+   * ishlatilmay qolgan navigatsiya sxemasidan meros) — natijada bu
+   * so'rov HECH QACHON yoqilmasdi va ro'yxat doim bo'sh qaytardi,
+   * "Mahallada kuryer yo'q" degan noto'g'ri xabar chiqardi, hatto
+   * kuryer bor bo'lsa ham.
+   */
   const couriersQuery = useQuery({
     queryKey: ['app', 'couriers'],
-    enabled: currentView === 'couriers' && Boolean(session),
+    enabled: isStoreOwner && Boolean(session),
     queryFn: async () => {
 
       const res = await fetchApi('/couriers');
@@ -207,10 +211,7 @@ const useAppState = () => {
     mutationFn: (code: string) => redeemInvite(code),
     onMutate: () => setLocalError(null),
     onError: reportError,
-    onSuccess: () => {
-      setCurrentView('dashboard');
-      return refresh();
-    },
+    onSuccess: () => refresh(),
   });
 
   const data = dashboardQuery.data;
@@ -252,9 +253,6 @@ const useAppState = () => {
     balance: data?.balance ?? null,
     transactions: historyQuery.data ?? [],
     couriers: couriersQuery.data ?? [],
-
-    // navigatsiya
-    currentView, setCurrentView,
 
     // holat
     actionLoading,

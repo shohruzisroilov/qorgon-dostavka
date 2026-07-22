@@ -408,4 +408,56 @@ export class CourierService {
 
     return updated;
   }
+
+  /**
+   * Kuryerni butunlay o'chiradi.
+   *
+   * Do'kon o'chirish bilan bir xil qoida: TARIX bo'lsa o'chirmaymiz.
+   * Buyurtma (`Order.courierId` SetNull bo'lsa ham, yetkazish tarixini
+   * saqlash uchun) yoki balans harakati bo'lsa — aniq xabar bilan
+   * bloklashni taklif qilamiz. Faqat toza kuryer o'chadi: bo'sh balansi
+   * bilan birga bitta tranzaksiyada.
+   */
+  async remove(auth: AuthContext, id: string): Promise<{ id: string }> {
+    if (auth.activeRole.role !== RoleName.SUPER_ADMIN && auth.activeRole.role !== RoleName.ADMIN) {
+      throw AppError.forbidden(ErrorCode.FORBIDDEN, 'Ushbu amalni bajarish ruxsati yo\'q');
+    }
+
+    const courier = await this.prisma.courier.findUnique({
+      where: { id },
+      select: { id: true, neighborhoodId: true, balance: { select: { id: true } } },
+    });
+    if (!courier) throw AppError.notFound('Kuryer topilmadi');
+
+    if (auth.activeRole.role === RoleName.SUPER_ADMIN) {
+      if (courier.neighborhoodId !== auth.activeRole.neighborhoodId) {
+        throw AppError.forbidden(ErrorCode.OUT_OF_SCOPE, 'Faqat o\'z mahallangizdagi kuryerni o\'chirishingiz mumkin');
+      }
+    }
+
+    const orderCount = await this.prisma.order.count({ where: { courierId: id } });
+    if (orderCount > 0) {
+      throw AppError.conflict(
+        'Bu kuryerda buyurtmalar bor — o\'chirib bo\'lmaydi. Buning o\'rniga bloklang.',
+      );
+    }
+
+    if (courier.balance) {
+      const txCount = await this.prisma.balanceTransaction.count({
+        where: { balanceId: courier.balance.id },
+      });
+      if (txCount > 0) {
+        throw AppError.conflict(
+          'Bu kuryerda balans harakatlari bor — o\'chirib bo\'lmaydi. Buning o\'rniga bloklang.',
+        );
+      }
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      if (courier.balance) await tx.balance.delete({ where: { id: courier.balance.id } });
+      await tx.courier.delete({ where: { id } });
+    });
+
+    return { id };
+  }
 }

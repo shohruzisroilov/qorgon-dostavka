@@ -233,6 +233,23 @@ export async function adminGlobalRoutes(fastify: FastifyInstance): Promise<void>
       });
       if (!neighborhood) throw AppError.notFound('Mahalla topilmadi');
 
+      // BITTA MAHALLA — BITTA SUPER ADMIN.
+      //
+      // Mahallaga allaqachon super admin biriktirilgan bo'lsa, yangisi
+      // qo'shilmaydi. Tekshiruv foydalanuvchi YARATILISHIDAN oldin turadi:
+      // aks holda "new" rejimida hisob yaratilib, keyin rad etilsa,
+      // ishlatilmaydigan orphan User qolib ketardi. Almashtirish uchun
+      // avval mavjud super adminni olib tashlash kerak (DELETE).
+      const neighborhoodHasSuperAdmin = await fastify.prisma.userRole.findFirst({
+        where: { roleId: role.id, neighborhoodId },
+        select: { id: true },
+      });
+      if (neighborhoodHasSuperAdmin) {
+        throw AppError.validation(
+          'Bu mahallaga allaqachon super admin biriktirilgan. Bitta mahallaga faqat bitta super admin qo\'yiladi — avval mavjudini olib tashlang.',
+        );
+      }
+
       let userId: string;
 
       if (body.mode === 'existing') {
@@ -366,6 +383,23 @@ export async function adminGlobalRoutes(fastify: FastifyInstance): Promise<void>
           select: { id: true },
         });
         if (!neighborhood) throw AppError.notFound('Mahalla topilmadi');
+
+        // BITTA MAHALLA — BITTA SUPER ADMIN. Mahallani o'zgartirishda ham
+        // amal qiladi: nishon mahallada BOSHQA super admin bo'lsa (shu
+        // biriktirmaning o'zidan tashqari), ko'chirishga yo'l qo'yilmaydi.
+        const otherSuperAdmin = await fastify.prisma.userRole.findFirst({
+          where: {
+            neighborhoodId: body.neighborhoodId,
+            role: { name: RoleName.SUPER_ADMIN },
+            id: { not: id },
+          },
+          select: { id: true },
+        });
+        if (otherSuperAdmin) {
+          throw AppError.validation(
+            'Bu mahallaga allaqachon super admin biriktirilgan. Bitta mahallaga faqat bitta super admin qo\'yiladi.',
+          );
+        }
       }
 
       if (body.username) {

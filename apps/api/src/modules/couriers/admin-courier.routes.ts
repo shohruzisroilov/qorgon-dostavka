@@ -119,4 +119,26 @@ export async function adminCourierRoutes(fastify: FastifyInstance): Promise<void
       return reply.send({ data: result });
     },
   );
+
+  // ── DELETE /admin/couriers/:id — Kuryerni o'chirish ────────────────
+  fastify.delete(
+    '/admin/couriers/:id',
+    {
+      preHandler: [
+        fastify.requireAuth,
+        fastify.requireAnyPermission(
+          // SUPER_ADMIN o'z mahallasida, ADMIN esa tizim bo'ylab.
+          // Qamrov servis ichida tekshiriladi.
+          Permission.COURIER_MANAGE_NEIGHBORHOOD,
+          Permission.COURIER_MANAGE_ALL,
+        ),
+      ],
+    },
+    async (request, reply) => {
+      const auth = getAuth(request);
+      const { id } = idParamSchema.parse(request.params);
+      const result = await fastify.courierService.remove(auth, id);
+      return reply.send({ data: result });
+    },
+  );
 }

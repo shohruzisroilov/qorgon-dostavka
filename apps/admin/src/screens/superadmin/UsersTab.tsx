@@ -1,5 +1,6 @@
-import { Button, Select, Tag } from 'antd';
+import { Button, Select, Space, Tag, Tooltip } from 'antd';
 import type { TableProps } from 'antd';
+import { Trash2 } from 'lucide-react';
 import { DataTable } from '../DataTable';
 import type { TableQuery } from '../../useTableQuery';
 import type { AdminUserRole } from '../admin-types';
@@ -7,6 +8,7 @@ import type { AdminUserRole } from '../admin-types';
 interface Props {
   query: TableQuery<AdminUserRole>;
   onToggleStatus: (roleId: string, currentStatus: string) => void;
+  onDelete: (userId: string) => void;
 }
 
 /**
@@ -16,7 +18,7 @@ interface Props {
  * egasi, ham kuryer bo'lsa, u ikki qator bo'lib chiqadi va ularni
  * alohida bloklash mumkin. `id` — `userRoleId`, `userId` emas.
  */
-export function UsersTab({ query, onToggleStatus }: Props) {
+export function UsersTab({ query, onToggleStatus, onDelete }: Props) {
   const columns: TableProps<AdminUserRole>['columns'] = [
     {
       title: 'F.I.SH',
@@ -50,13 +52,23 @@ export function UsersTab({ query, onToggleStatus }: Props) {
       key: 'actions',
       fixed: 'right',
       render: (_, u) => (
-        <Button
-          size="small"
-          danger={u.status === 'ACTIVE'}
-          onClick={() => onToggleStatus(u.id, u.status)}
-        >
-          {u.status === 'ACTIVE' ? 'Bloklash' : 'Faollashtirish'}
-        </Button>
+        <Space size="small" wrap>
+          <Button
+            size="small"
+            danger={u.status === 'ACTIVE'}
+            onClick={() => onToggleStatus(u.id, u.status)}
+          >
+            {u.status === 'ACTIVE' ? 'Bloklash' : 'Faollashtirish'}
+          </Button>
+          <Tooltip title="O'chirish">
+            <Button
+              size="small"
+              danger
+              icon={<Trash2 size={14} />}
+              onClick={() => onDelete(u.userId)}
+            />
+          </Tooltip>
+        </Space>
       ),
     },
   ];
@@ -79,7 +91,6 @@ export function UsersTab({ query, onToggleStatus }: Props) {
               { value: 'CUSTOMER', label: 'Mijoz' },
               { value: 'STORE_OWNER', label: "Do'kon egasi" },
               { value: 'COURIER', label: 'Kuryer' },
-              { value: 'SUPER_ADMIN', label: 'Super admin' },
             ]}
           />
           <Select

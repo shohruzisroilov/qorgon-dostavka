@@ -470,6 +470,67 @@ export class StoreService {
     };
   }
 
+  /**
+   * Do'konni butunlay o'chiradi.
+   *
+   * ══════════════════════════════════════════════════════════════════
+   *  TARIX bo'lsa O'CHIRMAYMIZ
+   *
+   *  Buyurtma (`Order.storeId` Restrict) yoki balans harakati
+   *  (`BalanceTransaction` Restrict) bo'lsa, DB o'zi rad etadi va
+   *  foydalanuvchi tushunarsiz 500 ko'rardi. Shuning uchun oldindan
+   *  tekshirib, aniq xabar bilan bloklashni taklif qilamiz — moliyaviy
+   *  yozuvlar hech qachon jimgina yo'qolmasin.
+   *
+   *  Faqat TOZA do'kon (buyurtmasiz, tranzaksiyasiz) o'chadi: uning
+   *  bo'sh balansi va do'koni bitta tranzaksiyada olib tashlanadi.
+   *  InviteCode'lar Cascade, `UserRole.storeId` esa SetNull bilan
+   *  o'zi ergashadi.
+   * ══════════════════════════════════════════════════════════════════
+   */
+  async remove(auth: AuthContext, id: string): Promise<{ id: string }> {
+    if (auth.activeRole.role !== RoleName.SUPER_ADMIN && auth.activeRole.role !== RoleName.ADMIN) {
+      throw AppError.forbidden(ErrorCode.FORBIDDEN, 'Ushbu amalni bajarish ruxsati yo\'q');
+    }
+
+    const store = await this.prisma.store.findUnique({
+      where: { id },
+      select: { id: true, neighborhoodId: true, balance: { select: { id: true } } },
+    });
+    if (!store) throw AppError.notFound('Do\'kon topilmadi');
+
+    if (auth.activeRole.role === RoleName.SUPER_ADMIN) {
+      if (store.neighborhoodId !== auth.activeRole.neighborhoodId) {
+        throw AppError.forbidden(ErrorCode.OUT_OF_SCOPE, 'Faqat o\'z mahallangizdagi do\'konni o\'chirishingiz mumkin');
+      }
+    }
+
+    const orderCount = await this.prisma.order.count({ where: { storeId: id } });
+    if (orderCount > 0) {
+      throw AppError.conflict(
+        'Bu do\'konda buyurtmalar bor — o\'chirib bo\'lmaydi. Buning o\'rniga bloklang.',
+      );
+    }
+
+    if (store.balance) {
+      const txCount = await this.prisma.balanceTransaction.count({
+        where: { balanceId: store.balance.id },
+      });
+      if (txCount > 0) {
+        throw AppError.conflict(
+          'Bu do\'konda balans harakatlari bor — o\'chirib bo\'lmaydi. Buning o\'rniga bloklang.',
+        );
+      }
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      if (store.balance) await tx.balance.delete({ where: { id: store.balance.id } });
+      await tx.store.delete({ where: { id } });
+    });
+
+    return { id };
+  }
+
   async updateStatus(
     auth: AuthContext,
     id: string,

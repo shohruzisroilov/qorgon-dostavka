@@ -111,6 +111,7 @@ export function SuperAdminPanel({
             admin.setStoreModalOpen(true);
           }}
           onToggleStatus={admin.handleAdminToggleStoreStatus}
+          onDelete={admin.handleAdminDeleteStore}
           onAdjustBalance={(store) => {
             admin.setAdminBalanceTarget({ balanceId: store.id, ownerName: store.name });
             admin.setAdminBalanceForm({
@@ -152,6 +153,7 @@ export function SuperAdminPanel({
             admin.setCourierModalOpen(true);
           }}
           onToggleStatus={admin.handleAdminToggleCourierStatus}
+          onDelete={admin.handleAdminDeleteCourier}
           onAdjustBalance={(courier) => {
             admin.setAdminBalanceTarget({
               balanceId: courier.id,
@@ -184,7 +186,11 @@ export function SuperAdminPanel({
       key: 'users',
       label: `Foydalanuvchilar (${admin.userRoles.total})`,
       children: (
-        <UsersTab query={admin.userRoles} onToggleStatus={admin.handleAdminToggleUserRoleStatus} />
+        <UsersTab
+          query={admin.userRoles}
+          onToggleStatus={admin.handleAdminToggleUserRoleStatus}
+          onDelete={admin.handleDeleteUser}
+        />
       ),
     },
     {

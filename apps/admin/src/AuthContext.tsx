@@ -25,6 +25,33 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null);
 
+/**
+ * Server xatosidan foydalanuvchiga ko'rsatiladigan matn.
+ *
+ * ══════════════════════════════════════════════════════════════════════
+ *  `details` MAYDON XATOLARI ham chiqariladi
+ *
+ *  Backend validatsiya xatosida `error.details` ichida har bir maydon
+ *  bo'yicha alohida xabar qaytaradi (masalan "Parol kamida 10 belgi
+ *  bo'lishi kerak"). Ilgari faqat umumiy `error.message` ("So'rov
+ *  ma'lumotlari noto'g'ri") olinardi va aynan nima xato ekani
+ *  foydalanuvchiga KO'RINMASDI. Endi barcha maydon xabarlari yig'iladi.
+ * ══════════════════════════════════════════════════════════════════════
+ */
+function extractApiError(json: any): string {
+  const err = json?.error;
+
+  const details = err?.details;
+  if (Array.isArray(details) && details.length > 0) {
+    const lines = details
+      .map((d: any) => (typeof d?.message === 'string' ? d.message : null))
+      .filter((m: unknown): m is string => typeof m === 'string' && m.length > 0);
+    if (lines.length > 0) return lines.join('\n');
+  }
+
+  return err?.message ?? json?.message ?? 'So\'rov bajarilmadi';
+}
+
 function readStored(): AuthSessionDto | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -63,7 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const json = await res.json();
 
     if (!res.ok) {
-      throw new Error(json.error?.message ?? 'Kirish amalga oshmadi');
+      throw new Error(extractApiError(json));
     }
 
     persist(json.data as AuthSessionDto);
@@ -91,7 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (res.status === 204) return null;
 
     const json = await res.json();
-    if (!res.ok) throw new Error(json.error?.message ?? json.message ?? 'So\'rov bajarilmadi');
+    if (!res.ok) throw new Error(extractApiError(json));
 
     return json;
   };

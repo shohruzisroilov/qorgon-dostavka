@@ -1,6 +1,6 @@
 import { Button, Select, Space, Tag, Tooltip } from 'antd';
 import type { TableProps } from 'antd';
-import { Pencil, Wallet, Link, ShieldOff, ShieldCheck } from 'lucide-react';
+import { Pencil, Wallet, Link, ShieldOff, ShieldCheck, Trash2 } from 'lucide-react';
 import { formatPhone } from '@qorgon/shared';
 import { DataTable } from '../DataTable';
 import type { TableQuery } from '../../useTableQuery';
@@ -13,6 +13,7 @@ interface Props {
   onToggleStatus: (courierId: string, currentStatus: string) => void;
   onAdjustBalance: (courier: AdminCourier) => void;
   onCreateInvite: (courierId: string) => void;
+  onDelete: (courierId: string, courierName: string) => void;
 }
 
 /**
@@ -32,6 +33,7 @@ export function CouriersTab({
   onToggleStatus,
   onAdjustBalance,
   onCreateInvite,
+  onDelete,
 }: Props) {
   const columns: TableProps<AdminCourier>['columns'] = [
     {
@@ -96,6 +98,14 @@ export function CouriersTab({
               danger={courier.status === 'ACTIVE'}
               icon={courier.status === 'ACTIVE' ? <ShieldOff size={14} /> : <ShieldCheck size={14} />}
               onClick={() => onToggleStatus(courier.id, courier.status)}
+            />
+          </Tooltip>
+          <Tooltip title="O'chirish">
+            <Button
+              size="small"
+              danger
+              icon={<Trash2 size={14} />}
+              onClick={() => onDelete(courier.id, courier.fullName)}
             />
           </Tooltip>
         </Space>

@@ -1,6 +1,6 @@
 import { Button, Select, Space, Tag, Tooltip } from 'antd';
 import type { TableProps } from 'antd';
-import { Pencil, Wallet, Link, ShieldOff, ShieldCheck } from 'lucide-react';
+import { Pencil, Wallet, Link, ShieldOff, ShieldCheck, Trash2 } from 'lucide-react';
 import { formatPhone } from '@qorgon/shared';
 import { DataTable } from '../DataTable';
 import type { TableQuery } from '../../useTableQuery';
@@ -13,6 +13,7 @@ interface Props {
   onToggleStatus: (storeId: string, currentStatus: string) => void;
   onAdjustBalance: (store: AdminStore) => void;
   onCreateInvite: (storeId: string) => void;
+  onDelete: (storeId: string, storeName: string) => void;
 }
 
 /** Mahalladagi do'konlar. */
@@ -23,6 +24,7 @@ export function StoresTab({
   onToggleStatus,
   onAdjustBalance,
   onCreateInvite,
+  onDelete,
 }: Props) {
   const columns: TableProps<AdminStore>['columns'] = [
     {
@@ -79,6 +81,14 @@ export function StoresTab({
               danger={store.status === 'ACTIVE'}
               icon={store.status === 'ACTIVE' ? <ShieldOff size={14} /> : <ShieldCheck size={14} />}
               onClick={() => onToggleStatus(store.id, store.status)}
+            />
+          </Tooltip>
+          <Tooltip title="O'chirish">
+            <Button
+              size="small"
+              danger
+              icon={<Trash2 size={14} />}
+              onClick={() => onDelete(store.id, store.name)}
             />
           </Tooltip>
         </Space>

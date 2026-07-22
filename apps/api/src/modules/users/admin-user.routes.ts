@@ -36,13 +36,34 @@ export async function adminUserRoutes(fastify: FastifyInstance): Promise<void> {
 
       const where: Prisma.UserRoleWhereInput = {};
 
+      const isSuperAdmin = role !== RoleName.ADMIN;
+
       // Qamrov: SUPER_ADMIN faqat o'z mahallasini ko'radi. Bu shart
       // filtrlardan OLDIN o'rnatiladi va ular uni bekor qila olmaydi.
-      if (role !== RoleName.ADMIN) {
+      if (isSuperAdmin) {
         where.neighborhoodId = neighborhoodId;
       }
 
-      if (query.roleName) where.role = { name: query.roleName };
+      // Rol filtri.
+      //
+      // SUPER_ADMIN o'zini va boshqa super/global adminlarni KO'RMAYDI —
+      // "Foydalanuvchilar" ro'yxati faqat oddiy foydalanuvchilar uchun
+      // (mijoz, do'kon egasi, kuryer). Bu yashirish tashqi `roleName`
+      // filtridan ustun: super admin ataylab `roleName=SUPER_ADMIN` yuborsa
+      // ham bo'sh natija qaytadi.
+      if (isSuperAdmin) {
+        const hidden: RoleName[] = [RoleName.SUPER_ADMIN, RoleName.ADMIN];
+        if (query.roleName) {
+          where.role = hidden.includes(query.roleName as RoleName)
+            ? { name: { in: [] } }
+            : { name: query.roleName };
+        } else {
+          where.role = { name: { notIn: hidden } };
+        }
+      } else if (query.roleName) {
+        where.role = { name: query.roleName };
+      }
+
       if (query.status) where.status = query.status;
 
       if (query.search) {
@@ -141,7 +162,9 @@ export async function adminUserRoutes(fastify: FastifyInstance): Promise<void> {
     {
       preHandler: [
         fastify.requireAuth,
-        fastify.requirePermission(Permission.USER_DELETE),
+        // ADMIN — tizim bo'ylab, SUPER_ADMIN — o'z mahallasida (quyida
+        // qamrov tekshiriladi).
+        fastify.requireAnyPermission(Permission.USER_DELETE, Permission.USER_DELETE_NEIGHBORHOOD),
       ],
     },
     async (request, reply) => {
@@ -167,6 +190,23 @@ export async function adminUserRoutes(fastify: FastifyInstance): Promise<void> {
           'Administrator hisobini o\'chirib bo\'lmaydi',
           `user=${userId} ADMIN rolini o'chirishga urinish`,
         );
+      }
+
+      // SUPER_ADMIN qamrovi: faqat O'Z mahallasidagi oddiy foydalanuvchini
+      // o'chira oladi. Boshqa super adminni yoki begona mahalladagi
+      // foydalanuvchini o'chira olmaydi. 404 — mavjudligini ham
+      // oshkor qilmaymiz (IDOR himoyasi bilan bir xil mantiq).
+      if (auth.activeRole.role === RoleName.SUPER_ADMIN) {
+        const targetRole = target.userRole?.role.name;
+        if (targetRole === RoleName.SUPER_ADMIN) {
+          throw AppError.forbidden(
+            ErrorCode.FORBIDDEN,
+            'Super admin hisobini o\'chirib bo\'lmaydi',
+          );
+        }
+        if (target.userRole?.neighborhoodId !== auth.activeRole.neighborhoodId) {
+          throw AppError.notFound('Foydalanuvchi topilmadi');
+        }
       }
 
       try {

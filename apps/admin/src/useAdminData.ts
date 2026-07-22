@@ -135,7 +135,7 @@ export function useAdminData(params: {
    *  ustiga `ConfigProvider` mavzusini ham to'g'ri oladi.
    * ══════════════════════════════════════════════════════════════════
    */
-  const { modal } = AntApp.useApp();
+  const { modal, notification } = AntApp.useApp();
   const queryClient = useQueryClient();
 
   // ── UI holati (server holati EMAS) ────────────────────────────────
@@ -302,7 +302,21 @@ export function useAdminData(params: {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['admin'] });
 
   const reportError = (err: unknown) => {
-    onError(err instanceof Error ? err.message : 'Amal bajarilmadi');
+    const message = err instanceof Error ? err.message : 'Amal bajarilmadi';
+
+    // Banner umumiy holat uchun. Lekin forma modallari ochiq turganda
+    // banner ular ORTIDA qolib ko'rinmaydi — shuning uchun xato ayni
+    // paytda toast bo'lib ham chiqadi va modal ustida turadi. `pre-line`
+    // — bir nechta maydon xatosi alohida qatorlarda ko'rinsin.
+    onError(message);
+    notification.error({
+      message: 'Xatolik',
+      description: message,
+      placement: 'topRight',
+      // `pre-line` — bir nechta maydon xatosi alohida qatorlarda ko'rinsin
+      // (`extractApiError` ularni "\n" bilan birlashtiradi).
+      style: { whiteSpace: 'pre-line' },
+    });
   };
 
   /**
@@ -581,6 +595,22 @@ export function useAdminData(params: {
     onSuccess: settle(),
   });
 
+  const deleteStoreMutation = useMutation({
+    mutationFn: async (storeId: string) => {
+      await fetchApi(`/admin/stores/${storeId}`, { method: 'DELETE' });
+    },
+    onError: reportError,
+    onSuccess: settle(),
+  });
+
+  const deleteCourierMutation = useMutation({
+    mutationFn: async (courierId: string) => {
+      await fetchApi(`/admin/couriers/${courierId}`, { method: 'DELETE' });
+    },
+    onError: reportError,
+    onSuccess: settle(),
+  });
+
   /** Istalgan mutatsiya ishlayaptimi — tugmalarni bloklash uchun. */
   const actionLoading = [
     neighborhoodMutation,
@@ -588,8 +618,10 @@ export function useAdminData(params: {
     removeSuperAdminMutation,
     storeMutation,
     toggleStoreStatusMutation,
+    deleteStoreMutation,
     courierMutation,
     toggleCourierStatusMutation,
+    deleteCourierMutation,
     adjustBalanceMutation,
     inviteCodeMutation,
     updateSettingsMutation,
@@ -730,12 +762,50 @@ export function useAdminData(params: {
     },
     handleAdminToggleStoreStatus: (storeId: string, currentStatus: string) =>
       toggleStoreStatusMutation.mutate({ storeId, currentStatus }),
+    handleAdminDeleteStore: (storeId: string, storeName: string) => {
+      modal.confirm({
+        title: 'Do\'konni o\'chirish',
+        content:
+          `Haqiqatan ham "${storeName}" do'konini o'chirmoqchimisiz? Bu amalni ortga ` +
+          'qaytarib bo\'lmaydi. Buyurtma yoki balans tarixi bo\'lsa o\'chirilmaydi — ' +
+          'bunday holatda buning o\'rniga bloklang.',
+        okText: 'Ha, o\'chirish',
+        cancelText: 'Bekor qilish',
+        okButtonProps: { danger: true },
+        onOk: async () => {
+          try {
+            await deleteStoreMutation.mutateAsync(storeId);
+          } catch {
+            // Xato banner/toast orqali ko'rinadi. Oyna yopilsin.
+          }
+        },
+      });
+    },
     handleAdminCreateOrUpdateCourier: (e: React.FormEvent) => {
       e.preventDefault();
       courierMutation.mutate();
     },
     handleAdminToggleCourierStatus: (courierId: string, currentStatus: string) =>
       toggleCourierStatusMutation.mutate({ courierId, currentStatus }),
+    handleAdminDeleteCourier: (courierId: string, courierName: string) => {
+      modal.confirm({
+        title: 'Kuryerni o\'chirish',
+        content:
+          `Haqiqatan ham "${courierName}" kuryerini o'chirmoqchimisiz? Bu amalni ortga ` +
+          'qaytarib bo\'lmaydi. Buyurtma yoki balans tarixi bo\'lsa o\'chirilmaydi — ' +
+          'bunday holatda buning o\'rniga bloklang.',
+        okText: 'Ha, o\'chirish',
+        cancelText: 'Bekor qilish',
+        okButtonProps: { danger: true },
+        onOk: async () => {
+          try {
+            await deleteCourierMutation.mutateAsync(courierId);
+          } catch {
+            // Xato banner/toast orqali ko'rinadi. Oyna yopilsin.
+          }
+        },
+      });
+    },
     handleAdminAdjustBalance: (e: React.FormEvent) => {
       e.preventDefault();
       adjustBalanceMutation.mutate();

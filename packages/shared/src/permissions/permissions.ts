@@ -67,6 +67,8 @@ export const Permission = {
   USER_READ_ALL: 'user:read:all',
   USER_BLOCK: 'user:block',
   USER_DELETE: 'user:delete',
+  /** O'z mahallasidagi foydalanuvchini o'chirish (SUPER_ADMIN). */
+  USER_DELETE_NEIGHBORHOOD: 'user:delete:neighborhood',
   USER_ASSIGN_ROLE: 'user:assign_role',
   AUDIT_READ_NEIGHBORHOOD: 'audit:read:neighborhood',
   AUDIT_READ_ALL: 'audit:read:all',
@@ -135,6 +137,11 @@ export const ROLE_PERMISSIONS: Readonly<Record<RoleName, readonly Permission[]>>
     Permission.BALANCE_TOPUP,
     Permission.BALANCE_ADJUST,
     Permission.USER_READ_NEIGHBORHOOD,
+    // O'z mahallasidagi foydalanuvchini bloklaydi va o'chiradi. Qamrov
+    // (mahalla mosligi, ADMIN/SUPER_ADMIN'ga tegmaslik) handler ichida
+    // `auth.activeRole` bo'yicha tekshiriladi.
+    Permission.USER_BLOCK,
+    Permission.USER_DELETE_NEIGHBORHOOD,
     Permission.AUDIT_READ_NEIGHBORHOOD,
     Permission.NEIGHBORHOOD_READ,
     // Tarif va timerni o'z mahallasi uchun belgilaydi.

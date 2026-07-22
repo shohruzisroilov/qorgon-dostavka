@@ -63,6 +63,8 @@ export interface AdminOrder {
 /** `/admin/users` — mahalladagi rol biriktirmalari (foydalanuvchi emas). */
 export interface AdminUserRole {
   id: string;
+  /** Foydalanuvchi (User) ID'si — o'chirish `/admin/users/:userId` uchun. */
+  userId: string;
   fullName: string;
   telegramUsername: string | null;
   username: string | null;

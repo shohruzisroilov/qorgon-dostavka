@@ -117,4 +117,26 @@ export async function adminStoreRoutes(fastify: FastifyInstance): Promise<void> 
       return reply.send({ data: result });
     },
   );
+
+  // ── DELETE /admin/stores/:id — Do'konni o'chirish ──────────────────
+  fastify.delete(
+    '/admin/stores/:id',
+    {
+      preHandler: [
+        fastify.requireAuth,
+        fastify.requireAnyPermission(
+          // SUPER_ADMIN o'z mahallasida, ADMIN esa tizim bo'ylab.
+          // Qamrov servis ichida tekshiriladi.
+          Permission.STORE_MANAGE_NEIGHBORHOOD,
+          Permission.STORE_MANAGE_ALL,
+        ),
+      ],
+    },
+    async (request, reply) => {
+      const auth = getAuth(request);
+      const { id } = idParamSchema.parse(request.params);
+      const result = await fastify.storeService.remove(auth, id);
+      return reply.send({ data: result });
+    },
+  );
 }

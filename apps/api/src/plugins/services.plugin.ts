@@ -172,7 +172,13 @@ async function servicesPlugin(fastify: FastifyInstance): Promise<void> {
   fastify.decorate('storeImageService', storeImageService);
   fastify.decorate('orderService', orderService);
 
-  const orderExpiryJob = new OrderExpiryJob(prisma, redis, fastify.log, realtimePublisher);
+  const orderExpiryJob = new OrderExpiryJob(
+    prisma,
+    redis,
+    fastify.log,
+    realtimePublisher,
+    telegramBotService,
+  );
   fastify.decorate('orderExpiryJob', orderExpiryJob);
 
   const orderReminderJob = new OrderReminderJob(prisma, redis, fastify.log, telegramBotService);

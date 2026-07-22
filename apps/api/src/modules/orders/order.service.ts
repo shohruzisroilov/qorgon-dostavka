@@ -392,6 +392,10 @@ export class OrderService {
       fromStatus: current,
       reason: reason ?? 'Mijoz bekor qildi',
     });
+    void this.pushNotify(
+      { storeId: updated.storeId },
+      `❌ Mijoz buyurtmani (#${updated.orderCode}) bekor qildi.`,
+    );
 
     return toOrderDto(updated, auth);
   }
@@ -592,6 +596,10 @@ export class OrderService {
       remainingSeconds: 0,
     });
     this.realtime.statusChanged({ order: snapshot, fromStatus: current });
+    void this.pushNotify(
+      { userId: snapshot.customerId },
+      `✅ Do'kon buyurtmangizni (#${snapshot.orderCode}) qabul qildi! Do'kon siz bilan telefonda bog'lanadi.`,
+    );
 
     return toOrderDto(updated, auth);
   }
@@ -742,6 +750,14 @@ export class OrderService {
     const snapshot = toOrderSnapshot(updated);
     this.realtime.courierAccepted(snapshot);
     this.realtime.statusChanged({ order: snapshot, fromStatus: current });
+    void this.pushNotify(
+      { storeId: snapshot.storeId },
+      `🚴 Kuryer buyurtmani (#${snapshot.orderCode}) qabul qildi va do'konga yo'l oldi!`,
+    );
+    void this.pushNotify(
+      { userId: snapshot.customerId },
+      `🚴 Kuryer buyurtmangizni (#${snapshot.orderCode}) do'kondan olib mijozga yetkazish uchun yo'lga chiqdi!`,
+    );
 
     return toOrderDto(updated, auth);
   }
@@ -790,6 +806,10 @@ export class OrderService {
       fromStatus: current,
       reason: 'Kuryer buyurtmani rad etdi',
     });
+    void this.pushNotify(
+      { storeId: snapshot.storeId },
+      `⚠️ Kuryer buyurtma (#${snapshot.orderCode}) taklifini rad etdi. Boshqa kuryer biriktiring.`,
+    );
 
     return toOrderDto(updated, auth);
   }
@@ -863,6 +883,14 @@ export class OrderService {
       fromStatus: current,
       reason: 'Buyurtma yetkazildi',
     });
+    void this.pushNotify(
+      { userId: updated.customerId },
+      `🎉 Buyurtmangiz (#${updated.orderCode}) muvaffaqiyatli yetkazildi! Rahmat!`,
+    );
+    void this.pushNotify(
+      { storeId: updated.storeId },
+      `✅ Buyurtma (#${updated.orderCode}) mijozga muvaffaqiyatli yetkazildi!`,
+    );
 
     // Komissiya event'lari commit'dan keyin — do'kon va kuryer
     // balansi ekranda darhol yangilanadi.

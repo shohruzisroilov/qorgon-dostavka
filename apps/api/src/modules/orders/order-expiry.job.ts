@@ -25,6 +25,8 @@ import { RealtimePublisher } from '../websocket/realtime.publisher';
  * ══════════════════════════════════════════════════════════════════════
  */
 
+import { TelegramBotService } from '../telegram-bot/telegram-bot.service';
+
 const LOCK_KEY = 'job:order-expiry:lock';
 const LOCK_TTL_SECONDS = 25;
 const INTERVAL_MS = 30_000;
@@ -40,6 +42,7 @@ export class OrderExpiryJob {
     private readonly redis: Redis,
     private readonly logger: FastifyBaseLogger,
     private readonly realtime: RealtimePublisher,
+    private readonly telegramBot?: TelegramBotService,
   ) {}
 
   start(): void {
@@ -221,6 +224,15 @@ export class OrderExpiryJob {
           storeId: order.storeId,
           neighborhoodId: order.neighborhoodId,
         });
+
+        void this.pushNotify(
+          { userId: order.customerId },
+          `⏰ Vaqt tugagani sababli buyurtmangiz (#${order.orderCode}) avtomatik bekor qilindi.`,
+        );
+        void this.pushNotify(
+          { storeId: order.storeId },
+          `⏰ Do'kon o'z vaqtida javob bermagani sababli buyurtma (#${order.orderCode}) avtomatik bekor qilindi.`,
+        );
       } catch (error) {
         this.logger.error(
           { err: error, orderId: order.id, orderCode: order.orderCode },
@@ -231,9 +243,34 @@ export class OrderExpiryJob {
 
     if (expiredCount > 0) {
       this.logger.info({ count: expiredCount }, 'Buyurtmalar avtomatik bekor qilindi');
-      // TODO: Telegram bildirishnomasi (Notifications moduli yozilgandan keyin).
     }
 
     return expiredCount;
+  }
+
+  private async pushNotify(
+    target: { storeId: string } | { courierId: string } | { userId: string },
+    text: string,
+  ): Promise<void> {
+    if (!this.telegramBot) return;
+
+    try {
+      const telegramId =
+        'userId' in target
+          ? (await this.prisma.user.findUnique({
+              where: { id: target.userId },
+              select: { telegramId: true },
+            }))?.telegramId
+          : (await this.prisma.userRole.findFirst({
+              where: target,
+              select: { user: { select: { telegramId: true } } },
+            }))?.user.telegramId;
+
+      if (!telegramId) return;
+
+      await this.telegramBot.sendMessage(Number(telegramId), text);
+    } catch {
+      // Push muvaffaqiyatsiz bo'lsa ham job to'xtamaydi
+    }
   }
 }

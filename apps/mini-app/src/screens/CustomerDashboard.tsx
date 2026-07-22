@@ -95,8 +95,8 @@ export function CustomerDashboard({
         <LoadingState />
       ) : (
         <>
-          <Section title="Faol buyurtma">
-            {activeOrder ? (
+          {activeOrder && (
+            <Section title="Faol buyurtma">
               <OrderCard order={activeOrder} onOpen={() => onOpenOrder(activeOrder.id)} showStorePhone>
                 {canCancel(activeOrder.status) ? (
                   <Button
@@ -115,14 +115,8 @@ export function CustomerDashboard({
                   </p>
                 )}
               </OrderCard>
-            ) : (
-              <EmptyState
-                icon={<Glyph.Inbox />}
-                title="Faol buyurtmangiz yo'q"
-                description="Mahallangizdagi do'kondan buyurtma bering — do'konchi sizga telefon qiladi va kuryer yetkazadi."
-              />
-            )}
-          </Section>
+            </Section>
+          )}
 
           <Section title="Ochiq do'konlar" count={stores.length}>
             {/* Do'konlarni shunchaki xiralashtirib qo'yish "buzuq" deb

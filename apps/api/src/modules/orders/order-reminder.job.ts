@@ -114,7 +114,7 @@ export class OrderReminderJob {
 
       const ok = await this.notify(
         { storeId: order.storeId },
-        `🔔 Eslatma: #${order.orderCode} buyurtma hali javob kutmoqda.`,
+        `🔔 Eslatma: #${order.orderCode} buyurtma javobsiz. Qabul qilish uchun botni oching.`,
       );
       if (ok) sent += 1;
     }
@@ -136,7 +136,7 @@ export class OrderReminderJob {
 
       const ok = await this.notify(
         { courierId: order.courierId },
-        `🔔 Eslatma: "${order.store.name}" dan taklif javobsiz (#${order.orderCode}).`,
+        `🔔 Eslatma: "${order.store.name}" dan taklif javobsiz (#${order.orderCode}). Qabul qilish uchun botni oching.`,
       );
       if (ok) sent += 1;
     }

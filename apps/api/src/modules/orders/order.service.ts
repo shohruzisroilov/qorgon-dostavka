@@ -58,18 +58,27 @@ export class OrderService {
    * bildirishnoma yetib bormay qolishi mumkin.
    */
   private async pushNotify(
-    where: { storeId: string } | { courierId: string },
+    target: { storeId: string } | { courierId: string } | { userId: string },
     text: string,
   ): Promise<void> {
     if (!this.telegramBot) return;
 
     try {
-      const userRole = await this.prisma.userRole.findFirst({
-        where,
-        select: { user: { select: { telegramId: true } } },
-      });
+      // Mijozning telegramId'si to'g'ridan-to'g'ri `User`da — do'kon
+      // va kuryerdan farqli, u `UserRole.storeId`/`courierId` orqali
+      // emas, `Order.customerId` orqali to'g'ridan-to'g'ri User.id'ga
+      // ishora qiladi.
+      const telegramId =
+        'userId' in target
+          ? (await this.prisma.user.findUnique({
+              where: { id: target.userId },
+              select: { telegramId: true },
+            }))?.telegramId
+          : (await this.prisma.userRole.findFirst({
+              where: target,
+              select: { user: { select: { telegramId: true } } },
+            }))?.user.telegramId;
 
-      const telegramId = userRole?.user.telegramId;
       if (!telegramId) return;
 
       await this.telegramBot.sendMessage(Number(telegramId), text);
@@ -174,7 +183,7 @@ export class OrderService {
     });
     void this.pushNotify(
       { storeId: order.storeId },
-      `🛎 Yangi buyurtma! Kod: #${order.orderCode}. Javob berish uchun ilovani oching.`,
+      `🛎 Yangi buyurtma! Kod: #${order.orderCode}. Qabul qilish uchun botni oching.`,
     );
 
     return toOrderDto(order, auth);
@@ -627,6 +636,14 @@ export class OrderService {
     const snapshot = toOrderSnapshot(updated);
     this.realtime.storeRejected(snapshot, reason);
     this.realtime.statusChanged({ order: snapshot, fromStatus: current, reason });
+    // Mijoz Mini App'ni yopib qo'ygan bo'lishi mumkin — WebSocket
+    // bildirishnomasi shu holatda yetib bormaydi. Sabab MUHIM: uni
+    // bilmagan mijoz baribir do'konga qo'ng'iroq qilishga majbur
+    // bo'ladi.
+    void this.pushNotify(
+      { userId: snapshot.customerId },
+      `❌ Buyurtmangiz bekor qilindi. Sabab: ${reason}`,
+    );
 
     return toOrderDto(updated, auth);
   }
@@ -685,7 +702,7 @@ export class OrderService {
     this.realtime.statusChanged({ order: snapshot, fromStatus: current });
     void this.pushNotify(
       { courierId },
-      `🚴 Sizga yangi taklif! Do'kon: ${snapshot.storeName}. Ilovani oching.`,
+      `🚴 Sizga yangi taklif! Do'kon: ${snapshot.storeName}. Qabul qilish uchun botni oching.`,
     );
 
     return toOrderDto(updated, auth);

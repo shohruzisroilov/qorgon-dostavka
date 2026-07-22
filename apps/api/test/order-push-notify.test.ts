@@ -104,7 +104,84 @@ function buildAssignCourierService(telegramBot?: any) {
   return { service, prisma, auth, orderId, courierId, assertCourierAssignable };
 }
 
+function buildRejectByStoreService(telegramBot?: any) {
+  const orderId = 'order-1';
+  const storeId = 'store-1';
+  const customerId = 'customer-1';
+
+  const orderData = {
+    id: orderId,
+    storeId,
+    status: OrderStatus.WAITING_FOR_STORE,
+  };
+  const updatedOrderData = {
+    ...orderData,
+    status: OrderStatus.CANCELLED,
+    customerId,
+    orderCode: '654321',
+    courierId: null,
+    subtotalAmount: { toString: () => '0' },
+    deliveryFee: { toString: () => '0' },
+    totalAmount: { toString: () => '0' },
+    deliveryAddress: null,
+    customerNote: null,
+    createdAt: new Date(),
+    expiresAt: null,
+    confirmedAt: null,
+    completedAt: null,
+    cancelledAt: new Date(),
+    store: { name: 'Test Store', phoneNumber: '1234' },
+    courier: null,
+    customer: { id: customerId, firstName: 'John', lastName: 'Doe', phoneNumber: '9999' },
+  };
+
+  const prisma: any = {
+    order: {
+      findUnique: vi.fn().mockResolvedValue(orderData),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      findUniqueOrThrow: vi.fn().mockResolvedValue(updatedOrderData),
+    },
+    orderStatusHistory: { create: vi.fn().mockResolvedValue({}) },
+    user: {
+      findUnique: vi.fn().mockResolvedValue({ telegramId: 999n }),
+    },
+    $transaction: vi.fn().mockImplementation((cb) => cb(prisma)),
+  };
+
+  const service = new OrderService(
+    prisma,
+    {} as any,
+    {} as any,
+    {} as any,
+    {} as any,
+    noopRealtime,
+    telegramBot,
+  );
+
+  const auth = mockAuth(RoleName.STORE_OWNER, storeId);
+
+  return { service, prisma, auth, orderId, customerId };
+}
+
 describe('OrderService — Telegram push bildirishnomasi', () => {
+  it('do\'kon rad etganda mijozga SABAB bilan push yuboriladi', async () => {
+    const telegramBot: any = { sendMessage: vi.fn().mockResolvedValue(true) };
+    const { service, prisma, auth, orderId, customerId } = buildRejectByStoreService(telegramBot);
+
+    await service.rejectByStore(auth, orderId, 'Mahsulot tugagan');
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(prisma.user.findUnique).toHaveBeenCalledWith({
+      where: { id: customerId },
+      select: { telegramId: true },
+    });
+    expect(telegramBot.sendMessage).toHaveBeenCalledWith(
+      999,
+      expect.stringContaining('Mahsulot tugagan'),
+    );
+  });
+
+
   it('kuryer biriktirilganda uning telegramId siga xabar yuboriladi', async () => {
     const telegramBot: any = { sendMessage: vi.fn().mockResolvedValue(true) };
     const { service, prisma, auth, orderId, courierId, assertCourierAssignable } =

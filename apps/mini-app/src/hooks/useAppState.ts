@@ -341,6 +341,8 @@ const useAppState = () => {
       run(() => fetchApi(`/orders/${orderId}/reject-assignment`, { method: 'POST' })),
     handleCourierDeliver: (orderId: string) =>
       run(() => fetchApi(`/orders/${orderId}/deliver`, { method: 'POST' })),
+    // ── API ──────────────────────────────────────────────────────────
+    fetchApi,
   };
 };
 

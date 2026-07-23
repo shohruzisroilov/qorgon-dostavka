@@ -1,16 +1,10 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AuthSessionDto } from '@qorgon/types';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1';
 
 /**
  * Sessiya `localStorage` da saqlanadi.
- *
- * Bu XSS oldida zaif — token o'g'irlanishi mumkin. To'g'riroq yechim
- * `HttpOnly` cookie bo'lardi, lekin u backend'da CSRF himoyasi va
- * cookie sozlamalarini talab qiladi. Hozircha mini-app bilan bir xil
- * yondashuv ishlatilyapti; XSS'ning o'zi esa React'ning standart
- * ekranlash xatti-harakati bilan cheklanadi.
  */
 const STORAGE_KEY = 'qorgon:admin-session';
 
@@ -18,8 +12,8 @@ interface AuthState {
   session: AuthSessionDto | null;
   loading: boolean;
   login: (username: string, password: string) => Promise<void>;
-  logout: () => void;
-  /** Avtorizatsiya sarlavhasi bilan so'rov. 401 da sessiyani tozalaydi. */
+  logout: () => Promise<void>;
+  /** Avtorizatsiya sarlavhasi bilan so'rov. 401 da avto-refresh va retry qiladi. */
   fetchApi: (path: string, options?: RequestInit) => Promise<any>;
 }
 
@@ -27,16 +21,6 @@ const AuthContext = createContext<AuthState | null>(null);
 
 /**
  * Server xatosidan foydalanuvchiga ko'rsatiladigan matn.
- *
- * ══════════════════════════════════════════════════════════════════════
- *  `details` MAYDON XATOLARI ham chiqariladi
- *
- *  Backend validatsiya xatosida `error.details` ichida har bir maydon
- *  bo'yicha alohida xabar qaytaradi (masalan "Parol kamida 10 belgi
- *  bo'lishi kerak"). Ilgari faqat umumiy `error.message` ("So'rov
- *  ma'lumotlari noto'g'ri") olinardi va aynan nima xato ekani
- *  foydalanuvchiga KO'RINMASDI. Endi barcha maydon xabarlari yig'iladi.
- * ══════════════════════════════════════════════════════════════════════
  */
 function extractApiError(json: any): string {
   const err = json?.error;
@@ -65,13 +49,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSessionDto | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // session state-ga tayanish closure muammolariga olib kelmasligi uchun ref saqlaymiz
+  const sessionRef = useRef<AuthSessionDto | null>(null);
+  sessionRef.current = session;
+
+  // Parallel so'rovlar kelganda faqat 1 marta refresh chaqirilishi uchun qulf
+  const refreshPromiseRef = useRef<Promise<AuthSessionDto | null> | null>(null);
+
   useEffect(() => {
-    setSession(readStored());
+    const stored = readStored();
+    setSession(stored);
+    sessionRef.current = stored;
     setLoading(false);
   }, []);
 
   const persist = (next: AuthSessionDto | null) => {
     setSession(next);
+    sessionRef.current = next;
     try {
       if (next) localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       else localStorage.removeItem(STORAGE_KEY);
@@ -96,27 +90,85 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     persist(json.data as AuthSessionDto);
   };
 
-  const logout = () => persist(null);
+  const logout = async () => {
+    const cur = sessionRef.current;
+    if (cur?.refreshToken) {
+      try {
+        await fetch(`${API_URL}/auth/logout`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${cur.accessToken}`,
+          },
+          body: JSON.stringify({ refreshToken: cur.refreshToken }),
+        });
+      } catch {
+        /* Tarmoq xatosi bo'lsa ham local tozalanaveradi */
+      }
+    }
+    persist(null);
+  };
 
-  const fetchApi = async (path: string, options: RequestInit = {}) => {
+  const doRefreshToken = async (): Promise<AuthSessionDto | null> => {
+    const currentSession = sessionRef.current;
+    if (!currentSession?.refreshToken) {
+      persist(null);
+      return null;
+    }
+
+    try {
+      const res = await fetch(`${API_URL}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken: currentSession.refreshToken }),
+      });
+
+      const json = await res.json();
+
+      if (!res.ok) {
+        persist(null);
+        return null;
+      }
+
+      const newSession = json.data as AuthSessionDto;
+      persist(newSession);
+      return newSession;
+    } catch {
+      persist(null);
+      return null;
+    }
+  };
+
+  const fetchApi = async (path: string, options: RequestInit = {}, isRetry = false): Promise<any> => {
     const headers = new Headers(options.headers ?? {});
-    // `FormData` (fayl yuklashda) o'ziga xos `multipart/form-data;
-    // boundary=...` sarlavhasini brauzer o'zi qo'yishi kerak — biz
-    // uni qo'lda `application/json` bilan almashtirib qo'ysak,
-    // server multipart tanani parslay olmay qoladi.
     if (!(options.body instanceof FormData)) {
       headers.set('Content-Type', 'application/json');
     }
 
-    if (session?.accessToken) {
-      headers.set('Authorization', `Bearer ${session.accessToken}`);
+    const curSession = sessionRef.current;
+    if (curSession?.accessToken) {
+      headers.set('Authorization', `Bearer ${curSession.accessToken}`);
     }
 
     const res = await fetch(`${API_URL}${path}`, { ...options, headers });
 
-    // Token eskirgan yoki bekor qilingan — sessiyani tozalaymiz, aks
-    // holda foydalanuvchi har amalda xato ko'rib, sababini tushunmasdi.
-    if (res.status === 401) {
+    // Token eskirgan bo'lsa (401) — orqafonda refresh qilib so'rovni qayta takrorlaymiz
+    if (res.status === 401 && !isRetry) {
+      if (!refreshPromiseRef.current) {
+        refreshPromiseRef.current = doRefreshToken().finally(() => {
+          refreshPromiseRef.current = null;
+        });
+      }
+
+      const newSession = await refreshPromiseRef.current;
+      if (newSession) {
+        return fetchApi(path, options, true);
+      } else {
+        throw new Error('Sessiya tugadi, qaytadan kiring');
+      }
+    }
+
+    if (res.status === 401 && isRetry) {
       persist(null);
       throw new Error('Sessiya tugadi, qaytadan kiring');
     }

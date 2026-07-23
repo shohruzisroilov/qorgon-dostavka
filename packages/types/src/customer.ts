@@ -125,6 +125,8 @@ export interface OrderDto {
   confirmedAt: string | null;
   completedAt: string | null;
   cancelledAt: string | null;
+  /** Bekor bo'lgan bo'lsa — sababi (do'kon, mijoz yoki admin kiritgan izoh). */
+  cancelReason: string | null;
 }
 
 export interface OrderStatusHistoryDto {

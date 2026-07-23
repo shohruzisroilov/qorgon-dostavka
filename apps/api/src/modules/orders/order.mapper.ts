@@ -26,6 +26,10 @@ export const ORDER_INCLUDE = {
   store: { select: { id: true, name: true, phoneNumber: true } },
   courier: { select: { id: true, fullName: true, phoneNumber: true } },
   customer: { select: { id: true, firstName: true, lastName: true, phoneNumber: true } },
+  statusHistory: {
+    orderBy: { createdAt: 'asc' },
+    select: { id: true, fromStatus: true, toStatus: true, note: true, createdAt: true },
+  },
 } satisfies Prisma.OrderInclude;
 
 export type OrderWithRelations = Prisma.OrderGetPayload<{ include: typeof ORDER_INCLUDE }>;
@@ -70,6 +74,11 @@ export function toOrderDto(order: OrderWithRelations, auth?: AuthContext): Order
     }
   }
 
+  const cancelEntry = (order as any).statusHistory
+    ? [...((order as any).statusHistory)].reverse().find((h: any) => h.toStatus === OrderStatus.CANCELLED)
+    : null;
+  const cancelReason = cancelEntry?.note ?? null;
+
   return {
     id: order.id,
     orderCode: order.orderCode,
@@ -94,6 +103,7 @@ export function toOrderDto(order: OrderWithRelations, auth?: AuthContext): Order
     confirmedAt: order.confirmedAt?.toISOString() ?? null,
     completedAt: order.completedAt?.toISOString() ?? null,
     cancelledAt: order.cancelledAt?.toISOString() ?? null,
+    cancelReason,
   };
 }
 

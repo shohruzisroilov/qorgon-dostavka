@@ -106,6 +106,16 @@ export function OrderDetails({
         </Card>
       </Section>
 
+      {order.status === OrderStatus.CANCELLED && (order.cancelReason || order.history?.find(h => h.toStatus === OrderStatus.CANCELLED)?.note) && (
+        <Section title="Bekor qilish sababi">
+          <Card attention>
+            <p style={{ fontSize: 'var(--text-body)', color: 'var(--err, #ef4444)', margin: 0, fontWeight: 500 }}>
+              {order.cancelReason || order.history?.find(h => h.toStatus === OrderStatus.CANCELLED)?.note}
+            </p>
+          </Card>
+        </Section>
+      )}
+
       <Section title="Ishtirokchilar">
         <Card>
           <Row label="Do'kon">

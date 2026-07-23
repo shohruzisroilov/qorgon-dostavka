@@ -1,4 +1,5 @@
 import { useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { confirmAction } from '../telegram/telegram';
 import { CustomerDashboard } from '../screens/CustomerDashboard';
 import { StoreDashboard } from '../screens/store/StoreDashboard';
@@ -109,15 +110,35 @@ export function OrderDetailsRoute({
   onBack: () => void;
 }) {
   const { orderId } = useParams<{ orderId: string }>();
-  const order = orders.find((o) => o.id === orderId) ?? null;
+  const initialOrder = orders.find((o) => o.id === orderId) ?? null;
+
+  const { data: detailData, isLoading, error, refetch } = useQuery({
+    queryKey: ['order-detail', orderId],
+    enabled: Boolean(orderId),
+    queryFn: async () => {
+      const res = await app.fetchApi(`/orders/${orderId}`);
+      return res.data;
+    },
+  });
+
+  const fullOrder = detailData
+    ? {
+        ...detailData,
+        history: detailData.statusHistory?.map((h: any) => ({
+          toStatus: h.toStatus,
+          note: h.note,
+          changedAt: h.createdAt,
+        })),
+      }
+    : initialOrder;
 
   return (
     <OrderDetails
-      order={order}
-      loading={app.initialLoading}
-      error={order || app.initialLoading ? null : 'not-found'}
+      order={fullOrder}
+      loading={isLoading && !initialOrder}
+      error={error ? 'not-found' : initialOrder || detailData ? null : 'not-found'}
       onBack={onBack}
-      onRetry={() => window.location.reload()}
+      onRetry={() => void refetch()}
       viewerIsStore={app.isStoreOwner}
       viewerIsCourier={app.isCourier}
       viewerIsCustomer={app.isCustomer}

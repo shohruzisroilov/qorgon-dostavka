@@ -48,6 +48,8 @@ export interface OrderView {
   deliveryFee?: string;
   expiresAt?: string | null;
   createdAt: string;
+  cancelledAt?: string | null;
+  cancelReason?: string | null;
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -369,6 +371,12 @@ export function OrderCard({
         {order.deliveryAddress && (
           <p className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
             {order.deliveryAddress}
+          </p>
+        )}
+
+        {order.status === OrderStatus.CANCELLED && order.cancelReason && (
+          <p style={{ fontSize: 'var(--text-label)', color: 'var(--err, #ef4444)', margin: '4px 0 0' }}>
+            <strong>Bekor qilish sababi:</strong> {order.cancelReason}
           </p>
         )}
       </div>

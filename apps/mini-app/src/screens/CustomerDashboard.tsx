@@ -133,36 +133,80 @@ export function CustomerDashboard({
                 description="Do'konlar qo'shilganda shu yerda ko'rinadi."
               />
             ) : (
-              <div className="store-grid">
+              <div className="qd-stack" style={{ gap: 'var(--sp-3)' }}>
                 {stores.map((store) => {
                   const imageUrl = resolveImageUrl(store.imageUrl);
+                  const canOrder = !activeOrder && store.isOpen;
+
                   return (
-                    <button
+                    <div
                       key={store.id}
-                      type="button"
-                      className="store-tile"
-                      disabled={!!activeOrder || !store.isOpen}
-                      onClick={() => onStartOrder(store.id)}
+                      style={{
+                        padding: 'var(--sp-3)',
+                        borderRadius: 'var(--radius-md)',
+                        background: 'var(--surface-raised)',
+                        border: '1px solid var(--border)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 'var(--sp-3)',
+                        opacity: store.isOpen ? 1 : 0.7,
+                      }}
                     >
-                      <div className="store-tile__image">
-                        {imageUrl ? (
-                          <img src={imageUrl} alt={store.name} loading="lazy" />
-                        ) : (
-                          <Glyph.Store />
-                        )}
+                      <div className="qd-inline" style={{ gap: 'var(--sp-3)', alignItems: 'center' }}>
+                        <div
+                          style={{
+                            width: 48,
+                            height: 48,
+                            borderRadius: 'var(--radius-sm)',
+                            overflow: 'hidden',
+                            background: 'var(--surface-sunken)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {imageUrl ? (
+                            <img
+                              src={imageUrl}
+                              alt={store.name}
+                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                              loading="lazy"
+                            />
+                          ) : (
+                            <Glyph.Store />
+                          )}
+                        </div>
+
+                        <div className="qd-stack" style={{ gap: 2, flex: 1 }}>
+                          <div className="qd-spread" style={{ alignItems: 'center' }}>
+                            <span style={{ fontWeight: 700, fontSize: '15px' }}>{store.name}</span>
+                            {store.isOpen ? (
+                              <Badge tone="done" dot>Ochiq</Badge>
+                            ) : (
+                              <Badge tone="idle" dot>Yopiq</Badge>
+                            )}
+                          </div>
+                          <span className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
+                            {store.category ?? store.address ?? 'Qishloq do\'koni'}
+                          </span>
+                        </div>
                       </div>
-                      <span className="qd-spread" style={{ width: '100%', alignItems: 'center' }}>
-                        <span className="store-tile__name">{store.name}</span>
-                        {store.isOpen ? (
-                          <Badge tone="done" dot>Ochiq</Badge>
-                        ) : (
-                          <Badge tone="idle" dot>Yopiq</Badge>
-                        )}
-                      </span>
-                      <span className="store-tile__meta">
-                        {store.category ?? store.address ?? 'Qishloq do\'koni'}
-                      </span>
-                    </button>
+
+                      <Button
+                        variant={store.isOpen ? 'primary' : 'secondary'}
+                        size="md"
+                        block
+                        disabled={!canOrder}
+                        onClick={() => onStartOrder(store.id)}
+                      >
+                        {activeOrder
+                          ? 'Joriy buyurtmangiz bor'
+                          : store.isOpen
+                          ? '🛒 Buyurtma berish'
+                          : 'Do\'kon hozir yopiq'}
+                      </Button>
+                    </div>
                   );
                 })}
               </div>

@@ -149,16 +149,17 @@ export function CourierDashboard(props: CourierDashboardProps) {
 
                   <div className="qd-stack" style={{ gap: 'var(--sp-2)' }}>
                     <div
-                      className="qd-spread"
                       style={{
-                        alignItems: 'center',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '6px',
                         padding: 'var(--sp-2) var(--sp-3)',
                         background: 'var(--surface-sunken)',
                         borderRadius: 'var(--radius-sm)',
                       }}
                     >
-                      <div>
-                        <div style={{ fontSize: '11px', color: 'var(--ink-muted)' }}>Do'kon:</div>
+                      <div className="qd-inline" style={{ gap: 6, alignItems: 'center' }}>
+                        <span style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>Do'kon:</span>
                         <strong style={{ fontSize: '14px' }}>{order.storeName}</strong>
                       </div>
                       {order.storePhone && (

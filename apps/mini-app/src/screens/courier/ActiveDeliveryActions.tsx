@@ -27,16 +27,17 @@ export function ActiveDeliveryActions({
     <div className="qd-stack" style={{ width: '100%', gap: 'var(--sp-2)' }}>
       {order.storePhone && (
         <div
-          className="qd-spread"
           style={{
-            alignItems: 'center',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '6px',
             padding: 'var(--sp-2) var(--sp-3)',
             background: 'var(--surface-sunken)',
             borderRadius: 'var(--radius-sm)',
           }}
         >
-          <div>
-            <div style={{ fontSize: '11px', color: 'var(--ink-muted)' }}>Do'kon:</div>
+          <div className="qd-inline" style={{ gap: 6, alignItems: 'center' }}>
+            <span style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>Do'kon:</span>
             <strong style={{ fontSize: '14px' }}>{order.storeName}</strong>
           </div>
           <PhoneLink phone={order.storePhone} />
@@ -45,16 +46,17 @@ export function ActiveDeliveryActions({
 
       {order.customerPhone && (
         <div
-          className="qd-spread"
           style={{
-            alignItems: 'center',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '6px',
             padding: 'var(--sp-2) var(--sp-3)',
             background: 'var(--surface-sunken)',
             borderRadius: 'var(--radius-sm)',
           }}
         >
-          <div>
-            <div style={{ fontSize: '11px', color: 'var(--ink-muted)' }}>Mijoz:</div>
+          <div className="qd-inline" style={{ gap: 6, alignItems: 'center' }}>
+            <span style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>Mijoz:</span>
             <strong style={{ fontSize: '14px' }}>{order.customerName}</strong>
           </div>
           <PhoneLink phone={order.customerPhone} />

@@ -173,16 +173,17 @@ export function StoreDashboard(props: StoreDashboardProps) {
                   <div className="qd-stack" style={{ gap: 'var(--sp-2)' }}>
                     {order.customerName && (
                       <div
-                        className="qd-spread"
                         style={{
-                          alignItems: 'center',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '6px',
                           padding: 'var(--sp-2) var(--sp-3)',
                           background: 'var(--surface-sunken)',
                           borderRadius: 'var(--radius-sm)',
                         }}
                       >
-                        <div>
-                          <div style={{ fontSize: '11px', color: 'var(--ink-muted)' }}>Mijoz:</div>
+                        <div className="qd-inline" style={{ gap: 6, alignItems: 'center' }}>
+                          <span style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>Mijoz:</span>
                           <strong style={{ fontSize: '15px' }}>{order.customerName}</strong>
                         </div>
                         {order.customerPhone && (
@@ -292,16 +293,26 @@ export function StoreDashboard(props: StoreDashboardProps) {
                       </div>
                     )}
                     {order.courierName && (
-                      <span className="qd-spread" style={{ width: '100%' }}>
-                        <span className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
-                          Kuryer: {order.courierName}
-                        </span>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '6px',
+                          padding: 'var(--sp-2) var(--sp-3)',
+                          background: 'var(--surface-sunken)',
+                          borderRadius: 'var(--radius-sm)',
+                        }}
+                      >
+                        <div className="qd-inline" style={{ gap: 6, alignItems: 'center' }}>
+                          <span style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>Kuryer:</span>
+                          <strong style={{ fontSize: '14px' }}>{order.courierName}</strong>
+                        </div>
                         {order.courierPhone && (
                           <span onClick={(e) => e.stopPropagation()}>
                             <PhoneLink phone={order.courierPhone} />
                           </span>
                         )}
-                      </span>
+                      </div>
                     )}
                     <Button
                       variant="danger"

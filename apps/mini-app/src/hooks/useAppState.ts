@@ -308,8 +308,13 @@ const useAppState = () => {
         }),
       ),
 
-    cancelOrder: (orderId: string) =>
-      run(() => fetchApi(`/orders/${orderId}/cancel`, { method: 'POST' })),
+    cancelOrder: (orderId: string, reason?: string) =>
+      run(() =>
+        fetchApi(`/orders/${orderId}/cancel`, {
+          method: 'POST',
+          body: JSON.stringify({ reason }),
+        }),
+      ),
 
     createOrder: async (input: {
       storeId: string;

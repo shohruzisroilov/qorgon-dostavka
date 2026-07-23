@@ -387,12 +387,14 @@ export class OrderService {
       orderId,
     });
 
+    const formattedReason = reason ? `Mijoz bekor qildi: ${reason}` : 'Mijoz buyurtmani bekor qildi';
+
     const updated = await this.applyTransition({
       orderId,
       expectedStatus: current,
       newStatus: OrderStatus.CANCELLED,
       changedByUserId: auth.userId,
-      note: reason ?? 'Mijoz bekor qildi',
+      note: formattedReason,
       extraData: { cancelledAt: new Date(), expiresAt: null },
     });
 
@@ -688,12 +690,14 @@ export class OrderService {
       orderId,
     });
 
+    const formattedReason = reason.startsWith('Do\'kon') ? reason : `Do'konchi: ${reason}`;
+
     const updated = await this.applyTransition({
       orderId,
       expectedStatus: current,
       newStatus: OrderStatus.CANCELLED,
       changedByUserId: auth.userId,
-      note: reason,
+      note: formattedReason,
       extraData: { cancelledAt: new Date(), expiresAt: null },
     });
 

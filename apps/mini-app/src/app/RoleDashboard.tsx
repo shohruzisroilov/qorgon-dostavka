@@ -1,6 +1,5 @@
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { confirmAction } from '../telegram/telegram';
 import { CustomerDashboard } from '../screens/CustomerDashboard';
 import { StoreDashboard } from '../screens/store/StoreDashboard';
 import { CourierDashboard } from '../screens/courier/CourierDashboard';
@@ -92,11 +91,7 @@ export function RoleDashboard({
       onRetry={() => window.location.reload()}
       onStartOrder={onStartOrder}
       onOpenOrder={onOpenOrder}
-      onCancelOrder={(id) => {
-        void confirmAction('Buyurtma bekor qilinsinmi?').then((ok) => {
-          if (ok) void app.cancelOrder(id);
-        });
-      }}
+      onCancelOrder={(id, reason) => void app.cancelOrder(id, reason)}
     />
   );
 }

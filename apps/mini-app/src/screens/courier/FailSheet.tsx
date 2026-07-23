@@ -16,7 +16,13 @@ export function FailSheet({
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const presets = ['Mijoz javob bermadi', 'Manzil topilmadi', 'Mijoz rad etdi'];
+  const presets = [
+    'Mijoz qo\'ng\'iroqqa javob bermadi',
+    'Mijoz ko\'rsatilgan manzilda yo\'q',
+    'Manzil noto\'g\'ri ko\'rsatilgan',
+    'Mijoz mahsulotni olishdan voz kechdi',
+    'Transportda texnik muammo yuz berdi',
+  ];
 
   return (
     <Sheet

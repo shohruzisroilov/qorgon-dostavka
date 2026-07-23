@@ -37,8 +37,18 @@ export function RejectSheet({
 
   // Tayyor sabablar — do'konchi matn yozib o'tirmasligi kerak.
   const presets = isCancel
-    ? ['Kuryer topilmadi', 'Mijoz voz kechdi', 'Mahsulot tugagan']
-    : ['Mahsulot tugagan', 'Hozir band', 'Manzil juda uzoq'];
+    ? [
+        'Mahsulotni tayyorlash imkonsiz bo\'ldi',
+        'Mijoz bekor qilishni so\'radi',
+        'Mijoz bilan bog\'lanib bo\'lmadi',
+        'Kuryer uzoq vaqt topilmadi',
+      ]
+    : [
+        'Mahsulot zaxirada tugagan',
+        'Do\'kon hozir o\'ta band',
+        'Yetkazib berish hududimizdan tashqarida',
+        'Buyurtma ma\'lumotida xatolik bor',
+      ];
 
   const close = () => {
     setReason('');

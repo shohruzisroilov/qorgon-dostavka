@@ -119,7 +119,7 @@ export function OrdersTab({ query, loading, onCancel }: Props) {
       />
 
       <Modal
-        title={cancelling ? `#${cancelling.orderCode} — bekor qilish` : ''}
+        title={cancelling ? `#${cancelling.orderCode} — buyurtmani bekor qilish` : ''}
         open={Boolean(cancelling)}
         onCancel={() => {
           setCancelling(null);
@@ -131,11 +131,28 @@ export function OrdersTab({ query, loading, onCancel }: Props) {
         okButtonProps={{ danger: true, loading }}
         destroyOnHidden
       >
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 16 }}>
+          {[
+            "Do'konchi so'rovi bo'yicha",
+            "Mijoz so'rovi bo'yicha",
+            "Do'kon / Kuryer aloqaga chiqmadi",
+            "Boshqa sabab",
+          ].map((preset) => (
+            <Tag
+              key={preset}
+              color="blue"
+              style={{ cursor: 'pointer', padding: '4px 8px' }}
+              onClick={() => form.setFieldsValue({ reason: preset })}
+            >
+              {preset}
+            </Tag>
+          ))}
+        </div>
         <Form form={form} layout="vertical">
           <Form.Item
             name="reason"
             label="Bekor qilish sababi"
-            rules={[{ required: true, message: 'Sababni yozing' }]}
+            rules={[{ required: true, message: 'Sababni tanlang yoki yozing' }]}
           >
             <Input placeholder="Masalan: Do'kon javob bermadi" />
           </Form.Item>

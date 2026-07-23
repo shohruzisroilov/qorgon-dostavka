@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ACTIVE_ORDER_STATUSES, OrderStatus } from '@qorgon/types';
 import {
   Badge,
@@ -11,6 +12,7 @@ import {
 import { ActionErrorBanner, AppTop, ConnectionStrip, Glyph, OrderCard, type OrderView } from './shared';
 import type { RealtimeStatus } from '../hooks/useRealtime';
 import { resolveImageUrl } from '../utils/image-url';
+import { CustomerCancelSheet } from './CustomerCancelSheet';
 
 /**
  * Mijozga ko'rinadigan do'kon.
@@ -42,7 +44,7 @@ export interface CustomerDashboardProps {
   onRetry: () => void;
   onStartOrder: (storeId: string) => void;
   onOpenOrder: (orderId: string) => void;
-  onCancelOrder: (orderId: string) => void;
+  onCancelOrder: (orderId: string, reason?: string) => void;
   actionLoading: boolean;
 }
 
@@ -69,6 +71,8 @@ export function CustomerDashboard({
   onCancelOrder,
   actionLoading,
 }: CustomerDashboardProps) {
+  const [cancellingOrder, setCancellingOrder] = useState<OrderView | null>(null);
+
   const activeOrder = orders.find((o) =>
     (ACTIVE_ORDER_STATUSES as readonly OrderStatus[]).includes(o.status),
   );
@@ -102,7 +106,7 @@ export function CustomerDashboard({
                     size="sm"
                     block
                     loading={actionLoading}
-                    onClick={() => onCancelOrder(activeOrder.id)}
+                    onClick={() => setCancellingOrder(activeOrder)}
                   >
                     Bekor qilish
                   </Button>
@@ -166,6 +170,17 @@ export function CustomerDashboard({
           </Section>
         </>
       )}
+
+      <CustomerCancelSheet
+        order={cancellingOrder}
+        loading={actionLoading}
+        onClose={() => setCancellingOrder(null)}
+        onSubmit={(reason) => {
+          if (!cancellingOrder) return;
+          onCancelOrder(cancellingOrder.id, reason);
+          setCancellingOrder(null);
+        }}
+      />
     </Screen>
   );
 }

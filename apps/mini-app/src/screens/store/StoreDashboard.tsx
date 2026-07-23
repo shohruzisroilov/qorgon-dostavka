@@ -272,14 +272,17 @@ export function StoreDashboard(props: StoreDashboardProps) {
                           background: 'var(--surface-sunken)',
                           borderRadius: 'var(--radius-sm)',
                           fontSize: 'var(--text-label)',
-                          color: 'var(--brand)',
-                          fontWeight: 600,
                           display: 'flex',
-                          alignItems: 'center',
-                          gap: 6,
+                          flexDirection: 'column',
+                          gap: 4,
                         }}
                       >
-                        🔍 Kuryer izlanmoqda...
+                        <span style={{ color: 'var(--brand)', fontWeight: 600 }}>
+                          🔍 Kuryer izlanmoqda... (Barcha kuryerlarga yuborildi)
+                        </span>
+                        <span className="qd-muted" style={{ fontSize: '11px' }}>
+                          Birinchi qabul qilgan kuryer biriktiriladi.
+                        </span>
                       </div>
                     )}
                     {order.courierName && (

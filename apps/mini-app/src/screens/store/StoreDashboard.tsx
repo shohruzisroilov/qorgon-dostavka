@@ -151,19 +151,9 @@ export function StoreDashboard(props: StoreDashboardProps) {
         </>
       ) : (
         <>
-          <Section title="Javob kutilmoqda" count={waiting.length}>
-            {waiting.length === 0 ? (
-              <EmptyState
-                icon={<Glyph.Inbox />}
-                title={store?.isOpen ? 'Yangi buyurtma yo\'q' : 'Smena yopiq'}
-                description={
-                  store?.isOpen
-                    ? 'Buyurtma kelganda darhol shu yerda ko\'rinadi va telefon tebranadi.'
-                    : 'Buyurtma qabul qilish uchun ishni boshlang.'
-                }
-              />
-            ) : (
-              waiting.map((order) => (
+          {waiting.length > 0 && (
+            <Section title="Javob kutilmoqda" count={waiting.length}>
+              {waiting.map((order) => (
                 <Card key={order.id} attention>
                   <div className="qd-spread" style={{ marginBottom: 'var(--sp-3)', alignItems: 'center' }}>
                     <OrderCode code={order.orderCode} />
@@ -236,9 +226,9 @@ export function StoreDashboard(props: StoreDashboardProps) {
                     </Button>
                   </div>
                 </Card>
-              ))
-            )}
-          </Section>
+              ))}
+            </Section>
+          )}
 
           <Section title="Jarayonda" count={active.length}>
             {active.length === 0 ? (

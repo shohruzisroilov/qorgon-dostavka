@@ -124,19 +124,9 @@ export function CourierDashboard(props: CourierDashboardProps) {
         </>
       ) : (
         <>
-          <Section title="Sizga taklif" count={offers.length}>
-            {offers.length === 0 ? (
-              <EmptyState
-                icon={<Glyph.Inbox />}
-                title={courier?.isOnline ? 'Yangi taklif yo\'q' : 'Siz oflaynsiz'}
-                description={
-                  courier?.isOnline
-                    ? 'Taklif kelganda telefon tebranadi.'
-                    : 'Buyurtma olish uchun onlayn bo\'ling.'
-                }
-              />
-            ) : (
-              offers.map((order) => (
+          {offers.length > 0 && (
+            <Section title="Sizga taklif" count={offers.length}>
+              {offers.map((order) => (
                 <Card key={order.id} attention>
                   <div className="qd-spread" style={{ marginBottom: 'var(--sp-3)', alignItems: 'center' }}>
                     <OrderCode code={order.orderCode} />
@@ -212,9 +202,9 @@ export function CourierDashboard(props: CourierDashboardProps) {
                     </Button>
                   </div>
                 </Card>
-              ))
-            )}
-          </Section>
+              ))}
+            </Section>
+          )}
 
           <Section title="Faol yetkazish" count={active.length}>
             {active.length === 0 ? (

@@ -124,13 +124,17 @@ export function OrderHistory({
                       borderBottom: '1px solid var(--border)',
                       cursor: 'pointer',
                       textAlign: 'left',
+                      padding: 'var(--sp-3) 0',
                     }}
                     onClick={() => onOpenOrder(order.id)}
                   >
                     <span className="qd-stack" style={{ gap: 4, alignItems: 'flex-start' }}>
-                      <OrderCode code={order.orderCode} />
+                      <span className="qd-inline" style={{ gap: 8, alignItems: 'center' }}>
+                        <OrderCode code={order.orderCode} />
+                        <span style={{ fontSize: 'var(--text-label)', fontWeight: 600 }}>{order.storeName}</span>
+                      </span>
                       <span className="qd-muted" style={{ fontSize: 'var(--text-caption)' }}>
-                        {order.storeName}
+                        Jami: {Number(order.totalAmount).toLocaleString('uz-UZ')} so'm
                       </span>
                     </span>
                     <StatusBadge status={order.status} />

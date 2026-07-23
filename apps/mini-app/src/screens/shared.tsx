@@ -304,6 +304,127 @@ export function PhoneLink({ phone }: { phone: string }) {
 // BUYURTMA KARTASI
 // ═══════════════════════════════════════════════════════════════════
 
+export function OrderLiveTracker({ status }: { status: OrderStatus }) {
+  const steps = [
+    { key: 'WAITING_FOR_STORE', title: 'Yuborildi', icon: '📩' },
+    { key: 'STORE_ACCEPTED', title: 'Tayyorlanmoqda', icon: '🍳' },
+    { key: 'COURIER_ASSIGNED', title: 'Kuryerda', icon: '🚴' },
+    { key: 'IN_PROGRESS', title: 'Yo\'lda', icon: '🚚' },
+  ];
+
+  const getStepIndex = (s: OrderStatus) => {
+    switch (s) {
+      case OrderStatus.NEW:
+      case OrderStatus.WAITING_FOR_STORE:
+        return 0;
+      case OrderStatus.STORE_ACCEPTED:
+      case OrderStatus.COURIER_SEARCHING:
+        return 1;
+      case OrderStatus.COURIER_ASSIGNED:
+        return 2;
+      case OrderStatus.IN_PROGRESS:
+        return 3;
+      case OrderStatus.COMPLETED:
+        return 4;
+      default:
+        return 0;
+    }
+  };
+
+  const currentIdx = getStepIndex(status);
+
+  return (
+    <div style={{ padding: '8px 0', marginTop: '6px', marginBottom: '8px' }}>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          position: 'relative',
+        }}
+      >
+        <div
+          style={{
+            position: 'absolute',
+            top: '12px',
+            left: '12%',
+            right: '12%',
+            height: '3px',
+            background: 'var(--border)',
+            zIndex: 0,
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            top: '12px',
+            left: '12%',
+            width: `${Math.min(76, (currentIdx / 3) * 76)}%`,
+            height: '3px',
+            background: 'var(--brand)',
+            transition: 'width 0.4s ease',
+            zIndex: 0,
+          }}
+        />
+
+        {steps.map((step, idx) => {
+          const isPassed = currentIdx > idx;
+          const isCurrent = currentIdx === idx;
+
+          return (
+            <div
+              key={step.key}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 4,
+                zIndex: 1,
+                position: 'relative',
+              }}
+            >
+              <div
+                style={{
+                  width: isCurrent ? 26 : 22,
+                  height: isCurrent ? 26 : 22,
+                  borderRadius: '50%',
+                  background: isCurrent
+                    ? 'var(--brand)'
+                    : isPassed
+                    ? 'var(--brand)'
+                    : 'var(--surface-raised)',
+                  border: isCurrent
+                    ? '2px solid var(--surface)'
+                    : isPassed
+                    ? '2px solid var(--brand)'
+                    : '2px solid var(--border)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: isCurrent ? 12 : 10,
+                  color: isCurrent || isPassed ? '#ffffff' : 'var(--ink-muted)',
+                  transition: 'all 0.3s ease',
+                }}
+              >
+                {isPassed ? '✓' : step.icon}
+              </div>
+              <span
+                style={{
+                  fontSize: '10px',
+                  fontWeight: isCurrent ? 700 : 500,
+                  color: isCurrent ? 'var(--brand)' : isPassed ? 'var(--ink)' : 'var(--ink-muted)',
+                }}
+              >
+                {step.title}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function OrderCard({
   order,
   attention,
@@ -314,19 +435,12 @@ export function OrderCard({
   order: OrderView;
   attention?: boolean;
   onOpen?: () => void;
-  /**
-   * Do'kon telefonini shu kartada ko'rsatish kerakmi.
-   *
-   * Faqat MIJOZ uchun `true` — do'konchi o'z buyurtmasini ko'rganda
-   * bu O'ZINING telefon raqami bo'ladi, ko'rsatish ma'nosiz. Kuryer
-   * do'kon telefonini allaqachon boshqa joyda (taklif kartasi,
-   * `ActiveDeliveryActions`) ko'radi — bu yerda ham chiqsa, takror
-   * bo'lardi.
-   */
   showStorePhone?: boolean;
-  /** Rolga xos amallar. */
   children?: ReactNode;
 }) {
+  const isActive =
+    order.status !== OrderStatus.COMPLETED && order.status !== OrderStatus.CANCELLED;
+
   return (
     <Card attention={attention}>
       <div className="qd-spread" style={{ marginBottom: 'var(--sp-3)' }}>
@@ -346,7 +460,8 @@ export function OrderCard({
         <StatusBadge status={order.status} />
       </div>
 
-      {/* Signature element: kimning navbati va qancha vaqti qolgani. */}
+      {isActive && <OrderLiveTracker status={order.status} />}
+
       <RelayStrip status={order.status} expiresAt={order.expiresAt} />
 
       <div className="qd-stack" style={{ marginTop: 'var(--sp-3)' }}>

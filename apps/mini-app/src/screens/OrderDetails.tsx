@@ -96,15 +96,13 @@ export function OrderDetails({
         <RelayStrip status={order.status} expiresAt={order.expiresAt} />
       </Card>
 
-      <Section title="Buyurtma">
-        <Card>
-          {order.customerNote ? (
-            <p style={{ fontSize: 'var(--text-body)' }}>{order.customerNote}</p>
-          ) : (
-            <p className="qd-muted">Izoh qoldirilmagan</p>
-          )}
-        </Card>
-      </Section>
+      {order.customerNote && (
+        <Section title="Mijoz izohi">
+          <Card>
+            <p style={{ fontSize: 'var(--text-body)', margin: 0 }}>{order.customerNote}</p>
+          </Card>
+        </Section>
+      )}
 
       {order.status === OrderStatus.CANCELLED && (order.cancelReason || order.history?.find(h => h.toStatus === OrderStatus.CANCELLED)?.note) && (
         <Section title="Bekor qilish sababi">

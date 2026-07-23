@@ -326,8 +326,12 @@ export function OrderLiveTracker({
       case OrderStatus.WAITING_FOR_STORE:
         return 0;
       case OrderStatus.STORE_ACCEPTED:
-      case OrderStatus.COURIER_SEARCHING:
         return 1;
+      // Kuryer qidiruv/tayinlash — bitta "Kuryerda" bosqichi. Avtomatik
+      // qidiruvda buyurtma COURIER_SEARCHING → IN_PROGRESS ga o'tadi va
+      // COURIER_ASSIGNED umuman bo'lmaydi; shu sabab ikkalasi ham shu
+      // qadamga bog'lanadi — aks holda "Kuryerda" o'tkazib yuborilardi.
+      case OrderStatus.COURIER_SEARCHING:
       case OrderStatus.COURIER_ASSIGNED:
         return 2;
       case OrderStatus.IN_PROGRESS:

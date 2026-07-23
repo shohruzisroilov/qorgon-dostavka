@@ -19,7 +19,6 @@ import type { RealtimeStatus } from '../../hooks/useRealtime';
 import { useOrderAlertLoop } from '../../hooks/useOrderAlertLoop';
 import { confirmAction, haptic } from '../../telegram/telegram';
 import { RejectSheet } from './RejectSheet';
-import { AssignSheet } from './AssignSheet';
 
 export interface StoreDashboardProps {
   store: { name: string; isOpen: boolean; address?: string | null } | null;
@@ -53,13 +52,12 @@ export interface StoreDashboardProps {
  */
 export function StoreDashboard(props: StoreDashboardProps) {
   const {
-    store, balance, orders, couriers, loading, error, actionError, onDismissActionError,
+    store, balance, orders, loading, error, actionError, onDismissActionError,
     actionLoading, realtimeStatus, onRetry, onToggleShift, onOpenOrder, onOpenBalance,
   } = props;
 
   const [rejecting, setRejecting] = useState<OrderView | null>(null);
   const [cancelling, setCancelling] = useState<OrderView | null>(null);
-  const [assigning, setAssigning] = useState<OrderView | null>(null);
 
   const waiting = orders.filter((o) => o.status === OrderStatus.WAITING_FOR_STORE);
 
@@ -248,23 +246,18 @@ export function StoreDashboard(props: StoreDashboardProps) {
                       </span>
                     )}
                     {order.status === OrderStatus.STORE_ACCEPTED && (
-                      <>
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          block
-                          loading={actionLoading}
-                          onClick={() => {
-                            haptic.success();
-                            props.onMarkOrderReady?.(order.id);
-                          }}
-                        >
-                          🟢 Buyurtma tayyor (Kuryer chaqirish)
-                        </Button>
-                        <Button variant="secondary" size="sm" block onClick={() => setAssigning(order)}>
-                          Kuryer tanlash
-                        </Button>
-                      </>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        block
+                        loading={actionLoading}
+                        onClick={() => {
+                          haptic.success();
+                          props.onMarkOrderReady?.(order.id);
+                        }}
+                      >
+                        🟢 Buyurtma tayyor (Kuryer chaqirish)
+                      </Button>
                     )}
                     {order.status === OrderStatus.COURIER_SEARCHING && (
                       <div
@@ -332,19 +325,6 @@ export function StoreDashboard(props: StoreDashboardProps) {
           haptic.warning();
           props.onRejectOrder(cancelling.id, reason);
           setCancelling(null);
-        }}
-      />
-
-      <AssignSheet
-        order={assigning}
-        couriers={couriers}
-        loading={actionLoading}
-        onClose={() => setAssigning(null)}
-        onSubmit={(courierId) => {
-          if (!assigning) return;
-          haptic.tap();
-          props.onAssignCourier(assigning.id, courierId);
-          setAssigning(null);
         }}
       />
     </Screen>

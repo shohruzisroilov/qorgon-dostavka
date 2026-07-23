@@ -475,17 +475,14 @@ export function OrderCard({
       {isActive && <OrderLiveTracker status={order.status} expiresAt={order.expiresAt} />}
 
       <div className="qd-stack" style={{ marginTop: 'var(--sp-3)' }}>
-        <span className="qd-spread">
-          <span style={{ fontWeight: 600 }}>{order.storeName}</span>
-          {/* Do'kon telefoni faqat javob berilgandan keyin keladi —
-              server o'zi yashiradi (`order.mapper.ts`), shuning uchun
-              bu yerda holatni tekshirish shart emas. */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <strong style={{ fontSize: '16px', color: 'var(--ink)' }}>{order.storeName}</strong>
           {showStorePhone && order.storePhone && (
             <span onClick={(e) => e.stopPropagation()}>
               <PhoneLink phone={order.storePhone} />
             </span>
           )}
-        </span>
+        </div>
 
         {order.customerNote && (
           <p className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>

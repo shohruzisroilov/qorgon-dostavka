@@ -483,10 +483,38 @@ export function OrderCard({
           </p>
         )}
 
-        {order.deliveryAddress && (
-          <p className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
-            {order.deliveryAddress}
-          </p>
+        {Number(order.totalAmount || order.subtotalAmount) > 0 && (
+          <div
+            style={{
+              marginTop: 'var(--sp-2)',
+              padding: 'var(--sp-2) var(--sp-3)',
+              background: 'var(--surface-sunken)',
+              borderRadius: 'var(--radius-sm)',
+              fontSize: 'var(--text-label)',
+            }}
+          >
+            <div className="qd-spread" style={{ marginBottom: 2 }}>
+              <span>🛒 Mahsulotlar:</span>
+              <span>{Number(order.subtotalAmount || 0).toLocaleString('uz-UZ')} so'm</span>
+            </div>
+            <div className="qd-spread" style={{ marginBottom: 2 }}>
+              <span>🚴 Dastavka haqqi:</span>
+              <span>{Number(order.deliveryFee || 0).toLocaleString('uz-UZ')} so'm</span>
+            </div>
+            <div
+              className="qd-spread"
+              style={{
+                paddingTop: 4,
+                marginTop: 4,
+                borderTop: '1px solid var(--border)',
+                fontWeight: 700,
+                color: 'var(--brand)',
+              }}
+            >
+              <span>💳 Jami to'lov:</span>
+              <span>{Number(order.totalAmount || 0).toLocaleString('uz-UZ')} so'm</span>
+            </div>
+          </div>
         )}
 
         {order.status === OrderStatus.CANCELLED && order.cancelReason && (

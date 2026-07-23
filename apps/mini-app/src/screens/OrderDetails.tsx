@@ -104,6 +104,37 @@ export function OrderDetails({
         </Section>
       )}
 
+      {Number(order.totalAmount || order.subtotalAmount) > 0 && (
+        <Section title="Hisobot (To'lov tafsilotlari)">
+          <Card>
+            <div className="qd-stack" style={{ gap: 8 }}>
+              <div className="qd-spread">
+                <span className="qd-muted">🛒 Mahsulotlar summasi:</span>
+                <strong>{Number(order.subtotalAmount || 0).toLocaleString('uz-UZ')} so'm</strong>
+              </div>
+              <div className="qd-spread">
+                <span className="qd-muted">🚴 Dastavka haqqi:</span>
+                <strong>{Number(order.deliveryFee || 0).toLocaleString('uz-UZ')} so'm</strong>
+              </div>
+              <div
+                className="qd-spread"
+                style={{
+                  paddingTop: 8,
+                  marginTop: 4,
+                  borderTop: '1px solid var(--border)',
+                  fontSize: '16px',
+                  fontWeight: 700,
+                  color: 'var(--brand)',
+                }}
+              >
+                <span>💳 Jami to'lov:</span>
+                <span>{Number(order.totalAmount || 0).toLocaleString('uz-UZ')} so'm</span>
+              </div>
+            </div>
+          </Card>
+        </Section>
+      )}
+
       {order.status === OrderStatus.CANCELLED && (order.cancelReason || order.history?.find(h => h.toStatus === OrderStatus.CANCELLED)?.note) && (
         <Section title="Bekor qilish sababi">
           <Card attention>

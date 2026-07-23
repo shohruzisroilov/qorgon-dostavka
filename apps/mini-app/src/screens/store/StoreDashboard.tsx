@@ -19,6 +19,7 @@ import type { RealtimeStatus } from '../../hooks/useRealtime';
 import { useOrderAlertLoop } from '../../hooks/useOrderAlertLoop';
 import { confirmAction, haptic } from '../../telegram/telegram';
 import { RejectSheet } from './RejectSheet';
+import { ConfirmSheet } from './ConfirmSheet';
 
 export interface StoreDashboardProps {
   store: { name: string; isOpen: boolean; address?: string | null } | null;
@@ -56,6 +57,7 @@ export function StoreDashboard(props: StoreDashboardProps) {
     actionLoading, realtimeStatus, onRetry, onToggleShift, onOpenOrder, onOpenBalance,
   } = props;
 
+  const [confirming, setConfirming] = useState<OrderView | null>(null);
   const [rejecting, setRejecting] = useState<OrderView | null>(null);
   const [cancelling, setCancelling] = useState<OrderView | null>(null);
 
@@ -207,13 +209,9 @@ export function StoreDashboard(props: StoreDashboardProps) {
                     <Button
                       variant="primary"
                       block
-                      loading={actionLoading}
-                      onClick={() => {
-                        haptic.success();
-                        props.onConfirmOrder(order.id, '0', '0');
-                      }}
+                      onClick={() => setConfirming(order)}
                     >
-                      Qabul qilish
+                      Qabul qilish (Summani kiritish)
                     </Button>
                     <Button variant="danger" block onClick={() => setRejecting(order)}>
                       Rad etish
@@ -325,6 +323,18 @@ export function StoreDashboard(props: StoreDashboardProps) {
           haptic.warning();
           props.onRejectOrder(cancelling.id, reason);
           setCancelling(null);
+        }}
+      />
+
+      <ConfirmSheet
+        order={confirming}
+        loading={actionLoading}
+        onClose={() => setConfirming(null)}
+        onSubmit={(subtotal, deliveryFee) => {
+          if (!confirming) return;
+          haptic.success();
+          props.onConfirmOrder(confirming.id, subtotal, deliveryFee);
+          setConfirming(null);
         }}
       />
     </Screen>

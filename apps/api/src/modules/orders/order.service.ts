@@ -1062,4 +1062,147 @@ export class OrderService {
 
     return true;
   }
+
+  /**
+   * Do'kon egasi uchun daromad statistikasi (Bugun, Oy, Yil) va Mijozlar ro'yxati.
+   */
+  async getStoreAnalytics(auth: AuthContext) {
+    const storeId = auth.activeRole.storeId;
+    if (!storeId) {
+      throw new ForbiddenError("Siz do'kon egasi emassiz");
+    }
+
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const startOfYear = new Date(now.getFullYear(), 0, 1);
+
+    const completedOrders = await this.prisma.order.findMany({
+      where: {
+        storeId,
+        status: OrderStatus.COMPLETED,
+      },
+      select: {
+        id: true,
+        customerId: true,
+        customerName: true,
+        customerPhone: true,
+        subtotalAmount: true,
+        totalAmount: true,
+        createdAt: true,
+      },
+    });
+
+    let todayCount = 0;
+    let todayRevenue = 0;
+    let monthCount = 0;
+    let monthRevenue = 0;
+    let yearCount = 0;
+    let yearRevenue = 0;
+
+    const customerMap = new Map<
+      string,
+      { id: string; name: string; phone: string; orderCount: number; totalSpent: number }
+    >();
+
+    for (const o of completedOrders) {
+      const rev = Number(o.subtotalAmount || o.totalAmount || 0);
+      const orderDate = new Date(o.createdAt);
+
+      if (orderDate >= startOfToday) {
+        todayCount++;
+        todayRevenue += rev;
+      }
+      if (orderDate >= startOfMonth) {
+        monthCount++;
+        monthRevenue += rev;
+      }
+      if (orderDate >= startOfYear) {
+        yearCount++;
+        yearRevenue += rev;
+      }
+
+      const key = o.customerId || o.customerPhone || o.customerName;
+      if (key) {
+        const existing = customerMap.get(key);
+        if (existing) {
+          existing.orderCount++;
+          existing.totalSpent += rev;
+        } else {
+          customerMap.set(key, {
+            id: o.customerId || key,
+            name: o.customerName || 'Mijoz',
+            phone: o.customerPhone || 'Noma\'lum',
+            orderCount: 1,
+            totalSpent: rev,
+          });
+        }
+      }
+    }
+
+    return {
+      today: { count: todayCount, revenue: todayRevenue.toString() },
+      month: { count: monthCount, revenue: monthRevenue.toString() },
+      year: { count: yearCount, revenue: yearRevenue.toString() },
+      customers: Array.from(customerMap.values()),
+    };
+  }
+
+  /**
+   * Kuryer uchun daromad statistikasi (Bugun, Oy, Yil).
+   */
+  async getCourierAnalytics(auth: AuthContext) {
+    const courierId = auth.activeRole.courierId;
+    if (!courierId) {
+      throw new ForbiddenError("Siz kuryer emassiz");
+    }
+
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const startOfYear = new Date(now.getFullYear(), 0, 1);
+
+    const completedDeliveries = await this.prisma.order.findMany({
+      where: {
+        courierId,
+        status: OrderStatus.COMPLETED,
+      },
+      select: {
+        id: true,
+        deliveryFee: true,
+        updatedAt: true,
+      },
+    });
+
+    let todayCount = 0;
+    let todayEarnings = 0;
+    let monthCount = 0;
+    let monthEarnings = 0;
+    let yearCount = 0;
+    let yearEarnings = 0;
+
+    for (const d of completedDeliveries) {
+      const fee = Number(d.deliveryFee || 0);
+      const deliveryDate = new Date(d.updatedAt);
+
+      if (deliveryDate >= startOfToday) {
+        todayCount++;
+        todayEarnings += fee;
+      }
+      if (deliveryDate >= startOfMonth) {
+        monthCount++;
+        monthEarnings += fee;
+      }
+      if (deliveryDate >= startOfYear) {
+        yearCount++;
+        yearEarnings += fee;
+      }
+    }
+
+    return {
+      today: { count: todayCount, earnings: todayEarnings.toString() },
+      month: { count: monthCount, earnings: monthEarnings.toString() },
+      year: { count: yearCount, earnings: yearEarnings.toString() },
+    };
+  }
 }

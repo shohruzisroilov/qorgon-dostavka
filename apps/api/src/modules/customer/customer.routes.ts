@@ -205,6 +205,28 @@ export async function customerRoutes(fastify: FastifyInstance): Promise<void> {
     },
   );
 
+  // Do'kon egasi daromad statistikasi va mijozlar ro'yxati
+  fastify.get(
+    '/store/analytics',
+    { preHandler: [fastify.requireAuth] },
+    async (request, reply) => {
+      const auth = getAuth(request);
+      const data = await fastify.orderService.getStoreAnalytics(auth);
+      return reply.send({ data });
+    },
+  );
+
+  // Kuryer daromad statistikasi
+  fastify.get(
+    '/courier/analytics',
+    { preHandler: [fastify.requireAuth] },
+    async (request, reply) => {
+      const auth = getAuth(request);
+      const data = await fastify.orderService.getCourierAnalytics(auth);
+      return reply.send({ data });
+    },
+  );
+
   // ═════════════════════════════════════════════════════════════════
   // SETTINGS (ochiq qism)
   // ═════════════════════════════════════════════════════════════════

@@ -318,6 +318,7 @@ export function OrderLiveTracker({
     { key: 'STORE_ACCEPTED', title: 'Tayyorlanmoqda', icon: '🍳' },
     { key: 'COURIER_ASSIGNED', title: 'Kuryerda', icon: '🚴' },
     { key: 'IN_PROGRESS', title: 'Yo\'lda', icon: '🚚' },
+    { key: 'COMPLETED', title: 'Yetkazildi', icon: '✅' },
   ];
 
   const getStepIndex = (s: OrderStatus) => {
@@ -371,7 +372,7 @@ export function OrderLiveTracker({
             position: 'absolute',
             top: '12px',
             left: '12%',
-            width: `${Math.min(76, (currentIdx / 3) * 76)}%`,
+            width: `${Math.min(76, (currentIdx / 4) * 76)}%`,
             height: '3px',
             background: 'var(--brand)',
             transition: 'width 0.4s ease',

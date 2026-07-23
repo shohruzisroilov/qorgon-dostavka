@@ -134,12 +134,32 @@ export function Field({
   hint,
   error,
   multiline,
+  type,
+  inputMode,
+  onFocus,
   ...rest
 }: FieldBase &
   InputHTMLAttributes<HTMLInputElement> &
   TextareaHTMLAttributes<HTMLTextAreaElement> & { multiline?: boolean }) {
   const id = useId();
   const describedBy = error ? `${id}-err` : hint ? `${id}-hint` : undefined;
+
+  const computedInputMode =
+    inputMode ??
+    (type === 'number'
+      ? 'numeric'
+      : type === 'tel'
+      ? 'tel'
+      : multiline
+      ? 'text'
+      : undefined);
+
+  const handleFocus = (e: any) => {
+    try {
+      e.target?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    } catch (_) {}
+    if (onFocus) onFocus(e);
+  };
 
   return (
     <div className={cx('qd-field', error && 'qd-field--invalid')}>
@@ -153,20 +173,23 @@ export function Field({
           className="qd-field__input"
           aria-invalid={!!error}
           aria-describedby={describedBy}
+          inputMode={computedInputMode as any}
+          onFocus={handleFocus}
           {...(rest as TextareaHTMLAttributes<HTMLTextAreaElement>)}
         />
       ) : (
         <input
           id={id}
+          type={type}
+          inputMode={computedInputMode as any}
           className="qd-field__input"
           aria-invalid={!!error}
           aria-describedby={describedBy}
+          onFocus={handleFocus}
           {...(rest as InputHTMLAttributes<HTMLInputElement>)}
         />
       )}
 
-      {/* Xato ko'rsatilganda yordam matni yashiriladi — ikkalasi birga
-          turganda foydalanuvchi qaysi biriga amal qilishni bilmaydi. */}
       {error ? (
         <span className="qd-field__error" id={`${id}-err`} role="alert">
           {error}

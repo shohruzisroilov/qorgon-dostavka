@@ -359,12 +359,14 @@ textarea.qd-field__input {
   background: var(--surface);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   box-shadow: var(--shadow-sheet);
-  /* Klaviatura ochilganda ham sheet ekranga sig'sin. */
-  max-height: 88vh;
+  /* Klaviatura ochilganda ham sheet ekranga sig'sin va siqilmasin. */
+  max-height: 90vh;
+  max-height: 90dvh;
   display: flex;
   flex-direction: column;
   animation: qd-sheet-up var(--transition);
-  padding-bottom: var(--tg-bottom);
+  padding-bottom: env(safe-area-inset-bottom, var(--sp-3));
+  overscroll-behavior: contain;
 }
 
 .qd-sheet__grip {
@@ -573,6 +575,7 @@ textarea.qd-field__input {
   max-width: 480px;
   margin: 0 auto;
   min-height: 100vh;
+  min-height: 100dvh;
   padding: calc(var(--tg-top) + var(--sp-4)) var(--sp-4)
            calc(var(--tg-bottom) + var(--sp-8) + 64px);
   display: flex;

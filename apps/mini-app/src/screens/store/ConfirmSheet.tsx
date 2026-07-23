@@ -62,6 +62,8 @@ export function ConfirmSheet({
         <Field
           label="Mahsulotlar summasi (so'mda)"
           type="number"
+          inputMode="numeric"
+          pattern="[0-9]*"
           placeholder="Masalan: 60000"
           value={subtotal}
           error={error}
@@ -71,6 +73,8 @@ export function ConfirmSheet({
         <Field
           label="Dastavka / Kuryer haqqi (so'mda)"
           type="number"
+          inputMode="numeric"
+          pattern="[0-9]*"
           placeholder="Masalan: 8000"
           value={deliveryFee}
           onChange={(e) => setDeliveryFee(e.target.value)}

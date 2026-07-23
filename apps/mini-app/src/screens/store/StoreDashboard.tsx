@@ -13,6 +13,7 @@ import {
   OrderCode,
   Screen,
   Section,
+  Spinner,
 } from '@qorgon/design';
 import { ActionErrorBanner, AppTop, ConnectionStrip, Glyph, OrderCard, PhoneLink, ShiftControl, type OrderView } from '../shared';
 import type { RealtimeStatus } from '../../hooks/useRealtime';
@@ -304,21 +305,18 @@ export function StoreDashboard(props: StoreDashboardProps) {
                     )}
                     {order.status === OrderStatus.COURIER_SEARCHING && (
                       <div
+                        className="qd-inline"
                         style={{
+                          alignItems: 'center',
+                          gap: 'var(--sp-2)',
                           padding: 'var(--sp-2) var(--sp-3)',
                           background: 'var(--surface-sunken)',
                           borderRadius: 'var(--radius-sm)',
-                          fontSize: 'var(--text-label)',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 4,
                         }}
                       >
+                        <Spinner size={16} />
                         <span style={{ color: 'var(--brand)', fontWeight: 600 }}>
-                          🔍 Kuryer izlanmoqda... (Barcha kuryerlarga yuborildi)
-                        </span>
-                        <span className="qd-muted" style={{ fontSize: '11px' }}>
-                          Birinchi qabul qilgan kuryer biriktiriladi.
+                          Kuryer qidirilmoqda
                         </span>
                       </div>
                     )}

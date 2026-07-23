@@ -74,6 +74,26 @@ describe('toOrderDto — do\'kon telefoni mijozga', () => {
     expect(dto.storePhone).toBe('+998901234567');
   });
 
+  it('COMPLETED (yakunlangan buyurtma tarixda) bo\'lsa — do\'kon va kuryer nomeri YASHIRILADI', () => {
+    const order = {
+      ...buildOrder(OrderStatus.COMPLETED),
+      courier: { id: 'courier-1', fullName: 'Courier Test', phoneNumber: '+998991112233' },
+    };
+    const dto = toOrderDto(order, customerAuth());
+    expect(dto.storePhone).toBeNull();
+    expect(dto.courierPhone).toBeNull();
+  });
+
+  it('CANCELLED (bekor bo\'lgan buyurtma tarixda) bo\'lsa — do\'kon va kuryer nomeri YASHIRILADI', () => {
+    const order = {
+      ...buildOrder(OrderStatus.CANCELLED),
+      courier: { id: 'courier-1', fullName: 'Courier Test', phoneNumber: '+998991112233' },
+    };
+    const dto = toOrderDto(order, customerAuth());
+    expect(dto.storePhone).toBeNull();
+    expect(dto.courierPhone).toBeNull();
+  });
+
   it('auth berilmasa (server ichki chaqiruvi) — hech narsa yashirmaydi', () => {
     const dto = toOrderDto(buildOrder(OrderStatus.WAITING_FOR_STORE));
     expect(dto.storePhone).toBe('+998901234567');

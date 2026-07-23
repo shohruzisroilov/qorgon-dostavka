@@ -45,6 +45,7 @@ export function toOrderDto(order: OrderWithRelations, auth?: AuthContext): Order
   let customerName: string | null = null;
   let customerPhone: string | null = null;
   let storePhone: string | null = order.store.phoneNumber;
+  let courierPhone: string | null = order.courier?.phoneNumber ?? null;
 
   if (auth) {
     const role = auth.activeRole.role;
@@ -63,14 +64,21 @@ export function toOrderDto(order: OrderWithRelations, auth?: AuthContext): Order
       customerPhone = order.customer.phoneNumber;
     }
 
-    // Mijoz do'kon telefonini FAQAT do'kon javob bergandan keyin
-    // ko'radi. Buyurtma hali javob kutayotgan bo'lsa, mijozning
-    // do'konga to'g'ridan-to'g'ri qo'ng'iroq qilishi kerak emas —
-    // butun oqim aksincha, do'konchi mijozga qo'ng'iroq qiladi.
+    // Mijoz do'kon va kuryer telefonini FAQAT faol yetkazish jarayonida ko'radi.
+    // Buyurtma hali javob kutayotganda, yoki buyurtma yakunlangandan/bekor qilingandan so'ng (tarixda)
+    // telefon raqamlar mijozga ko'rinmaydi (tizimdan tashqari kelishuvlarning oldini olish uchun).
     if (isCustomer) {
       const stillWaiting =
         order.status === OrderStatus.NEW || order.status === OrderStatus.WAITING_FOR_STORE;
-      if (stillWaiting) storePhone = null;
+      const isTerminal =
+        order.status === OrderStatus.COMPLETED || order.status === OrderStatus.CANCELLED;
+
+      if (stillWaiting || isTerminal) {
+        storePhone = null;
+      }
+      if (isTerminal) {
+        courierPhone = null;
+      }
     }
   }
 
@@ -88,7 +96,7 @@ export function toOrderDto(order: OrderWithRelations, auth?: AuthContext): Order
     storePhone,
     courierId: order.courier?.id ?? null,
     courierName: order.courier?.fullName ?? null,
-    courierPhone: order.courier?.phoneNumber ?? null,
+    courierPhone,
     customerName,
     customerPhone,
     neighborhoodId: order.neighborhoodId,

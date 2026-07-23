@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { OrderStatus } from '@qorgon/types';
+import { formatMoney } from '@qorgon/shared';
 import {
   Badge,
   Button,
@@ -132,7 +133,7 @@ export function CourierDashboard(props: CourierDashboardProps) {
                     <OrderCode code={order.orderCode} />
                     {Number(order.deliveryFee) > 0 && (
                       <span style={{ fontWeight: 700, color: 'var(--brand)', fontSize: '15px' }}>
-                        🚴 {Number(order.deliveryFee).toLocaleString('uz-UZ')} so'm
+                        🚴 {formatMoney(order.deliveryFee)} so'm
                       </span>
                     )}
                   </div>

@@ -1,4 +1,5 @@
 import { OrderStatus } from '@qorgon/types';
+import { formatMoney } from '@qorgon/shared';
 import {
   Card,
   ErrorState,
@@ -109,11 +110,11 @@ export function OrderDetails({
             <div className="qd-stack" style={{ gap: 8 }}>
               <div className="qd-spread">
                 <span className="qd-muted">🛒 Mahsulotlar summasi:</span>
-                <strong>{Number(order.subtotalAmount || 0).toLocaleString('uz-UZ')} so'm</strong>
+                <strong>{formatMoney(order.subtotalAmount)} so'm</strong>
               </div>
               <div className="qd-spread">
                 <span className="qd-muted">🚴 Dastavka haqqi:</span>
-                <strong>{Number(order.deliveryFee || 0).toLocaleString('uz-UZ')} so'm</strong>
+                <strong>{formatMoney(order.deliveryFee)} so'm</strong>
               </div>
               <div
                 className="qd-spread"
@@ -127,7 +128,7 @@ export function OrderDetails({
                 }}
               >
                 <span>💳 Jami to'lov:</span>
-                <span>{Number(order.totalAmount || 0).toLocaleString('uz-UZ')} so'm</span>
+                <span>{formatMoney(order.totalAmount)} so'm</span>
               </div>
             </div>
           </Card>

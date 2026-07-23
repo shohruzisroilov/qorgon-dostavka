@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button, Field, Sheet } from '@qorgon/design';
+import { formatMoney, formatMoneyInput } from '@qorgon/shared';
 import type { OrderView } from '../shared';
 
 export function ConfirmSheet({
@@ -14,7 +15,7 @@ export function ConfirmSheet({
   onSubmit: (subtotal: string, deliveryFee: string) => void;
 }) {
   const [subtotal, setSubtotal] = useState('');
-  const [deliveryFee, setDeliveryFee] = useState('8000');
+  const [deliveryFee, setDeliveryFee] = useState('8 000');
   const [error, setError] = useState<string | null>(null);
 
   const subNum = Number(subtotal.replace(/\D/g, '')) || 0;
@@ -23,7 +24,7 @@ export function ConfirmSheet({
 
   const close = () => {
     setSubtotal('');
-    setDeliveryFee('8000');
+    setDeliveryFee('8 000');
     setError(null);
     onClose();
   };
@@ -45,7 +46,7 @@ export function ConfirmSheet({
             loading={loading}
             onClick={() => {
               if (subNum <= 0) {
-                setError('Mahsulot summasi kiritilishi shart (masalan: 60000)');
+                setError('Mahsulot summasi kiritilishi shart (masalan: 60 000)');
                 return;
               }
               setError(null);
@@ -61,23 +62,21 @@ export function ConfirmSheet({
       <div className="qd-stack" style={{ gap: 'var(--sp-3)', marginBottom: 'var(--sp-4)' }}>
         <Field
           label="Mahsulotlar summasi (so'mda)"
-          type="number"
+          type="text"
           inputMode="numeric"
-          pattern="[0-9]*"
-          placeholder="Masalan: 60000"
+          placeholder="Masalan: 60 000"
           value={subtotal}
           error={error}
-          onChange={(e) => setSubtotal(e.target.value)}
+          onChange={(e) => setSubtotal(formatMoneyInput(e.target.value))}
         />
 
         <Field
           label="Dastavka / Kuryer haqqi (so'mda)"
-          type="number"
+          type="text"
           inputMode="numeric"
-          pattern="[0-9]*"
-          placeholder="Masalan: 8000"
+          placeholder="Masalan: 8 000"
           value={deliveryFee}
-          onChange={(e) => setDeliveryFee(e.target.value)}
+          onChange={(e) => setDeliveryFee(formatMoneyInput(e.target.value))}
         />
 
         <div
@@ -90,11 +89,11 @@ export function ConfirmSheet({
         >
           <div className="qd-spread" style={{ marginBottom: 4 }}>
             <span>Mahsulotlar:</span>
-            <strong>{subNum.toLocaleString('uz-UZ')} so'm</strong>
+            <strong>{formatMoney(subNum)} so'm</strong>
           </div>
           <div className="qd-spread" style={{ marginBottom: 4 }}>
             <span>Dastavka haqqi:</span>
-            <strong>{feeNum.toLocaleString('uz-UZ')} so'm</strong>
+            <strong>{formatMoney(feeNum)} so'm</strong>
           </div>
           <div
             className="qd-spread"
@@ -108,7 +107,7 @@ export function ConfirmSheet({
             }}
           >
             <span>Jami to'lov:</span>
-            <span>{totalNum.toLocaleString('uz-UZ')} so'm</span>
+            <span>{formatMoney(totalNum)} so'm</span>
           </div>
         </div>
       </div>

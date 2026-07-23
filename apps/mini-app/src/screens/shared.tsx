@@ -1,6 +1,6 @@
 import { useState, type MouseEvent, type ReactNode } from 'react';
 import { OrderStatus } from '@qorgon/types';
-import { formatPhone } from '@qorgon/shared';
+import { formatMoney, formatPhone } from '@qorgon/shared';
 import { Button, Card, Countdown, OrderCode, StatusBadge } from '@qorgon/design';
 import type { RealtimeStatus } from '../hooks/useRealtime';
 
@@ -50,6 +50,8 @@ export interface OrderView {
   createdAt: string;
   cancelledAt?: string | null;
   cancelReason?: string | null;
+  /** Oxirgi kuryer qidiruvi hech kim javob bermay tugagan payt. */
+  courierSearchFailedAt?: string | null;
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -502,11 +504,11 @@ export function OrderCard({
           >
             <div className="qd-spread" style={{ marginBottom: 2 }}>
               <span>🛒 Mahsulotlar:</span>
-              <span>{Number(order.subtotalAmount || 0).toLocaleString('uz-UZ')} so'm</span>
+              <span>{formatMoney(order.subtotalAmount)} so'm</span>
             </div>
             <div className="qd-spread" style={{ marginBottom: 2 }}>
               <span>🚴 Dastavka haqqi:</span>
-              <span>{Number(order.deliveryFee || 0).toLocaleString('uz-UZ')} so'm</span>
+              <span>{formatMoney(order.deliveryFee)} so'm</span>
             </div>
             <div
               className="qd-spread"
@@ -519,7 +521,7 @@ export function OrderCard({
               }}
             >
               <span>💳 Jami to'lov:</span>
-              <span>{Number(order.totalAmount || 0).toLocaleString('uz-UZ')} so'm</span>
+              <span>{formatMoney(order.totalAmount)} so'm</span>
             </div>
           </div>
         )}

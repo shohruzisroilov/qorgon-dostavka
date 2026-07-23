@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { OrderStatus } from '@qorgon/types';
+import { formatMoney } from '@qorgon/shared';
 import {
   Card,
   EmptyState,
@@ -152,7 +153,7 @@ export function OrderHistory({
 
                     <div className="qd-spread" style={{ width: '100%', fontSize: 'var(--text-caption)' }}>
                       <span className="qd-muted">
-                        Jami: {Number(order.totalAmount).toLocaleString('uz-UZ')} so'm
+                        Jami: {formatMoney(order.totalAmount)} so'm
                       </span>
                     </div>
                   </button>

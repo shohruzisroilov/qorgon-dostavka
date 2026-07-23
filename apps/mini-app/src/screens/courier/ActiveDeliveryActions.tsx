@@ -1,4 +1,5 @@
 import { Button } from '@qorgon/design';
+import { formatMoney } from '@qorgon/shared';
 import { PhoneLink, type OrderView } from '../shared';
 
 /**
@@ -76,7 +77,7 @@ export function ActiveDeliveryActions({
           }}
         >
           <span>🚴 Xizmat haqqingiz (Daromad):</span>
-          <span>{Number(order.deliveryFee).toLocaleString('uz-UZ')} so'm</span>
+          <span>{formatMoney(order.deliveryFee)} so'm</span>
         </div>
       )}
 

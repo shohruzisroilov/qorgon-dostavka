@@ -281,6 +281,9 @@ const useAppState = () => {
         }),
       ),
 
+    markOrderReady: (orderId: string) =>
+      run(() => fetchApi(`/orders/${orderId}/ready`, { method: 'POST' })),
+
     rejectOrder: (orderId: string, reason: string) =>
       run(() =>
         fetchApi(`/orders/${orderId}/reject`, {

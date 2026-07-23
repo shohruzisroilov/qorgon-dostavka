@@ -36,6 +36,7 @@ export interface StoreDashboardProps {
   onRetry: () => void;
   onToggleShift: () => void;
   onConfirmOrder: (orderId: string, subtotal: string, deliveryFee: string) => void;
+  onMarkOrderReady?: (orderId: string) => void;
   onRejectOrder: (orderId: string, reason: string) => void;
   onAssignCourier: (orderId: string, courierId: string) => void;
   onOpenOrder: (orderId: string) => void;
@@ -247,9 +248,40 @@ export function StoreDashboard(props: StoreDashboardProps) {
                       </span>
                     )}
                     {order.status === OrderStatus.STORE_ACCEPTED && (
-                      <Button variant="primary" size="sm" block onClick={() => setAssigning(order)}>
-                        Kuryer qidirish
-                      </Button>
+                      <>
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          block
+                          loading={actionLoading}
+                          onClick={() => {
+                            haptic.success();
+                            props.onMarkOrderReady?.(order.id);
+                          }}
+                        >
+                          🟢 Buyurtma tayyor (Kuryer chaqirish)
+                        </Button>
+                        <Button variant="secondary" size="sm" block onClick={() => setAssigning(order)}>
+                          Kuryer tanlash
+                        </Button>
+                      </>
+                    )}
+                    {order.status === OrderStatus.COURIER_SEARCHING && (
+                      <div
+                        style={{
+                          padding: 'var(--sp-2) var(--sp-3)',
+                          background: 'var(--surface-sunken)',
+                          borderRadius: 'var(--radius-sm)',
+                          fontSize: 'var(--text-label)',
+                          color: 'var(--brand)',
+                          fontWeight: 600,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 6,
+                        }}
+                      >
+                        🔍 Kuryer izlanmoqda...
+                      </div>
                     )}
                     {order.courierName && (
                       <span className="qd-spread" style={{ width: '100%' }}>

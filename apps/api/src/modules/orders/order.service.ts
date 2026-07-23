@@ -609,10 +609,52 @@ export class OrderService {
     this.realtime.statusChanged({ order: snapshot, fromStatus: current });
     void this.pushNotify(
       { userId: snapshot.customerId },
-      `✅ Do'kon buyurtmangizni (#${snapshot.orderCode}) qabul qildi! Do'kon siz bilan telefonda bog'lanadi.`,
+      `✅ Do'kon buyurtmangizni (#${snapshot.orderCode}) qabul qildi! Do'kon tayyorlashni boshladi.`,
     );
 
-    // Avtomatik aqlli kuryer biriktirish
+    return toOrderDto(updated, auth);
+  }
+
+  async markReadyByStore(auth: AuthContext, orderId: string): Promise<OrderDto> {
+    const storeId = auth.activeRole.storeId;
+    if (!storeId) {
+      throw AppError.forbidden(ErrorCode.OUT_OF_SCOPE, 'Rolingiz do\'konga bog\'lanmagan');
+    }
+
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: { id: true, storeId: true, status: true },
+    });
+
+    if (!order || order.storeId !== storeId) {
+      throw AppError.notFound('Buyurtma topilmadi');
+    }
+
+    const current = order.status as OrderStatus;
+
+    assertTransition({
+      from: current,
+      to: OrderStatus.COURIER_SEARCHING,
+      actorRole: RoleName.STORE_OWNER,
+      orderId,
+    });
+
+    const updated = await this.applyTransition({
+      orderId,
+      expectedStatus: current,
+      newStatus: OrderStatus.COURIER_SEARCHING,
+      changedByUserId: auth.userId,
+      note: "Do'kon buyurtmani tayyorladi. Kuryer chaqirildi.",
+    });
+
+    const snapshot = toOrderSnapshot(updated);
+    this.realtime.statusChanged({ order: snapshot, fromStatus: current });
+    void this.pushNotify(
+      { userId: snapshot.customerId },
+      `🍳 Buyurtmangiz (#${snapshot.orderCode}) tayyorlandi! Kuryer izlanmoqda.`,
+    );
+
+    // Kuryer qidirish va biriktirish
     void this.autoAssignCourier(updated.id);
 
     return toOrderDto(updated, auth);

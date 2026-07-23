@@ -45,6 +45,7 @@ export function RoleDashboard({
         onRetry={() => window.location.reload()}
         onToggleShift={() => void app.handleToggleSmena()}
         onConfirmOrder={(id, subtotal, fee) => void app.confirmOrder(id, subtotal, fee)}
+        onMarkOrderReady={(id) => void app.markOrderReady(id)}
         onRejectOrder={(id, reason) => void app.rejectOrder(id, reason)}
         onAssignCourier={(id, courierId) => void app.assignCourierTo(id, courierId)}
         onOpenOrder={onOpenOrder}

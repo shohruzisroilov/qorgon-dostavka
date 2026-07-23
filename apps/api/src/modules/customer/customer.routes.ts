@@ -179,6 +179,19 @@ export async function customerRoutes(fastify: FastifyInstance): Promise<void> {
   );
 
   fastify.post(
+    '/orders/:id/ready',
+    {
+      preHandler: [fastify.requireAuth, fastify.requirePermission(Permission.ORDER_CONFIRM)],
+    },
+    async (request, reply) => {
+      const auth = getAuth(request);
+      const { id } = idParamSchema.parse(request.params);
+      const data = await fastify.orderService.markReadyByStore(auth, id);
+      return reply.send({ data });
+    },
+  );
+
+  fastify.post(
     '/orders/:id/reject',
     {
       preHandler: [fastify.requireAuth, fastify.requirePermission(Permission.ORDER_REJECT)],

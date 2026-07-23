@@ -5,7 +5,6 @@ import {
   LoadingAnnouncer,
   OrderCardSkeleton,
   OrderCode,
-  RelayStrip,
   Row,
   Screen,
   Section,
@@ -13,7 +12,7 @@ import {
   StatusBadge,
   statusLabel,
 } from '@qorgon/design';
-import { PhoneLink, type OrderView } from './shared';
+import { OrderLiveTracker, PhoneLink, type OrderView } from './shared';
 import { useBackButton } from '../telegram/useTelegramButtons';
 
 export interface OrderHistoryEntry {
@@ -93,7 +92,7 @@ export function OrderDetails({
       </div>
 
       <Card>
-        <RelayStrip status={order.status} expiresAt={order.expiresAt} />
+        <OrderLiveTracker status={order.status} expiresAt={order.expiresAt} />
       </Card>
 
       {order.customerNote && (

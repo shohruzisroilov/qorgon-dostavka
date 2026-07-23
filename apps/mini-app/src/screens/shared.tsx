@@ -1,7 +1,7 @@
 import { useState, type MouseEvent, type ReactNode } from 'react';
 import { OrderStatus } from '@qorgon/types';
 import { formatPhone } from '@qorgon/shared';
-import { Button, Card, OrderCode, RelayStrip, StatusBadge } from '@qorgon/design';
+import { Button, Card, Countdown, OrderCode, StatusBadge } from '@qorgon/design';
 import type { RealtimeStatus } from '../hooks/useRealtime';
 
 /**
@@ -304,7 +304,13 @@ export function PhoneLink({ phone }: { phone: string }) {
 // BUYURTMA KARTASI
 // ═══════════════════════════════════════════════════════════════════
 
-export function OrderLiveTracker({ status }: { status: OrderStatus }) {
+export function OrderLiveTracker({
+  status,
+  expiresAt,
+}: {
+  status: OrderStatus;
+  expiresAt?: string | null;
+}) {
   const steps = [
     { key: 'WAITING_FOR_STORE', title: 'Yuborildi', icon: '📩' },
     { key: 'STORE_ACCEPTED', title: 'Tayyorlanmoqda', icon: '🍳' },
@@ -421,6 +427,12 @@ export function OrderLiveTracker({ status }: { status: OrderStatus }) {
           );
         })}
       </div>
+
+      {expiresAt && (
+        <div style={{ textAlign: 'center', marginTop: 8 }}>
+          <Countdown expiresAt={expiresAt} size="md" />
+        </div>
+      )}
     </div>
   );
 }
@@ -460,9 +472,7 @@ export function OrderCard({
         <StatusBadge status={order.status} />
       </div>
 
-      {isActive && <OrderLiveTracker status={order.status} />}
-
-      <RelayStrip status={order.status} expiresAt={order.expiresAt} />
+      {isActive && <OrderLiveTracker status={order.status} expiresAt={order.expiresAt} />}
 
       <div className="qd-stack" style={{ marginTop: 'var(--sp-3)' }}>
         <span className="qd-spread">

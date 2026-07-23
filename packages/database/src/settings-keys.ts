@@ -17,6 +17,12 @@ export const SettingKey = {
   ORDER_CONFIRM_TIMEOUT_MINUTES: 'order.confirm_timeout_minutes',
   /** Kuryer taklifni necha daqiqada qabul qilishi kerak. */
   ORDER_COURIER_ACCEPT_TIMEOUT_MINUTES: 'order.courier_accept_timeout_minutes',
+  /**
+   * Kuryer yetkazib berish (xizmat) haqi — SUPER_ADMIN mahalla bo'yicha
+   * belgilaydi. Do'konchi kiritmaydi: buyurtma tayyor bo'lganda shu
+   * qiymat avtomatik qo'shiladi.
+   */
+  ORDER_DELIVERY_FEE: 'order.delivery_fee',
   /** Buyurtmaning maksimal yetkazib berish narxi (validatsiya chegarasi). */
   ORDER_MAX_DELIVERY_FEE: 'order.max_delivery_fee',
   /** Buyurtmaning maksimal summasi (do'konchi xato kiritishidan himoya). */
@@ -60,6 +66,11 @@ export const DEFAULT_SETTINGS: ReadonlyArray<{
     key: SettingKey.ORDER_COURIER_ACCEPT_TIMEOUT_MINUTES,
     value: '5',
     description: 'Kuryer taklifni qabul qilish muddati (daqiqa)',
+  },
+  {
+    key: SettingKey.ORDER_DELIVERY_FEE,
+    value: '8000',
+    description: 'Kuryer yetkazib berish haqi (so\'m) — buyurtmaga avtomatik qo\'shiladi',
   },
   {
     key: SettingKey.ORDER_MAX_DELIVERY_FEE,

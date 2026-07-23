@@ -523,11 +523,22 @@ export class OrderService {
    *   2. `totalAmount = subtotal + fee` — DB CHECK constraint ham
    *      buni tekshiradi, lekin bu yerda tushunarli xato beramiz
    */
-  async confirmByStore(
-    auth: AuthContext,
-    orderId: string,
-    input: { subtotalAmount: string; deliveryFee: string },
-  ): Promise<OrderDto> {
+  /**
+   * Do'konchi buyurtmani DARHOL qabul qiladi — summa kiritmasdan.
+   *
+   * ══════════════════════════════════════════════════════════════════════
+   *  Nega summa bu yerda emas
+   *
+   *  Ilgari "Qabul qilish" bosilganda summa kiritish oynasi ochilardi.
+   *  Do'konchi mijoz bilan telefonda gaplashib summani aniqlaguncha
+   *  tasdiqlash taymeri tugab, buyurtma avtomatik bekor bo'lib ketardi.
+   *
+   *  Endi qabul qilish taymerni DARHOL to'xtatadi. Summa keyinroq,
+   *  "Kuryer chaqirish" bosqichida (`markReadyByStore`) kiritiladi —
+   *  do'konchi shoshilmasdan mijoz bilan kelishib oladi.
+   * ══════════════════════════════════════════════════════════════════════
+   */
+  async confirmByStore(auth: AuthContext, orderId: string): Promise<OrderDto> {
     const storeId = auth.activeRole.storeId;
     if (!storeId) {
       throw AppError.forbidden(
@@ -539,8 +550,7 @@ export class OrderService {
 
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
-      // `neighborhoodId` — summa chegaralari mahalla bo'yicha o'qiladi.
-      select: { id: true, storeId: true, status: true, neighborhoodId: true },
+      select: { id: true, storeId: true, status: true },
     });
 
     if (!order) throw AppError.notFound('Buyurtma topilmadi');
@@ -555,42 +565,13 @@ export class OrderService {
       orderId,
     });
 
-    // Xato kiritishdan himoya — chegaralar BUYURTMA MAHALLASI sozlamasidan.
-    const maxSubtotal = await this.settingsService.getInt(
-      SettingKey.ORDER_MAX_SUBTOTAL,
-      order.neighborhoodId,
-    );
-    const maxFee = await this.settingsService.getInt(
-      SettingKey.ORDER_MAX_DELIVERY_FEE,
-      order.neighborhoodId,
-    );
-
-    const subtotal = new Prisma.Decimal(input.subtotalAmount);
-    const fee = new Prisma.Decimal(input.deliveryFee);
-
-    if (subtotal.greaterThan(maxSubtotal)) {
-      throw AppError.validation(
-        `Buyurtma summasi juda katta (maksimal ${maxSubtotal})`,
-      );
-    }
-    if (fee.greaterThan(maxFee)) {
-      throw AppError.validation(`Yetkazish narxi juda katta (maksimal ${maxFee})`);
-    }
-
     const updated = await this.applyTransition({
       orderId,
       expectedStatus: current,
       newStatus: OrderStatus.STORE_ACCEPTED,
       changedByUserId: auth.userId,
-      // Narx telefonda kelishiladi, shuning uchun odatda 0/0 keladi.
-      // Nol bo'lmagan holatni auditda ajratib ko'rsatamiz.
-      note: subtotal.isZero() && fee.isZero()
-        ? "Do'kon tasdiqladi (narx telefonda kelishiladi)."
-        : `Do'kon tasdiqladi. Summa: ${subtotal.toString()}, yetkazish: ${fee.toString()}`,
+      note: "Do'kon qabul qildi (summa keyin kiritiladi).",
       extraData: {
-        subtotalAmount: subtotal,
-        deliveryFee: fee,
-        totalAmount: subtotal.plus(fee),
         confirmedAt: new Date(),
         // Timer to'xtaydi — do'kon javob berdi, endi kutish muddati yo'q.
         expiresAt: null,
@@ -617,7 +598,26 @@ export class OrderService {
     return toOrderDto(updated, auth);
   }
 
-  async markReadyByStore(auth: AuthContext, orderId: string): Promise<OrderDto> {
+  /**
+   * Buyurtma tayyor — summani belgilaydi va kuryer qidiradi.
+   *
+   * ══════════════════════════════════════════════════════════════════════
+   *  Narx aynan shu yerda paydo bo'ladi (katalogsiz model)
+   *
+   *  Do'konchi mahsulot SUMMASINI kiritadi. Kuryer xizmat haqini esa
+   *  do'konchi EMAS — SUPER_ADMIN mahalla sozlamasida belgilaydi
+   *  (`ORDER_DELIVERY_FEE`), shuning uchun u avtomatik qo'shiladi.
+   *
+   *  `subtotalAmount` ixtiyoriy: kuryer topilmay buyurtma qayta
+   *  STORE_ACCEPTED ga qaytgan bo'lsa (qayta chaqirish), summa allaqachon
+   *  kiritilgan — uni saqlab qolamiz.
+   * ══════════════════════════════════════════════════════════════════════
+   */
+  async markReadyByStore(
+    auth: AuthContext,
+    orderId: string,
+    subtotalAmount?: string,
+  ): Promise<OrderDto> {
     const storeId = auth.activeRole.storeId;
     if (!storeId) {
       throw AppError.forbidden(ErrorCode.OUT_OF_SCOPE, 'Rolingiz do\'konga bog\'lanmagan');
@@ -625,7 +625,13 @@ export class OrderService {
 
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
-      select: { id: true, storeId: true, status: true, neighborhoodId: true },
+      select: {
+        id: true,
+        storeId: true,
+        status: true,
+        neighborhoodId: true,
+        subtotalAmount: true,
+      },
     });
 
     if (!order || order.storeId !== storeId) {
@@ -641,6 +647,33 @@ export class OrderService {
       orderId,
     });
 
+    // Summa: yangi kiritilgan bo'lsa o'shani, aks holda mavjudini
+    // (qayta chaqirish holati) olamiz.
+    const subtotal =
+      subtotalAmount !== undefined
+        ? new Prisma.Decimal(subtotalAmount)
+        : order.subtotalAmount;
+
+    if (subtotal.lessThanOrEqualTo(0)) {
+      throw AppError.validation('Mahsulot summasi kiritilishi shart (masalan: 60 000)');
+    }
+
+    // Xato kiritishdan himoya — chegara mahalla sozlamasidan.
+    const maxSubtotal = await this.settingsService.getInt(
+      SettingKey.ORDER_MAX_SUBTOTAL,
+      order.neighborhoodId,
+    );
+    if (subtotal.greaterThan(maxSubtotal)) {
+      throw AppError.validation(`Buyurtma summasi juda katta (maksimal ${maxSubtotal})`);
+    }
+
+    // Kuryer xizmat haqi — SUPER_ADMIN mahalla sozlamasidan.
+    const deliveryFeeStr = await this.settingsService.getDecimalString(
+      SettingKey.ORDER_DELIVERY_FEE,
+      order.neighborhoodId,
+    );
+    const deliveryFee = new Prisma.Decimal(deliveryFeeStr);
+
     // Kuryer belgilangan muddatda javob bermasa, fon vazifasi buyurtmani
     // STORE_ACCEPTED holatiga qaytarishi uchun deadline kerak.
     const timeoutMinutes = await this.settingsService.getInt(
@@ -654,8 +687,11 @@ export class OrderService {
       expectedStatus: current,
       newStatus: OrderStatus.COURIER_SEARCHING,
       changedByUserId: auth.userId,
-      note: "Do'kon buyurtmani tayyorladi. Kuryer chaqirildi.",
+      note: `Do'kon buyurtmani tayyorladi. Summa: ${subtotal.toString()}, yetkazish: ${deliveryFee.toString()}. Kuryer chaqirildi.`,
       extraData: {
+        subtotalAmount: subtotal,
+        deliveryFee,
+        totalAmount: subtotal.plus(deliveryFee),
         expiresAt,
         // Qayta urinish bo'lishi mumkin — oldingi muvaffaqiyatsizlik
         // belgisi endi eskirgan.

@@ -3,11 +3,11 @@ import { z } from 'zod';
 import {
   Permission,
   cancelOrderSchema,
-  confirmOrderSchema,
   createOrderSchema,
   listNeighborhoodsQuerySchema,
   listOrdersQuerySchema,
   listStoresQuerySchema,
+  markReadyOrderSchema,
   rejectOrderSchema,
   updateMyProfileSchema,
 } from '@qorgon/shared';
@@ -164,6 +164,8 @@ export async function customerRoutes(fastify: FastifyInstance): Promise<void> {
 
   // ── Do'konchi amallari ──────────────────────────────────────────
 
+  // Do'kon buyurtmani DARHOL qabul qiladi — summa kiritilmaydi, taymer
+  // to'xtaydi. Summa keyin "/ready" bosqichida beriladi.
   fastify.post(
     '/orders/:id/confirm',
     {
@@ -172,8 +174,7 @@ export async function customerRoutes(fastify: FastifyInstance): Promise<void> {
     async (request, reply) => {
       const auth = getAuth(request);
       const { id } = idParamSchema.parse(request.params);
-      const input = confirmOrderSchema.parse(request.body);
-      const data = await fastify.orderService.confirmByStore(auth, id, input);
+      const data = await fastify.orderService.confirmByStore(auth, id);
       return reply.send({ data });
     },
   );
@@ -186,7 +187,8 @@ export async function customerRoutes(fastify: FastifyInstance): Promise<void> {
     async (request, reply) => {
       const auth = getAuth(request);
       const { id } = idParamSchema.parse(request.params);
-      const data = await fastify.orderService.markReadyByStore(auth, id);
+      const { subtotalAmount } = markReadyOrderSchema.parse(request.body ?? {});
+      const data = await fastify.orderService.markReadyByStore(auth, id, subtotalAmount);
       return reply.send({ data });
     },
   );

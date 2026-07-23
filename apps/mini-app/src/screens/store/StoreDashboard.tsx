@@ -35,8 +35,8 @@ export interface StoreDashboardProps {
   realtimeStatus: RealtimeStatus;
   onRetry: () => void;
   onToggleShift: () => void;
-  onConfirmOrder: (orderId: string, subtotal: string, deliveryFee: string) => void;
-  onMarkOrderReady?: (orderId: string) => void;
+  onConfirmOrder: (orderId: string) => void;
+  onMarkOrderReady?: (orderId: string, subtotal?: string) => void;
   onRejectOrder: (orderId: string, reason: string) => void;
   onAssignCourier: (orderId: string, courierId: string) => void;
   onOpenOrder: (orderId: string) => void;
@@ -213,13 +213,20 @@ export function StoreDashboard(props: StoreDashboardProps) {
                       gap: 'var(--sp-2)',
                     }}
                   >
+                    {/* Qabul qilish DARHOL bo'ladi — taymer to'xtaydi.
+                        Summa keyin, mijoz bilan gaplashgach, "Jarayonda"
+                        bo'limida kuryer chaqirishda kiritiladi. */}
                     <Button
                       variant="primary"
                       size="md"
                       block
-                      onClick={() => setConfirming(order)}
+                      loading={actionLoading}
+                      onClick={() => {
+                        haptic.success();
+                        props.onConfirmOrder(order.id);
+                      }}
                     >
-                      ✅ Qabul qilish va Summa kiritish
+                      ✅ Qabul qilish
                     </Button>
                     <Button variant="danger" size="sm" block onClick={() => setRejecting(order)}>
                       ❌ Rad etish
@@ -253,32 +260,46 @@ export function StoreDashboard(props: StoreDashboardProps) {
                     )}
                     {order.status === OrderStatus.STORE_ACCEPTED && (
                       <>
-                        {order.courierSearchFailedAt && (
-                          <div
-                            style={{
-                              padding: 'var(--sp-2) var(--sp-3)',
-                              background: 'var(--surface-sunken)',
-                              borderRadius: 'var(--radius-sm)',
-                              fontSize: 'var(--text-label)',
-                            }}
+                        {order.courierSearchFailedAt ? (
+                          <>
+                            {/* Summa allaqachon kiritilgan — to'g'ridan-to'g'ri
+                                qayta chaqiramiz, oyna ochilmaydi. */}
+                            <div
+                              style={{
+                                padding: 'var(--sp-2) var(--sp-3)',
+                                background: 'var(--surface-sunken)',
+                                borderRadius: 'var(--radius-sm)',
+                                fontSize: 'var(--text-label)',
+                              }}
+                            >
+                              <span style={{ color: 'var(--wait)', fontWeight: 600 }}>
+                                😔 Kuryer topilmadi — hech kim javob bermadi.
+                              </span>
+                            </div>
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              block
+                              loading={actionLoading}
+                              onClick={() => {
+                                haptic.success();
+                                props.onMarkOrderReady?.(order.id);
+                              }}
+                            >
+                              🟢 Qayta chaqirish
+                            </Button>
+                          </>
+                        ) : (
+                          // Yangi qabul: summa hali kiritilmagan — oyna ochiladi.
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            block
+                            onClick={() => setConfirming(order)}
                           >
-                            <span style={{ color: 'var(--wait)', fontWeight: 600 }}>
-                              😔 Kuryer topilmadi — hech kim javob bermadi.
-                            </span>
-                          </div>
+                            💰 Summa kiritish va kuryer chaqirish
+                          </Button>
                         )}
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          block
-                          loading={actionLoading}
-                          onClick={() => {
-                            haptic.success();
-                            props.onMarkOrderReady?.(order.id);
-                          }}
-                        >
-                          🟢 {order.courierSearchFailedAt ? 'Qayta chaqirish' : 'Buyurtma tayyor (Kuryer chaqirish)'}
-                        </Button>
                       </>
                     )}
                     {order.status === OrderStatus.COURIER_SEARCHING && (
@@ -367,10 +388,10 @@ export function StoreDashboard(props: StoreDashboardProps) {
         order={confirming}
         loading={actionLoading}
         onClose={() => setConfirming(null)}
-        onSubmit={(subtotal, deliveryFee) => {
+        onSubmit={(subtotal) => {
           if (!confirming) return;
           haptic.success();
-          props.onConfirmOrder(confirming.id, subtotal, deliveryFee);
+          props.onMarkOrderReady?.(confirming.id, subtotal);
           setConfirming(null);
         }}
       />

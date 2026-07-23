@@ -3,6 +3,14 @@ import { Button, Field, Sheet } from '@qorgon/design';
 import { formatMoney, formatMoneyInput } from '@qorgon/shared';
 import type { OrderView } from '../shared';
 
+/**
+ * Mahsulot summasini kiritish va kuryer chaqirish.
+ *
+ * Do'kon buyurtmani ALLAQACHON qabul qilgan (taymer to'xtagan). Bu yerda
+ * faqat mahsulot summasi kiritiladi — mijoz bilan telefonda kelishilgach.
+ * Kuryer xizmat haqini do'kon EMAS, SUPER_ADMIN sozlamada belgilaydi,
+ * shuning uchun bu yerda u so'ralmaydi va avtomatik qo'shiladi.
+ */
 export function ConfirmSheet({
   order,
   loading,
@@ -12,19 +20,15 @@ export function ConfirmSheet({
   order: OrderView | null;
   loading: boolean;
   onClose: () => void;
-  onSubmit: (subtotal: string, deliveryFee: string) => void;
+  onSubmit: (subtotal: string) => void;
 }) {
   const [subtotal, setSubtotal] = useState('');
-  const [deliveryFee, setDeliveryFee] = useState('8 000');
   const [error, setError] = useState<string | null>(null);
 
   const subNum = Number(subtotal.replace(/\D/g, '')) || 0;
-  const feeNum = Number(deliveryFee.replace(/\D/g, '')) || 0;
-  const totalNum = subNum + feeNum;
 
   const close = () => {
     setSubtotal('');
-    setDeliveryFee('8 000');
     setError(null);
     onClose();
   };
@@ -32,8 +36,8 @@ export function ConfirmSheet({
   return (
     <Sheet
       open={!!order}
-      title="Buyurtma summasini kiritish"
-      description="Mahsulot summasi va kuryer haqqini kiriting."
+      title="Mahsulot summasini kiritish"
+      description="Mijoz bilan kelishilgan summani kiriting. Kuryer haqi avtomatik qo'shiladi."
       onClose={close}
       footer={
         <>
@@ -50,11 +54,11 @@ export function ConfirmSheet({
                 return;
               }
               setError(null);
-              onSubmit(subNum.toString(), feeNum.toString());
+              onSubmit(subNum.toString());
               close();
             }}
           >
-            Tasdiqlash va qabul qilish
+            Kuryer chaqirish
           </Button>
         </>
       }
@@ -70,15 +74,6 @@ export function ConfirmSheet({
           onChange={(e) => setSubtotal(formatMoneyInput(e.target.value))}
         />
 
-        <Field
-          label="Dastavka / Kuryer haqqi (so'mda)"
-          type="text"
-          inputMode="numeric"
-          placeholder="Masalan: 8 000"
-          value={deliveryFee}
-          onChange={(e) => setDeliveryFee(formatMoneyInput(e.target.value))}
-        />
-
         <div
           style={{
             padding: 'var(--sp-3)',
@@ -87,28 +82,13 @@ export function ConfirmSheet({
             fontSize: 'var(--text-label)',
           }}
         >
-          <div className="qd-spread" style={{ marginBottom: 4 }}>
+          <div className="qd-spread">
             <span>Mahsulotlar:</span>
             <strong>{formatMoney(subNum)} so'm</strong>
           </div>
-          <div className="qd-spread" style={{ marginBottom: 4 }}>
-            <span>Dastavka haqqi:</span>
-            <strong>{formatMoney(feeNum)} so'm</strong>
-          </div>
-          <div
-            className="qd-spread"
-            style={{
-              paddingTop: 6,
-              marginTop: 6,
-              borderTop: '1px solid var(--border)',
-              fontWeight: 700,
-              fontSize: '15px',
-              color: 'var(--brand)',
-            }}
-          >
-            <span>Jami to'lov:</span>
-            <span>{formatMoney(totalNum)} so'm</span>
-          </div>
+          <p className="qd-muted" style={{ fontSize: '11px', margin: '6px 0 0' }}>
+            Kuryer xizmat haqi jamiga avtomatik qo'shiladi.
+          </p>
         </div>
       </div>
     </Sheet>

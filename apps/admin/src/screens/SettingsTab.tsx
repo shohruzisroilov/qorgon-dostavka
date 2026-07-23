@@ -133,6 +133,22 @@ export function SettingsTab({ settings, setSettings, loading, onSubmit, scope }:
                 bo'ladi.
               </p>
             </Col>
+
+            <Col xs={24} sm={12}>
+              <label className="settings-label">
+                <IconCourier /> Kuryer xizmat haqi
+              </label>
+              <MoneyInput
+                value={settings.orderDeliveryFee}
+                onChange={(orderDeliveryFee) =>
+                  setSettings({ ...settings, orderDeliveryFee })
+                }
+              />
+              <p className="settings-hint">
+                Har buyurtmaga avtomatik qo'shiladi. Do'kon emas, siz
+                belgilaysiz.
+              </p>
+            </Col>
           </Row>
         </div>
 

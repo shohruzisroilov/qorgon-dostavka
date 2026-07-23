@@ -228,6 +228,24 @@ export const confirmOrderSchema = z.object({
 
 export type ConfirmOrderInput = z.infer<typeof confirmOrderSchema>;
 
+/**
+ * Buyurtma tayyor — kuryer chaqirish.
+ *
+ * `subtotalAmount` — mahsulot summasi. Birinchi chaqirishda MAJBURIY
+ * (do'konchi mijoz bilan kelishgach kiritadi). Kuryer topilmay buyurtma
+ * qaytgan bo'lsa (qayta chaqirish), summa allaqachon kiritilgan —
+ * shuning uchun ixtiyoriy. Kuryer xizmat haqi bu yerda YO'Q: uni
+ * SUPER_ADMIN sozlamada belgilaydi.
+ */
+export const markReadyOrderSchema = z.object({
+  subtotalAmount: z
+    .string()
+    .regex(/^\d+(\.\d{1,2})?$/, 'Summa musbat son bo\'lishi kerak')
+    .optional(),
+});
+
+export type MarkReadyOrderInput = z.infer<typeof markReadyOrderSchema>;
+
 export const rejectOrderSchema = z.object({
   reason: z.string().trim().min(1, 'Sababni ko\'rsating').max(500),
 });

@@ -169,6 +169,7 @@ export class SettingsService {
       commissionCourierAmount: all[SettingKey.COMMISSION_COURIER_AMOUNT] ?? '0',
       balanceMinThreshold: all[SettingKey.BALANCE_MIN_THRESHOLD] ?? '0',
       orderConfirmTimeoutMinutes: all[SettingKey.ORDER_CONFIRM_TIMEOUT_MINUTES] ?? '10',
+      orderDeliveryFee: all[SettingKey.ORDER_DELIVERY_FEE] ?? '8000',
     };
   }
 

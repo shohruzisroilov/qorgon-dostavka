@@ -10,6 +10,7 @@ const updateSettingsBodySchema = z.object({
   commissionStoreAmount: z.string().regex(/^\d+$/, 'Musbat butun son bo\'lishi kerak'),
   commissionCourierAmount: z.string().regex(/^\d+$/, 'Musbat butun son bo\'lishi kerak'),
   orderConfirmTimeoutMinutes: z.string().regex(/^\d+$/, 'Musbat butun son bo\'lishi kerak'),
+  orderDeliveryFee: z.string().regex(/^\d+$/, 'Musbat butun son bo\'lishi kerak'),
 });
 
 /**
@@ -90,6 +91,11 @@ export async function adminSettingsRoutes(fastify: FastifyInstance): Promise<voi
       await fastify.settingsService.updateSetting(
         SettingKey.ORDER_CONFIRM_TIMEOUT_MINUTES,
         body.orderConfirmTimeoutMinutes,
+        scope,
+      );
+      await fastify.settingsService.updateSetting(
+        SettingKey.ORDER_DELIVERY_FEE,
+        body.orderDeliveryFee,
         scope,
       );
 

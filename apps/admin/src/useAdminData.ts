@@ -577,6 +577,7 @@ export function useAdminData(params: {
           commissionStoreAmount: settingsDraft.commissionStoreAmount,
           commissionCourierAmount: settingsDraft.commissionCourierAmount,
           orderConfirmTimeoutMinutes: settingsDraft.orderConfirmTimeoutMinutes,
+          orderDeliveryFee: settingsDraft.orderDeliveryFee,
         }),
       });
     },

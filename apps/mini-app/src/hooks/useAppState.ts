@@ -273,16 +273,19 @@ const useAppState = () => {
     loadDashboardData: refresh,
 
     // ── Parametrli amallar ──────────────────────────────────────────
-    confirmOrder: (orderId: string, subtotalAmount: string, deliveryFee: string) =>
+    // Qabul qilish — summasiz, darhol. Taymer to'xtaydi.
+    confirmOrder: (orderId: string) =>
+      run(() => fetchApi(`/orders/${orderId}/confirm`, { method: 'POST' })),
+
+    // Kuryer chaqirish. Birinchi marta mahsulot summasi kiritiladi;
+    // qayta chaqirishda summa allaqachon bor, shuning uchun ixtiyoriy.
+    markOrderReady: (orderId: string, subtotalAmount?: string) =>
       run(() =>
-        fetchApi(`/orders/${orderId}/confirm`, {
+        fetchApi(`/orders/${orderId}/ready`, {
           method: 'POST',
-          body: JSON.stringify({ subtotalAmount, deliveryFee }),
+          body: JSON.stringify(subtotalAmount !== undefined ? { subtotalAmount } : {}),
         }),
       ),
-
-    markOrderReady: (orderId: string) =>
-      run(() => fetchApi(`/orders/${orderId}/ready`, { method: 'POST' })),
 
     rejectOrder: (orderId: string, reason: string) =>
       run(() =>

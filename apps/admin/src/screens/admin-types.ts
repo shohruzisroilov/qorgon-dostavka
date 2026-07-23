@@ -88,6 +88,7 @@ export interface AdminSettings {
   commissionStoreAmount: string;
   commissionCourierAmount: string;
   orderConfirmTimeoutMinutes: string;
+  orderDeliveryFee: string;
 }
 
 // ── ADMIN (global): butun tizim ───────────────────────────────────────

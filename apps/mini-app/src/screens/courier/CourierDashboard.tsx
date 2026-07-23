@@ -63,7 +63,9 @@ export function CourierDashboard(props: CourierDashboardProps) {
 
   const [failing, setFailing] = useState<OrderView | null>(null);
 
-  const offers = orders.filter((o) => o.status === OrderStatus.COURIER_ASSIGNED);
+  const offers = orders.filter(
+    (o) => o.status === OrderStatus.COURIER_SEARCHING || o.status === OrderStatus.COURIER_ASSIGNED,
+  );
   const active = orders.filter((o) => o.status === OrderStatus.IN_PROGRESS);
 
   // Javob kutayotgan taklif bor ekan, ovoz qabul/rad etilguncha

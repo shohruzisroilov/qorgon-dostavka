@@ -783,8 +783,16 @@ export class OrderService {
       select: { id: true, status: true, courierId: true, storeId: true },
     });
 
-    if (!order || order.courierId !== courierId) {
+    if (!order) {
       throw AppError.notFound('Buyurtma topilmadi');
+    }
+
+    if (order.courierId && order.courierId !== courierId) {
+      throw new AppError({
+        statusCode: 409,
+        code: ErrorCode.INVALID_ORDER_TRANSITION,
+        message: 'Kechirasiz, ushbu buyurtmani boshqa kuryer qabul qildi',
+      });
     }
 
     const current = order.status as OrderStatus;
@@ -801,6 +809,9 @@ export class OrderService {
       newStatus: OrderStatus.IN_PROGRESS,
       changedByUserId: auth.userId,
       note: 'Kuryer buyurtmani qabul qildi',
+      extraData: {
+        courierId,
+      },
     });
 
     const snapshot = toOrderSnapshot(updated);
@@ -1016,7 +1027,7 @@ export class OrderService {
 
     if (!order) return false;
 
-    // Mahalladagi onlayn kuryerlarni topamiz
+    // Mahalladagi tumandagi barcha aktiv va onlayn kuryerlarni topamiz
     const couriers = await this.prisma.courier.findMany({
       where: {
         neighborhoodId: order.neighborhoodId,
@@ -1027,34 +1038,24 @@ export class OrderService {
       select: { id: true },
     });
 
+    const fullOrder = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: ORDER_INCLUDE,
+    });
+
+    if (!fullOrder) return false;
+
+    const snapshot = toOrderSnapshot(fullOrder);
     for (const courier of couriers) {
       const bal = await this.balanceService.isSufficient({ courierId: courier.id });
       if (!bal.sufficient) continue;
 
-      try {
-        const updated = await this.applyTransition({
-          orderId: order.id,
-          expectedStatus: order.status as OrderStatus,
-          newStatus: OrderStatus.COURIER_ASSIGNED,
-          changedByUserId: null,
-          note: 'Tizim tomonidan avtomatik biriktirildi',
-          extraData: { courierId: courier.id },
-        });
-
-        const snapshot = toOrderSnapshot(updated);
-        this.realtime.courierAssigned(snapshot);
-        this.realtime.statusChanged({ order: snapshot, fromStatus: order.status as OrderStatus });
-        void this.pushNotify(
-          { courierId: courier.id },
-          `🚴 Sizga yangi taklif! Do'kon: ${snapshot.storeName}. Kod: #${snapshot.orderCode}. Qabul qilish uchun botni oching.`,
-        );
-
-        return true;
-      } catch {
-        continue;
-      }
+      void this.pushNotify(
+        { courierId: courier.id },
+        `🚴 Yangi buyurtma! Do'kon: ${snapshot.storeName}. Kod: #${snapshot.orderCode}. Qabul qilish uchun ilovani oching.`,
+      );
     }
 
-    return false;
+    return true;
   }
 }

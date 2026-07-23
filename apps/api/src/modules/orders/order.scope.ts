@@ -57,6 +57,7 @@ export function buildScopedWhere(
 
     case RoleName.COURIER: {
       const courierId = auth.activeRole.courierId;
+      const nb = auth.activeRole.neighborhoodId;
       if (!courierId) {
         throw AppError.forbidden(
           ErrorCode.OUT_OF_SCOPE,
@@ -64,7 +65,13 @@ export function buildScopedWhere(
           `user=${auth.userId}`,
         );
       }
-      where.courierId = courierId;
+      where.OR = [
+        { courierId },
+        {
+          status: OrderStatus.COURIER_SEARCHING,
+          ...(nb ? { neighborhoodId: nb } : {}),
+        },
+      ];
       break;
     }
 
@@ -133,7 +140,9 @@ export function assertCanView(
   const allowed =
     (role === RoleName.CUSTOMER && order.customerId === auth.userId) ||
     (role === RoleName.STORE_OWNER && order.storeId === auth.activeRole.storeId) ||
-    (role === RoleName.COURIER && order.courierId === auth.activeRole.courierId) ||
+    (role === RoleName.COURIER &&
+      (order.courierId === auth.activeRole.courierId ||
+        (order.courierId === null && order.neighborhoodId === auth.activeRole.neighborhoodId))) ||
     (role === RoleName.SUPER_ADMIN &&
       order.neighborhoodId === auth.activeRole.neighborhoodId) ||
     role === RoleName.ADMIN;

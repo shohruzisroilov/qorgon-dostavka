@@ -24,7 +24,11 @@ const ALLOWED_TRANSITIONS: Readonly<Record<OrderStatus, readonly OrderStatus[]>>
     OrderStatus.COURIER_ASSIGNED,
     OrderStatus.CANCELLED,
   ],
-  [OrderStatus.COURIER_SEARCHING]: [OrderStatus.COURIER_ASSIGNED, OrderStatus.CANCELLED],
+  [OrderStatus.COURIER_SEARCHING]: [
+    OrderStatus.COURIER_ASSIGNED,
+    OrderStatus.IN_PROGRESS,
+    OrderStatus.CANCELLED,
+  ],
   [OrderStatus.COURIER_ASSIGNED]: [
     OrderStatus.IN_PROGRESS,
     OrderStatus.STORE_ACCEPTED,

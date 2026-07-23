@@ -140,23 +140,38 @@ export function CourierDashboard(props: CourierDashboardProps) {
                 <Card key={order.id} attention>
                   <div className="qd-spread" style={{ marginBottom: 'var(--sp-3)', alignItems: 'center' }}>
                     <OrderCode code={order.orderCode} />
+                    {Number(order.deliveryFee) > 0 && (
+                      <span style={{ fontWeight: 700, color: 'var(--brand)', fontSize: '15px' }}>
+                        🚴 {Number(order.deliveryFee).toLocaleString('uz-UZ')} so'm
+                      </span>
+                    )}
                   </div>
 
-                  <div className="qd-stack">
-                    <span className="qd-spread">
-                      <span style={{ fontWeight: 600 }}>{order.storeName}</span>
+                  <div className="qd-stack" style={{ gap: 'var(--sp-2)' }}>
+                    <div
+                      className="qd-spread"
+                      style={{
+                        alignItems: 'center',
+                        padding: 'var(--sp-2) var(--sp-3)',
+                        background: 'var(--surface-sunken)',
+                        borderRadius: 'var(--radius-sm)',
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontSize: '11px', color: 'var(--ink-muted)' }}>Do'kon:</div>
+                        <strong style={{ fontSize: '14px' }}>{order.storeName}</strong>
+                      </div>
                       {order.storePhone && (
                         <span onClick={(e) => e.stopPropagation()}>
                           <PhoneLink phone={order.storePhone} />
                         </span>
                       )}
-                    </span>
-                    {/* Manzilning faqat umumiy qismi — aniq uy raqami
-                        qabul qilingandan keyin ochiladi. */}
+                    </div>
+
                     {order.deliveryAddress && (
-                      <span className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
-                        {order.deliveryAddress}
-                      </span>
+                      <p className="qd-muted" style={{ fontSize: 'var(--text-label)', margin: 0 }}>
+                        📍 Manzil: {order.deliveryAddress}
+                      </p>
                     )}
                   </div>
 
@@ -171,6 +186,7 @@ export function CourierDashboard(props: CourierDashboardProps) {
                   >
                     <Button
                       variant="primary"
+                      size="md"
                       block
                       loading={actionLoading}
                       onClick={() => {
@@ -178,10 +194,11 @@ export function CourierDashboard(props: CourierDashboardProps) {
                         onAccept(order.id);
                       }}
                     >
-                      Qabul qilish
+                      ✅ Qabul qilish
                     </Button>
                     <Button
                       variant="danger"
+                      size="sm"
                       block
                       onClick={async () => {
                         const ok = await confirmAction(
@@ -190,7 +207,7 @@ export function CourierDashboard(props: CourierDashboardProps) {
                         if (ok) onReject(order.id);
                       }}
                     >
-                      Rad etish
+                      ❌ Rad etish
                     </Button>
                   </div>
                 </Card>

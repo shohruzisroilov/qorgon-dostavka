@@ -165,26 +165,42 @@ export function StoreDashboard(props: StoreDashboardProps) {
             ) : (
               waiting.map((order) => (
                 <Card key={order.id} attention>
-                  <div className="qd-spread" style={{ marginBottom: 'var(--sp-3)' }}>
+                  <div className="qd-spread" style={{ marginBottom: 'var(--sp-3)', alignItems: 'center' }}>
                     <OrderCode code={order.orderCode} />
-                    {/* Taymer bu ekranda asosiy ma'lumot — kattalashtirilgan. */}
                     <Countdown expiresAt={order.expiresAt} size="lg" />
                   </div>
 
-                  <div className="qd-stack">
+                  <div className="qd-stack" style={{ gap: 'var(--sp-2)' }}>
                     {order.customerName && (
-                      <span className="qd-spread">
-                        <span style={{ fontWeight: 600 }}>{order.customerName}</span>
-                        {order.customerPhone && <PhoneLink phone={order.customerPhone} />}
-                      </span>
+                      <div
+                        className="qd-spread"
+                        style={{
+                          alignItems: 'center',
+                          padding: 'var(--sp-2) var(--sp-3)',
+                          background: 'var(--surface-sunken)',
+                          borderRadius: 'var(--radius-sm)',
+                        }}
+                      >
+                        <div>
+                          <div style={{ fontSize: '11px', color: 'var(--ink-muted)' }}>Mijoz:</div>
+                          <strong style={{ fontSize: '15px' }}>{order.customerName}</strong>
+                        </div>
+                        {order.customerPhone && (
+                          <span onClick={(e) => e.stopPropagation()}>
+                            <PhoneLink phone={order.customerPhone} />
+                          </span>
+                        )}
+                      </div>
                     )}
+
                     {order.deliveryAddress && (
-                      <span className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
-                        {order.deliveryAddress}
-                      </span>
+                      <p className="qd-muted" style={{ fontSize: 'var(--text-label)', margin: 0 }}>
+                        📍 Manzil: {order.deliveryAddress}
+                      </p>
                     )}
+
                     {order.customerNote && (
-                      <p
+                      <div
                         style={{
                           padding: 'var(--sp-3)',
                           background: 'var(--surface-sunken)',
@@ -192,8 +208,8 @@ export function StoreDashboard(props: StoreDashboardProps) {
                           fontSize: 'var(--text-label)',
                         }}
                       >
-                        {order.customerNote}
-                      </p>
+                        <strong>Mijoz izohi:</strong> {order.customerNote}
+                      </div>
                     )}
                   </div>
 
@@ -208,13 +224,14 @@ export function StoreDashboard(props: StoreDashboardProps) {
                   >
                     <Button
                       variant="primary"
+                      size="md"
                       block
                       onClick={() => setConfirming(order)}
                     >
-                      Qabul qilish (Summani kiritish)
+                      ✅ Qabul qilish va Summa kiritish
                     </Button>
-                    <Button variant="danger" block onClick={() => setRejecting(order)}>
-                      Rad etish
+                    <Button variant="danger" size="sm" block onClick={() => setRejecting(order)}>
+                      ❌ Rad etish
                     </Button>
                   </div>
                 </Card>

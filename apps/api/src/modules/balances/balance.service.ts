@@ -381,6 +381,18 @@ export class BalanceService {
     const storeCommission = new Prisma.Decimal(storeCommissionStr);
     const courierCommission = new Prisma.Decimal(courierCommissionStr);
 
+    // Balans qatorlarini qulflaymiz. Busiz bir do'kon (yoki kuryer)ning
+    // bir nechta buyurtmasi bir vaqtda yakunlansa, ikkala tranzaksiya
+    // ham balansni ESKI qiymatda o'qib, absolut qiymat yozadi va bitta
+    // yechilish "lost update" bo'lib yo'qoladi (platforma daromadi
+    // kamayadi). topUp/adjustBalance bilan bir xil naqsh.
+    //
+    // Tartib DOIMIY (avval do'kon, keyin kuryer) — deadlock bo'lmasligi
+    // uchun. Do'kon va kuryer balanslari har doim alohida qatorlar
+    // (biri storeId, biri courierId), shuning uchun ular kesishmaydi.
+    await tx.$queryRaw`SELECT id FROM "Balance" WHERE "storeId" = ${params.storeId}::uuid FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM "Balance" WHERE "courierId" = ${params.courierId}::uuid FOR UPDATE`;
+
     const storeBalance = await tx.balance.findFirst({
       where: { storeId: params.storeId },
     });

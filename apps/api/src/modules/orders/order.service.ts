@@ -1069,7 +1069,7 @@ export class OrderService {
   async getStoreAnalytics(auth: AuthContext) {
     const storeId = auth.activeRole.storeId;
     if (!storeId) {
-      throw new ForbiddenError("Siz do'kon egasi emassiz");
+      throw AppError.forbidden(ErrorCode.FORBIDDEN, "Siz do'kon egasi emassiz");
     }
 
     const now = new Date();
@@ -1085,8 +1085,13 @@ export class OrderService {
       select: {
         id: true,
         customerId: true,
-        customerName: true,
-        customerPhone: true,
+        customer: {
+          select: {
+            firstName: true,
+            lastName: true,
+            phoneNumber: true,
+          },
+        },
         subtotalAmount: true,
         totalAmount: true,
         createdAt: true,
@@ -1122,7 +1127,12 @@ export class OrderService {
         yearRevenue += rev;
       }
 
-      const key = o.customerId || o.customerPhone || o.customerName;
+      const cName = o.customer
+        ? `${o.customer.firstName ?? ''} ${o.customer.lastName ?? ''}`.trim() || 'Mijoz'
+        : 'Mijoz';
+      const cPhone = o.customer?.phoneNumber ?? 'Noma\'lum';
+      const key = o.customerId || cPhone;
+
       if (key) {
         const existing = customerMap.get(key);
         if (existing) {
@@ -1131,8 +1141,8 @@ export class OrderService {
         } else {
           customerMap.set(key, {
             id: o.customerId || key,
-            name: o.customerName || 'Mijoz',
-            phone: o.customerPhone || 'Noma\'lum',
+            name: cName,
+            phone: cPhone,
             orderCount: 1,
             totalSpent: rev,
           });
@@ -1154,7 +1164,7 @@ export class OrderService {
   async getCourierAnalytics(auth: AuthContext) {
     const courierId = auth.activeRole.courierId;
     if (!courierId) {
-      throw new ForbiddenError("Siz kuryer emassiz");
+      throw AppError.forbidden(ErrorCode.FORBIDDEN, "Siz kuryer emassiz");
     }
 
     const now = new Date();

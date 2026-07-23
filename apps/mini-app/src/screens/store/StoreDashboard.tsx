@@ -252,18 +252,34 @@ export function StoreDashboard(props: StoreDashboardProps) {
                       </span>
                     )}
                     {order.status === OrderStatus.STORE_ACCEPTED && (
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        block
-                        loading={actionLoading}
-                        onClick={() => {
-                          haptic.success();
-                          props.onMarkOrderReady?.(order.id);
-                        }}
-                      >
-                        🟢 Buyurtma tayyor (Kuryer chaqirish)
-                      </Button>
+                      <>
+                        {order.courierSearchFailedAt && (
+                          <div
+                            style={{
+                              padding: 'var(--sp-2) var(--sp-3)',
+                              background: 'var(--surface-sunken)',
+                              borderRadius: 'var(--radius-sm)',
+                              fontSize: 'var(--text-label)',
+                            }}
+                          >
+                            <span style={{ color: 'var(--wait)', fontWeight: 600 }}>
+                              😔 Kuryer topilmadi — hech kim javob bermadi.
+                            </span>
+                          </div>
+                        )}
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          block
+                          loading={actionLoading}
+                          onClick={() => {
+                            haptic.success();
+                            props.onMarkOrderReady?.(order.id);
+                          }}
+                        >
+                          🟢 {order.courierSearchFailedAt ? 'Qayta chaqirish' : 'Buyurtma tayyor (Kuryer chaqirish)'}
+                        </Button>
+                      </>
                     )}
                     {order.status === OrderStatus.COURIER_SEARCHING && (
                       <div

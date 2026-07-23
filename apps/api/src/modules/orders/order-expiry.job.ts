@@ -3,6 +3,7 @@ import type { Redis } from 'ioredis';
 import type { FastifyBaseLogger } from 'fastify';
 import { OrderStatus } from '@qorgon/types';
 import { RealtimePublisher } from '../websocket/realtime.publisher';
+import { ORDER_INCLUDE, toOrderSnapshot } from './order.mapper';
 
 /**
  * Muddati o'tgan buyurtmalarni avtomatik bekor qiladi.
@@ -80,7 +81,9 @@ export class OrderExpiryJob {
       // har bir instance bir xil tick'ni takrorlab, clientga bir necha
       // nusxa yuborardi.
       await this.broadcastTimerTicks();
-      return await this.expireOverdueOrders();
+      const expiredWaiting = await this.expireOverdueOrders();
+      const expiredSearches = await this.expireCourierSearches();
+      return expiredWaiting + expiredSearches;
     } catch (error) {
       // Job xatosi serverni yiqitmasligi kerak — keyingi siklda
       // qayta urinadi.
@@ -243,6 +246,100 @@ export class OrderExpiryJob {
 
     if (expiredCount > 0) {
       this.logger.info({ count: expiredCount }, 'Buyurtmalar avtomatik bekor qilindi');
+    }
+
+    return expiredCount;
+  }
+
+  /**
+   * Kuryer izlanmoqda holatida qotib qolgan buyurtmalar.
+   *
+   * Do'kon "Kuryer chaqirish" bosgach barcha onlayn kuryerlarga xabar
+   * ketadi, lekin hech kim javob bermasligi mumkin (masalan, mahallada
+   * bo'sh kuryer yo'q). Cheksiz "izlanmoqda" holatida qolib ketmasin
+   * deb, muddat tugagach do'kon STORE_ACCEPTED holatiga qaytariladi —
+   * u yerda "Buyurtma tayyor (Kuryer chaqirish)" tugmasi yana chiqadi
+   * va do'kon qayta urinishi mumkin. Buyurtmaning o'zi BEKOR QILINMAYDI:
+   * do'kon taomni allaqachon tayyorlagan.
+   */
+  private async expireCourierSearches(): Promise<number> {
+    const now = new Date();
+
+    const overdue = await this.prisma.order.findMany({
+      where: {
+        status: OrderStatus.COURIER_SEARCHING,
+        expiresAt: { lte: now },
+      },
+      select: { id: true, orderCode: true, storeId: true },
+      take: BATCH_SIZE,
+    });
+
+    if (overdue.length === 0) return 0;
+
+    let expiredCount = 0;
+
+    for (const order of overdue) {
+      try {
+        const updatedOrder = await this.prisma.$transaction(async (tx) => {
+          const result = await tx.order.updateMany({
+            where: {
+              id: order.id,
+              // Compare-and-swap: shu oraliqda kuryer qabul qilgan
+              // bo'lsa, count=0 bo'ladi va biz uni qaytarmaymiz.
+              status: OrderStatus.COURIER_SEARCHING,
+            },
+            data: {
+              status: OrderStatus.STORE_ACCEPTED,
+              expiresAt: null,
+              courierSearchFailedAt: now,
+            },
+          });
+
+          if (result.count === 0) return null; // kuryer ulgurdi
+
+          await tx.orderStatusHistory.create({
+            data: {
+              orderId: order.id,
+              fromStatus: OrderStatus.COURIER_SEARCHING,
+              toStatus: OrderStatus.STORE_ACCEPTED,
+              changedByUserId: null,
+              note: 'Hech qanday kuryer belgilangan vaqtda javob bermadi. Do\'kon qayta urinishi mumkin.',
+            },
+          });
+
+          return tx.order.findUniqueOrThrow({
+            where: { id: order.id },
+            include: ORDER_INCLUDE,
+          });
+        });
+
+        if (!updatedOrder) continue;
+
+        expiredCount += 1;
+
+        this.realtime.statusChanged({
+          order: toOrderSnapshot(updatedOrder),
+          fromStatus: OrderStatus.COURIER_SEARCHING,
+          reason: 'Kuryer topilmadi',
+        });
+
+        void this.pushNotify(
+          { storeId: order.storeId },
+          `😔 Hech qanday kuryer javob bermadi (#${order.orderCode}). "Kuryer chaqirish" tugmasini qayta bosib ko'ring.`,
+        );
+      } catch (error) {
+        this.logger.error(
+          { err: error, orderId: order.id, orderCode: order.orderCode },
+          'Kuryer qidiruvi muddatini tugatishda xato',
+        );
+      }
+    }
+
+    if (expiredCount > 0) {
+      this.logger.info(
+        { count: expiredCount },
+        'Kuryer topilmagan buyurtmalar STORE_ACCEPTED holatiga qaytarildi',
+      );
     }
 
     return expiredCount;

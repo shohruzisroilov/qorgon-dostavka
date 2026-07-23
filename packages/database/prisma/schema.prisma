@@ -346,15 +346,21 @@ model Order {
   deliveryAddress String?
   customerNote    String?
   createdAt       DateTime    @default(now())
-  // Do'kon tasdiqlash muddati (createdAt + order.confirm_timeout_minutes).
+  // Joriy bosqichning muddati — ikkita bosqichda ishlatiladi:
+  // 1) Do'kon tasdiqlash muddati (createdAt + order.confirm_timeout_minutes).
+  // 2) Kuryer qidirish muddati (COURIER_SEARCHING boshlanishi +
+  //    order.courier_accept_timeout_minutes).
   // Maydon sifatida saqlanadi (har safar hisoblash o'rniga) — fon vazifasi
   // `WHERE status=... AND expiresAt < now()` bo'yicha indeksdan foydalansin.
-  // Do'kon javob bergach yoki buyurtma bekor bo'lgach `null` ga o'tadi.
+  // Bosqich javobsiz tugagach yoki buyurtma bekor bo'lgach `null` ga o'tadi.
   expiresAt       DateTime?
   confirmedAt     DateTime?
   deliveredAt     DateTime?
   completedAt     DateTime?
   cancelledAt     DateTime?
+  // Oxirgi kuryer qidiruvi muvaffaqiyatsiz tugagan payt (hech kim javob
+  // bermadi). Do'kon qayta "Kuryer chaqirish" bosganda `null` ga qaytadi.
+  courierSearchFailedAt DateTime?
   updatedAt       DateTime    @updatedAt
 
   customer     User         @relation("CustomerOrders", fields: [customerId], references: [id], onDelete: Restrict)

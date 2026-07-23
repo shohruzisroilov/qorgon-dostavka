@@ -625,7 +625,7 @@ export class OrderService {
 
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
-      select: { id: true, storeId: true, status: true },
+      select: { id: true, storeId: true, status: true, neighborhoodId: true },
     });
 
     if (!order || order.storeId !== storeId) {
@@ -641,12 +641,26 @@ export class OrderService {
       orderId,
     });
 
+    // Kuryer belgilangan muddatda javob bermasa, fon vazifasi buyurtmani
+    // STORE_ACCEPTED holatiga qaytarishi uchun deadline kerak.
+    const timeoutMinutes = await this.settingsService.getInt(
+      SettingKey.ORDER_COURIER_ACCEPT_TIMEOUT_MINUTES,
+      order.neighborhoodId,
+    );
+    const expiresAt = new Date(Date.now() + timeoutMinutes * 60_000);
+
     const updated = await this.applyTransition({
       orderId,
       expectedStatus: current,
       newStatus: OrderStatus.COURIER_SEARCHING,
       changedByUserId: auth.userId,
       note: "Do'kon buyurtmani tayyorladi. Kuryer chaqirildi.",
+      extraData: {
+        expiresAt,
+        // Qayta urinish bo'lishi mumkin — oldingi muvaffaqiyatsizlik
+        // belgisi endi eskirgan.
+        courierSearchFailedAt: null,
+      },
     });
 
     const snapshot = toOrderSnapshot(updated);

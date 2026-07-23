@@ -27,6 +27,9 @@ const ALLOWED_TRANSITIONS: Readonly<Record<OrderStatus, readonly OrderStatus[]>>
   [OrderStatus.COURIER_SEARCHING]: [
     OrderStatus.COURIER_ASSIGNED,
     OrderStatus.IN_PROGRESS,
+    // Belgilangan muddatda hech qanday kuryer javob bermasa — fon
+    // vazifasi buyurtmani shu holatga qaytaradi, do'kon qayta urinadi.
+    OrderStatus.STORE_ACCEPTED,
     OrderStatus.CANCELLED,
   ],
   [OrderStatus.COURIER_ASSIGNED]: [

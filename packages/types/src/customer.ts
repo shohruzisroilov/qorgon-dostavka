@@ -127,6 +127,8 @@ export interface OrderDto {
   cancelledAt: string | null;
   /** Bekor bo'lgan bo'lsa — sababi (do'kon, mijoz yoki admin kiritgan izoh). */
   cancelReason: string | null;
+  /** Oxirgi kuryer qidiruvi hech kim javob bermay tugagan payt. */
+  courierSearchFailedAt: string | null;
 }
 
 export interface OrderStatusHistoryDto {

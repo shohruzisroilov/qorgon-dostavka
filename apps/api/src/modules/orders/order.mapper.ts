@@ -112,6 +112,7 @@ export function toOrderDto(order: OrderWithRelations, auth?: AuthContext): Order
     completedAt: order.completedAt?.toISOString() ?? null,
     cancelledAt: order.cancelledAt?.toISOString() ?? null,
     cancelReason,
+    courierSearchFailedAt: order.courierSearchFailedAt?.toISOString() ?? null,
   };
 }
 

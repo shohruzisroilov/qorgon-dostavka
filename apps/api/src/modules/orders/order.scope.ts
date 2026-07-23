@@ -115,11 +115,23 @@ export function buildScopedWhere(
    * begona mahalladagi buyurtmani topib olish mumkin bo'lardi.
    */
   if (query.search) {
-    where.OR = [
+    const searchOr: Prisma.OrderWhereInput[] = [
       { orderCode: { startsWith: query.search } },
       { customer: { firstName: { contains: query.search, mode: 'insensitive' } } },
       { customer: { phoneNumber: { contains: query.search } } },
     ];
+
+    // DIQQAT: ba'zi rollarda (COURIER) qamrov `where.OR` orqali beriladi.
+    // Qidiruvni to'g'ridan-to'g'ri `where.OR` ga yozsak, u qamrovni
+    // ALMASHTIRIB yuboradi va kuryer begona mahalladagi buyurtmalarni
+    // ko'rib qoladi. Shuning uchun qamrov OR'i bilan qidiruv OR'ini AND
+    // orqali birlashtiramiz — ikkalasi ham bajarilishi shart.
+    if (where.OR) {
+      where.AND = [{ OR: where.OR }, { OR: searchOr }];
+      delete where.OR;
+    } else {
+      where.OR = searchOr;
+    }
   }
 
   return where;

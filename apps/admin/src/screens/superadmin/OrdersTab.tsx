@@ -21,6 +21,17 @@ const STATUS_COLOR: Record<string, string> = {
   IN_PROGRESS: 'processing',
 };
 
+const STATUS_LABEL: Record<string, string> = {
+  NEW: 'Yangi',
+  WAITING_FOR_STORE: "Do'kon javobi kutilmoqda",
+  STORE_ACCEPTED: "Do'kon qabul qildi",
+  COURIER_SEARCHING: 'Kuryer qidirilmoqda',
+  COURIER_ASSIGNED: 'Kuryer javobi kutilmoqda',
+  IN_PROGRESS: "Yo'lda",
+  COMPLETED: 'Yetkazildi',
+  CANCELLED: 'Bekor qilindi',
+};
+
 /**
  * Mahalladagi buyurtmalar.
  *
@@ -57,7 +68,7 @@ export function OrdersTab({ query, loading, onCancel }: Props) {
       dataIndex: 'status',
       key: 'status',
       render: (status: string) => (
-        <Tag color={STATUS_COLOR[status] ?? 'default'}>{status}</Tag>
+        <Tag color={STATUS_COLOR[status] ?? 'default'}>{STATUS_LABEL[status] ?? status}</Tag>
       ),
     },
     {

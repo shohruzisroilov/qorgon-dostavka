@@ -116,7 +116,6 @@ export function OrderHistory({
                   <button
                     key={order.id}
                     type="button"
-                    className="qd-row"
                     style={{
                       width: '100%',
                       background: 'none',
@@ -125,19 +124,37 @@ export function OrderHistory({
                       cursor: 'pointer',
                       textAlign: 'left',
                       padding: 'var(--sp-3) 0',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 'var(--sp-2)',
                     }}
                     onClick={() => onOpenOrder(order.id)}
                   >
-                    <span className="qd-stack" style={{ gap: 4, alignItems: 'flex-start' }}>
-                      <span className="qd-inline" style={{ gap: 8, alignItems: 'center' }}>
+                    <div className="qd-spread" style={{ width: '100%', alignItems: 'center', gap: 'var(--sp-2)' }}>
+                      <div className="qd-inline" style={{ gap: 8, alignItems: 'center', minWidth: 0, flex: 1 }}>
                         <OrderCode code={order.orderCode} />
-                        <span style={{ fontSize: 'var(--text-label)', fontWeight: 600 }}>{order.storeName}</span>
-                      </span>
-                      <span className="qd-muted" style={{ fontSize: 'var(--text-caption)' }}>
+                        <span
+                          style={{
+                            fontSize: '14px',
+                            fontWeight: 600,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {order.storeName}
+                        </span>
+                      </div>
+                      <div style={{ flexShrink: 0 }}>
+                        <StatusBadge status={order.status} />
+                      </div>
+                    </div>
+
+                    <div className="qd-spread" style={{ width: '100%', fontSize: 'var(--text-caption)' }}>
+                      <span className="qd-muted">
                         Jami: {Number(order.totalAmount).toLocaleString('uz-UZ')} so'm
                       </span>
-                    </span>
-                    <StatusBadge status={order.status} />
+                    </div>
                   </button>
                 ))}
               </Card>

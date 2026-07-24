@@ -48,6 +48,8 @@ export interface OrderView {
   deliveryFee?: string;
   expiresAt?: string | null;
   createdAt: string;
+  /** Kuryer do'kondan olgan payt. `null` — hali olinmagan (voz kechish mumkin). */
+  pickedUpAt?: string | null;
   cancelledAt?: string | null;
   cancelReason?: string | null;
   /** Oxirgi kuryer qidiruvi hech kim javob bermay tugagan payt. */

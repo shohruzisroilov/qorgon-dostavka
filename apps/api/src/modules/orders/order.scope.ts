@@ -33,6 +33,18 @@ import { AppError, ErrorCode } from '../../shared/errors/app-error';
 export function buildScopedWhere(
   auth: AuthContext,
   query: ListOrdersQuery,
+  opts?: {
+    /**
+     * Kuryerda allaqachon faol buyurtma bormi. `true` bo'lsa — kuryerga
+     * yangi takliflar (COURIER_SEARCHING) KO'RSATILMAYDI: bir vaqtda
+     * faqat bitta buyurtma. U faqat o'z buyurtmalarini ko'radi;
+     * joriysini yakunlagach takliflar avtomatik qaytadi.
+     *
+     * DB'ga bog'liq qiymat, shuning uchun bu SOF funksiyaga tashqaridan
+     * (chaqiruvchi servis hisoblab) beriladi.
+     */
+    courierHasActiveOrder?: boolean;
+  },
 ): Prisma.OrderWhereInput {
   const where: Prisma.OrderWhereInput = {};
   const role = auth.activeRole.role;
@@ -65,13 +77,20 @@ export function buildScopedWhere(
           `user=${auth.userId}`,
         );
       }
-      where.OR = [
-        { courierId },
-        {
-          status: OrderStatus.COURIER_SEARCHING,
-          ...(nb ? { neighborhoodId: nb } : {}),
-        },
-      ];
+      if (opts?.courierHasActiveOrder) {
+        // Band kuryer — faqat o'z buyurtmalarini ko'radi. Yangi
+        // takliflar unga umuman tushmaydi (ovoz ham chiqmaydi):
+        // avval joriysini yakunlaydi, keyin takliflar qaytadi.
+        where.courierId = courierId;
+      } else {
+        where.OR = [
+          { courierId },
+          {
+            status: OrderStatus.COURIER_SEARCHING,
+            ...(nb ? { neighborhoodId: nb } : {}),
+          },
+        ];
+      }
       break;
     }
 

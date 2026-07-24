@@ -38,7 +38,15 @@ const ALLOWED_TRANSITIONS: Readonly<Record<OrderStatus, readonly OrderStatus[]>>
     OrderStatus.COURIER_SEARCHING,
     OrderStatus.CANCELLED,
   ],
-  [OrderStatus.IN_PROGRESS]: [OrderStatus.COMPLETED, OrderStatus.CANCELLED],
+  [OrderStatus.IN_PROGRESS]: [
+    OrderStatus.COMPLETED,
+    // Kuryer buyurtmani qabul qilgan, lekin hali DO'KONDAN OLMAGAN
+    // bo'lsa voz kechishi mumkin — buyurtma hovuzga (COURIER_SEARCHING)
+    // qaytadi va boshqa kuryerlarga taklif qilinadi. Do'kondan olingandan
+    // keyin (pickedUpAt to'lgach) bu yo'l servisda bloklanadi.
+    OrderStatus.COURIER_SEARCHING,
+    OrderStatus.CANCELLED,
+  ],
   [OrderStatus.COMPLETED]: [],
   [OrderStatus.CANCELLED]: [],
 };
@@ -98,6 +106,18 @@ export function assertTransition(params: {
       throw AppError.forbidden(
         ErrorCode.FORBIDDEN,
         'Kuryer faqat o\'ziga biriktirilgan buyurtmani rad etish uchungina STORE_ACCEPTED holatiga o\'tkaza oladi',
+      );
+    }
+  }
+
+  // Kuryer buyurtmani hovuzga faqat O'ZI QABUL QILGAN (IN_PROGRESS)
+  // holatdan qaytara oladi — voz kechish. Boshqa holatlardan
+  // COURIER_SEARCHING ga o'tkazish do'konchining ishi (kuryer chaqirish).
+  if (to === OrderStatus.COURIER_SEARCHING && actorRole === RoleName.COURIER) {
+    if (from !== OrderStatus.IN_PROGRESS) {
+      throw AppError.forbidden(
+        ErrorCode.FORBIDDEN,
+        'Kuryer faqat o\'zi qabul qilgan buyurtmadan voz kechishi mumkin',
       );
     }
   }

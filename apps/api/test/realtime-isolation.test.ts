@@ -104,6 +104,20 @@ describe('keysForConnection — obuna faqat faol roldan hosil bo\'ladi', () => {
     expect(keys.has(Audience.admins())).toBe(false);
   });
 
+  it('kuryer o\'z mahallasidagi takliflar hovuziga (courier-pool) obuna bo\'ladi', () => {
+    const keys = keysForConnection({
+      userId: 'user-1',
+      role: RoleName.COURIER,
+      courierId: 'courier-1',
+      storeId: null,
+      neighborhoodId: 'hood-1',
+    });
+
+    expect(keys.has(Audience.courierPool('hood-1'))).toBe(true);
+    // Boshqa mahalla hovuziga emas — takliflar mahalladan chiqmaydi.
+    expect(keys.has(Audience.courierPool('hood-2'))).toBe(false);
+  });
+
   it('mijoz roli hech qanday do\'kon/kuryer/admin kalitiga ega emas', () => {
     const keys = keysForConnection({
       userId: 'user-1',
@@ -352,6 +366,66 @@ describe('RealtimePublisher — payload qabul qiluvchiga qarab kesiladi', () => 
 
     expect(owner.socket.events()).toHaveLength(1);
     expect(rival.socket.events()).toHaveLength(0);
+  });
+
+  it('taklif olinganda mahalladagi BOSHQA kuryer hovuz signalini oladi', () => {
+    const ws = new WebSocketService(logger);
+
+    // courier-1 taklifni qabul qiladi; courier-2 o'sha mahallada, hali
+    // ochiq ilovada taklifni ko'rib turibdi; courier-3 boshqa mahallada.
+    const accepting = connect(ws, {
+      userId: 'u-c1', role: RoleName.COURIER, courierId: 'courier-1', neighborhoodId: 'hood-1',
+    });
+    const other = connect(ws, {
+      userId: 'u-c2', role: RoleName.COURIER, courierId: 'courier-2', neighborhoodId: 'hood-1',
+    });
+    const otherHood = connect(ws, {
+      userId: 'u-c3', role: RoleName.COURIER, courierId: 'courier-3', neighborhoodId: 'hood-2',
+    });
+
+    // SEARCHING → IN_PROGRESS: buyurtma endi courier-1 niki.
+    new RealtimePublisher(ws).statusChanged({
+      order: snapshot({
+        status: OrderStatus.IN_PROGRESS,
+        courierId: 'courier-1',
+        neighborhoodId: 'hood-1',
+      }),
+      fromStatus: OrderStatus.COURIER_SEARCHING,
+    });
+
+    const poolEventsFor = (c: ReturnType<typeof connect>) =>
+      c.socket.events().filter((e) => e.type === RealtimeEvent.COURIER_POOL_CHANGED);
+
+    // Boshqa kuryer (o'sha mahalla) signalni oladi — taklif ro'yxatidan
+    // yo'qolishi uchun ro'yxatini yangilaydi.
+    expect(poolEventsFor(other)).toHaveLength(1);
+    expect(poolEventsFor(other)[0].data).toEqual({ neighborhoodId: 'hood-1' });
+
+    // Qabul qilgan kuryer ham hovuzda — signalni oladi (zararsiz refetch).
+    expect(poolEventsFor(accepting)).toHaveLength(1);
+
+    // Boshqa MAHALLA kuryeri bu signalni OLMAYDI.
+    expect(poolEventsFor(otherHood)).toHaveLength(0);
+  });
+
+  it('hovuzga aloqasi yo\'q o\'tish (IN_PROGRESS → COMPLETED) signal yubormaydi', () => {
+    const ws = new WebSocketService(logger);
+    const courier = connect(ws, {
+      userId: 'u-c1', role: RoleName.COURIER, courierId: 'courier-1', neighborhoodId: 'hood-1',
+    });
+
+    new RealtimePublisher(ws).statusChanged({
+      order: snapshot({
+        status: OrderStatus.COMPLETED,
+        courierId: 'courier-1',
+        neighborhoodId: 'hood-1',
+      }),
+      fromStatus: OrderStatus.IN_PROGRESS,
+    });
+
+    expect(
+      courier.socket.events().filter((e) => e.type === RealtimeEvent.COURIER_POOL_CHANGED),
+    ).toHaveLength(0);
   });
 
   it('rad etgan kuryer xabarni oladi, garchi u endi biriktirilmagan bo\'lsa ham', () => {

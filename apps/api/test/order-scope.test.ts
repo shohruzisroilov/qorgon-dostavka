@@ -41,6 +41,32 @@ describe('buildScopedWhere — qamrov qidiruv bilan buzilmasin', () => {
     expect(where.AND).toBeUndefined();
   });
 
+  it('KURYER: band bo\'lsa — faqat o\'z buyurtmalari, yangi takliflar yo\'q', () => {
+    const where = buildScopedWhere(courierAuth(), {} as any, {
+      courierHasActiveOrder: true,
+    });
+
+    // Band kuryer COURIER_SEARCHING takliflarni KO'RMAYDI — OR yo'q,
+    // faqat o'z buyurtmalari (courierId).
+    expect(where.courierId).toBe('courier-1');
+    expect(where.OR).toBeUndefined();
+  });
+
+  it('KURYER: band + qidiruv — qamrov (courierId) qidiruv bilan yo\'qolmaydi', () => {
+    const where = buildScopedWhere(courierAuth(), { search: '99' } as any, {
+      courierHasActiveOrder: true,
+    });
+
+    // Qamrov `courierId` alohida kalitda saqlanadi; qidiruv OR unga
+    // AND bo'lib qo'shiladi — begona buyurtma qidiruv orqali chiqmaydi.
+    expect(where.courierId).toBe('courier-1');
+    expect(where.OR).toEqual([
+      { orderCode: { startsWith: '99' } },
+      { customer: { firstName: { contains: '99', mode: 'insensitive' } } },
+      { customer: { phoneNumber: { contains: '99' } } },
+    ]);
+  });
+
   it('KURYER: qidiruv bilan — qamrov OR o\'chib ketmaydi, AND ichida saqlanadi', () => {
     const where = buildScopedWhere(courierAuth(), { search: '99' } as any);
 

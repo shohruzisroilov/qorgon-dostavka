@@ -18,7 +18,7 @@ import type { RealtimeStatus } from '../../hooks/useRealtime';
 import { useOrderAlertLoop } from '../../hooks/useOrderAlertLoop';
 import { confirmAction, haptic } from '../../telegram/telegram';
 import { ActiveDeliveryActions } from './ActiveDeliveryActions';
-import { FailSheet } from './FailSheet';
+import { ReleaseSheet } from './ReleaseSheet';
 
 export interface CourierDashboardProps {
   courier: { fullName: string; isOnline: boolean } | null;
@@ -35,8 +35,9 @@ export interface CourierDashboardProps {
   onToggleOnline: () => void;
   onAccept: (orderId: string) => void;
   onReject: (orderId: string) => void;
+  onPickup: (orderId: string) => void;
   onDeliver: (orderId: string) => void;
-  onFail: (orderId: string, reason: string) => void;
+  onRelease: (orderId: string, reason: string) => void;
   onOpenOrder: (orderId: string) => void;
 }
 
@@ -62,12 +63,18 @@ export function CourierDashboard(props: CourierDashboardProps) {
     onRetry, onToggleOnline, onAccept, onReject, onOpenOrder,
   } = props;
 
-  const [failing, setFailing] = useState<OrderView | null>(null);
+  const [releasing, setReleasing] = useState<OrderView | null>(null);
 
   const offers = orders.filter(
     (o) => o.status === OrderStatus.COURIER_SEARCHING || o.status === OrderStatus.COURIER_ASSIGNED,
   );
   const active = orders.filter((o) => o.status === OrderStatus.IN_PROGRESS);
+
+  // Bir vaqtda faqat bitta faol buyurtma. Kuryer band bo'lsa (joriy
+  // yetkazishi bor), server yangi takliflarni RO'YXATGA umuman
+  // qo'shmaydi (`order.scope` → `courierHasActiveOrder`), shuning uchun
+  // bu yerda `offers` allaqachon bo'sh bo'ladi va alohida bloklash
+  // shart emas. Server tomoni yagona haqiqat manbai.
 
   // Javob kutayotgan taklif bor ekan, ovoz qabul/rad etilguncha
   // takrorlanadi.
@@ -216,13 +223,21 @@ export function CourierDashboard(props: CourierDashboardProps) {
                   <ActiveDeliveryActions
                     order={order}
                     loading={actionLoading}
+                    onPickup={async () => {
+                      const ok = await confirmAction(
+                        'Buyurtmani do\'kondan oldingizmi? Shundan keyin voz kechib bo\'lmaydi.',
+                      );
+                      if (!ok) return;
+                      haptic.success();
+                      props.onPickup(order.id);
+                    }}
                     onDeliver={async () => {
                       const ok = await confirmAction('Buyurtma yetkazildi deb belgilansinmi?');
                       if (!ok) return;
                       haptic.success();
                       props.onDeliver(order.id);
                     }}
-                    onFail={() => setFailing(order)}
+                    onRelease={() => setReleasing(order)}
                   />
                 </OrderCard>
               ))
@@ -231,15 +246,15 @@ export function CourierDashboard(props: CourierDashboardProps) {
         </>
       )}
 
-      <FailSheet
-        order={failing}
+      <ReleaseSheet
+        order={releasing}
         loading={actionLoading}
-        onClose={() => setFailing(null)}
+        onClose={() => setReleasing(null)}
         onSubmit={(reason) => {
-          if (!failing) return;
+          if (!releasing) return;
           haptic.warning();
-          props.onFail(failing.id, reason);
-          setFailing(null);
+          props.onRelease(releasing.id, reason);
+          setReleasing(null);
         }}
       />
     </Screen>

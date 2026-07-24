@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
 import {
   ACTIVE_ORDER_STATUSES,
+  MAX_CONCURRENT_ORDERS,
   OrderStatus,
   RoleName,
   type AuthContext,
@@ -27,9 +28,6 @@ export interface CourierListItemDto {
    */
   balance?: number | null;
 }
-
-/** Kuryer bir vaqtda nechta buyurtma olishi mumkin (MVP: bitta). */
-const MAX_CONCURRENT_ORDERS = 1;
 
 export class CourierService {
   constructor(private readonly prisma: PrismaClient) {}

@@ -36,6 +36,15 @@ export const RealtimeEvent = {
   COURIER_ORDER_ACCEPTED: 'COURIER_ORDER_ACCEPTED',
   /** 6. Kuryer biriktiruvni rad etdi — buyurtma yana bo'sh. */
   COURIER_ORDER_REJECTED: 'COURIER_ORDER_REJECTED',
+  /**
+   * Mahalladagi kuryer takliflar ro'yxati o'zgardi — bittasi qabul qildi,
+   * yangisi paydo bo'ldi yoki muddati tugadi. Mahalladagi BARCHA kuryerlar
+   * ro'yxatini qayta yuklashi kerak: aks holda bittasi olgan taklif
+   * qolganlarida osilib qolardi. Payload'da maxfiy ma'lumot yo'q — bu
+   * shunchaki "ro'yxatni yangila" signali (mijoz kontakti `list` orqali,
+   * to'g'ri qamrov bilan keladi).
+   */
+  COURIER_POOL_CHANGED: 'COURIER_POOL_CHANGED',
   /** 7. Har qanday status o'zgarishi (yuqoridagilarni ham qamrab oladi). */
   ORDER_STATUS_CHANGED: 'ORDER_STATUS_CHANGED',
   /** 8. Tasdiqlash taymeri yangilandi (qolgan vaqt). */
@@ -131,6 +140,16 @@ export interface OrderEventPayload {
 export interface OrderStatusChangedPayload extends OrderEventPayload {
   fromStatus: OrderStatus | null;
   reason: string | null;
+}
+
+/**
+ * Kuryer takliflar ro'yxati o'zgardi signali (`COURIER_POOL_CHANGED`).
+ *
+ * Ataylab minimal: buyurtma ma'lumoti YO'Q. Client bu signalni olib
+ * ro'yxatni qayta yuklaydi — barcha filtr/proyeksiya `list` da qo'llanadi.
+ */
+export interface CourierPoolChangedPayload {
+  neighborhoodId: string;
 }
 
 export interface OrderTimerPayload {

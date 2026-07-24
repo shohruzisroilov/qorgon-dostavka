@@ -26,6 +26,10 @@ describe('order state machine — ruxsat etilgan o\'tishlar', () => {
   it('kuryer rad etsa do\'konchiga qaytadi', () => {
     expect(canTransition(OrderStatus.COURIER_ASSIGNED, OrderStatus.STORE_ACCEPTED)).toBe(true);
   });
+
+  it('kuryer qabuldan keyin (do\'kondan olishdan oldin) voz kechsa hovuzga qaytadi', () => {
+    expect(canTransition(OrderStatus.IN_PROGRESS, OrderStatus.COURIER_SEARCHING)).toBe(true);
+  });
 });
 
 describe('order state machine — taqiqlangan o\'tishlar', () => {
@@ -101,6 +105,30 @@ describe('order state machine — rol tekshiruvi', () => {
         from: OrderStatus.IN_PROGRESS,
         to: OrderStatus.COMPLETED,
         actorRole: RoleName.CUSTOMER,
+        orderId: 'o1',
+      }),
+    ).toThrowError(AppError);
+  });
+
+  it('kuryer o\'z buyurtmasidan voz kechib hovuzga qaytara oladi (IN_PROGRESS dan)', () => {
+    expect(() =>
+      assertTransition({
+        from: OrderStatus.IN_PROGRESS,
+        to: OrderStatus.COURIER_SEARCHING,
+        actorRole: RoleName.COURIER,
+        orderId: 'o1',
+      }),
+    ).not.toThrow();
+  });
+
+  it('kuryer COURIER_SEARCHING ga faqat IN_PROGRESS dan o\'tkaza oladi (guard)', () => {
+    // Do'konchining "kuryer chaqirish" bosqichini (STORE_ACCEPTED dan)
+    // kuryer o'zi bajara olmaydi.
+    expect(() =>
+      assertTransition({
+        from: OrderStatus.STORE_ACCEPTED,
+        to: OrderStatus.COURIER_SEARCHING,
+        actorRole: RoleName.COURIER,
         orderId: 'o1',
       }),
     ).toThrowError(AppError);

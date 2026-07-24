@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
 import {
   ACTIVE_ORDER_STATUSES,
+  MAX_CONCURRENT_ORDERS,
   OrderStatus,
   RoleName,
   type AuthContext,
@@ -292,8 +293,32 @@ export class OrderService {
   // O'QISH
   // ═══════════════════════════════════════════════════════════════════
 
+  /**
+   * Kuryerda hozir faol buyurtma bormi (COURIER_ASSIGNED yoki IN_PROGRESS).
+   *
+   * "Bir vaqtda bitta buyurtma" qoidasining o'qish tarafi: band kuryer
+   * ro'yxatda yangi takliflarni ko'rmaydi. Kuryer bo'lmagan rollar uchun
+   * har doim `false` — ularga bu cheklov tegishli emas.
+   */
+  private async courierHasActiveOrder(auth: AuthContext): Promise<boolean> {
+    const courierId = auth.activeRole.courierId;
+    if (auth.activeRole.role !== RoleName.COURIER || !courierId) return false;
+
+    const activeCount = await this.prisma.order.count({
+      where: {
+        courierId,
+        status: { in: ACTIVE_ORDER_STATUSES as OrderStatus[] },
+      },
+    });
+    return activeCount > 0;
+  }
+
   async list(auth: AuthContext, query: ListOrdersQuery): Promise<PaginatedResult<OrderDto>> {
-    const where = buildScopedWhere(auth, query);
+    // Band kuryerga (allaqachon faol buyurtmasi bor) yangi takliflar
+    // ko'rsatilmaydi — bir vaqtda bitta buyurtma. Buni scope filtriga
+    // uzatamiz; qamrov mantig'i o'zi `order.scope`da (sof funksiya) turadi.
+    const courierHasActiveOrder = await this.courierHasActiveOrder(auth);
+    const where = buildScopedWhere(auth, query, { courierHasActiveOrder });
 
     const { skip, take } = toPrismaPagination(query);
     const orderBy = parseSort(query.sort, ORDER_SORT_FIELDS, {
@@ -474,8 +499,20 @@ export class OrderService {
     changedByUserId: string | null;
     note: string;
     extraData?: Prisma.OrderUncheckedUpdateManyInput;
+    /**
+     * CAS'dan OLDIN, xuddi shu tranzaksiya ichida ishlaydigan qo'shimcha
+     * shart. Xato tashlasa — o'tish bekor bo'ladi (rollback). Poyga
+     * xavfsiz bo'lishi kerak bo'lgan cheklovlar uchun (masalan "kuryerda
+     * bir vaqtda faqat bitta faol buyurtma") — tekshiruv va yozuv bir
+     * atomik oynada bo'ladi.
+     */
+    precondition?: (tx: Prisma.TransactionClient) => Promise<void>;
   }): Promise<OrderWithRelations> {
     return this.prisma.$transaction(async (tx) => {
+      if (params.precondition) {
+        await params.precondition(tx);
+      }
+
       const result = await tx.order.updateMany({
         where: { id: params.orderId, status: params.expectedStatus },
         data: { status: params.newStatus, ...params.extraData },
@@ -866,6 +903,31 @@ export class OrderService {
       extraData: {
         courierId,
       },
+      // Bir vaqtda faqat bitta faol buyurtma. Kuryer joriysini
+      // yakunlamasdan ikkinchisini olsa, birinchi buyurtma kechikadi va
+      // mijoz kuttiriladi. Tekshiruv tranzaksiya ICHIDA — aks holda
+      // kuryer ikki taklifni deyarli bir vaqtda qabul qilib, ikkalasini
+      // ham "band" holatga o'tkazib yuborishi mumkin edi. Qabul
+      // qilinayotgan buyurtmaning o'zi (do'kon biriktirgan bo'lsa
+      // COURIER_ASSIGNED) sanoqqa kirmasin — `id: { not: orderId }`.
+      precondition: async (tx) => {
+        const activeElsewhere = await tx.order.count({
+          where: {
+            courierId,
+            status: { in: ACTIVE_ORDER_STATUSES as OrderStatus[] },
+            id: { not: orderId },
+          },
+        });
+
+        if (activeElsewhere >= MAX_CONCURRENT_ORDERS) {
+          throw new AppError({
+            statusCode: 409,
+            code: ErrorCode.CONFLICT,
+            message: 'Avval joriy buyurtmani yakunlang — bir vaqtda faqat bitta buyurtma olish mumkin',
+            internalDetail: `courier=${courierId} da ${activeElsewhere} ta boshqa faol buyurtma`,
+          });
+        }
+      },
     });
 
     const snapshot = toOrderSnapshot(updated);
@@ -1023,7 +1085,23 @@ export class OrderService {
     return toOrderDto(updated, auth);
   }
 
-  async failOrderDelivery(auth: AuthContext, orderId: string, reason: string): Promise<OrderDto> {
+  /**
+   * Kuryer buyurtmani DO'KONDAN OLDI.
+   *
+   * ══════════════════════════════════════════════════════════════════════
+   *  Nega alohida bosqich
+   *
+   *  Bu payt buyurtma oqimidagi qaytmas nuqta: shundan keyin kuryer
+   *  buyurtmadan voz kecha olmaydi (`releaseOrder` bloklanadi). Bunga
+   *  qadar esa voz kechsa buyurtma boshqa kuryerlarga qaytadi.
+   *
+   *  Status IN_PROGRESS'da qoladi — bu bosqich statusni emas, `pickedUpAt`
+   *  belgisini o'zgartiradi. Shuning uchun `applyTransition` (status CAS)
+   *  emas, `pickedUpAt: null` sharti bilan atomik `updateMany` ishlatamiz:
+   *  ikki marta bosilsa ham faqat bittasi o'tadi.
+   * ══════════════════════════════════════════════════════════════════════
+   */
+  async pickUpOrder(auth: AuthContext, orderId: string): Promise<OrderDto> {
     const courierId = auth.activeRole.courierId;
     if (!courierId) {
       throw AppError.forbidden(ErrorCode.OUT_OF_SCOPE, 'Rolingiz kuryerga bog\'lanmagan');
@@ -1031,37 +1109,156 @@ export class OrderService {
 
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
-      select: { id: true, status: true, courierId: true, storeId: true },
+      select: { id: true, status: true, courierId: true },
     });
 
     if (!order || order.courierId !== courierId) {
       throw AppError.notFound('Buyurtma topilmadi');
     }
 
+    if ((order.status as OrderStatus) !== OrderStatus.IN_PROGRESS) {
+      throw new AppError({
+        statusCode: 409,
+        code: ErrorCode.INVALID_ORDER_TRANSITION,
+        message: 'Buyurtma holati bu amalga imkon bermaydi',
+        internalDetail: `order=${orderId} status=${order.status} (IN_PROGRESS kutilgan)`,
+      });
+    }
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const result = await tx.order.updateMany({
+        // `pickedUpAt: null` — ikki marta bosilganda ikkinchisi o'tmasin.
+        where: { id: orderId, courierId, status: OrderStatus.IN_PROGRESS, pickedUpAt: null },
+        data: { pickedUpAt: new Date() },
+      });
+
+      if (result.count === 0) {
+        throw new AppError({
+          statusCode: 409,
+          code: ErrorCode.INVALID_ORDER_TRANSITION,
+          message: 'Buyurtma allaqachon olingan yoki holati o\'zgargan',
+        });
+      }
+
+      await tx.orderStatusHistory.create({
+        data: {
+          orderId,
+          fromStatus: OrderStatus.IN_PROGRESS,
+          toStatus: OrderStatus.IN_PROGRESS,
+          changedByUserId: auth.userId,
+          note: 'Kuryer buyurtmani do\'kondan oldi',
+        },
+      });
+
+      return tx.order.findUniqueOrThrow({ where: { id: orderId }, include: ORDER_INCLUDE });
+    });
+
+    const snapshot = toOrderSnapshot(updated);
+    // Status o'zgarmadi, lekin `pickedUpAt` o'zgardi — client ro'yxatni
+    // yangilashi uchun signal yuboramiz (client fromStatus/toStatus'ga
+    // qaramaydi, shunchaki qayta yuklaydi).
+    this.realtime.statusChanged({
+      order: snapshot,
+      fromStatus: OrderStatus.IN_PROGRESS,
+      reason: 'Kuryer buyurtmani do\'kondan oldi',
+    });
+    void this.pushNotify(
+      { userId: snapshot.customerId },
+      `🚚 Kuryer buyurtmangizni (#${snapshot.orderCode}) do'kondan oldi va sizga yo'l oldi!`,
+    );
+    void this.pushNotify(
+      { storeId: snapshot.storeId },
+      `🚚 Kuryer buyurtmani (#${snapshot.orderCode}) do'kondan oldi.`,
+    );
+
+    return toOrderDto(updated, auth);
+  }
+
+  /**
+   * Kuryer buyurtmadan VOZ KECHDI (do'kondan olishdan oldin).
+   *
+   * ══════════════════════════════════════════════════════════════════════
+   *  Nega bekor emas, hovuzga qaytarish
+   *
+   *  Ilgari bu amal buyurtmani butunlay CANCELLED qilardi — mijozda ham
+   *  bekor bo'lib ketardi. Endi u buyurtmani COURIER_SEARCHING hovuziga
+   *  qaytaradi va boshqa bo'sh kuryerlarga taklif qiladi: bitta kuryerning
+   *  band bo'lishi mijozning buyurtmasini yo'q qilmasligi kerak.
+   *
+   *  Do'kondan OLINGANDAN keyin (pickedUpAt to'lgan) voz kechib bo'lmaydi —
+   *  mahsulot kuryerda, buni telefonda do'kon bilan hal qilishadi.
+   * ══════════════════════════════════════════════════════════════════════
+   */
+  async releaseOrder(auth: AuthContext, orderId: string, reason: string): Promise<OrderDto> {
+    const courierId = auth.activeRole.courierId;
+    if (!courierId) {
+      throw AppError.forbidden(ErrorCode.OUT_OF_SCOPE, 'Rolingiz kuryerga bog\'lanmagan');
+    }
+
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: { id: true, status: true, courierId: true, storeId: true, neighborhoodId: true, pickedUpAt: true },
+    });
+
+    if (!order || order.courierId !== courierId) {
+      throw AppError.notFound('Buyurtma topilmadi');
+    }
+
+    // Do'kondan olingan buyurtmadan voz kechib bo'lmaydi.
+    if (order.pickedUpAt) {
+      throw new AppError({
+        statusCode: 409,
+        code: ErrorCode.INVALID_ORDER_TRANSITION,
+        message: 'Buyurtmani do\'kondan olib bo\'lgansiz — endi bekor qila olmaysiz. Muammo bo\'lsa do\'kon bilan bog\'laning.',
+        internalDetail: `order=${orderId} pickedUpAt=${order.pickedUpAt.toISOString()}`,
+      });
+    }
+
     const current = order.status as OrderStatus;
     assertTransition({
       from: current,
-      to: OrderStatus.CANCELLED,
+      to: OrderStatus.COURIER_SEARCHING,
       actorRole: RoleName.COURIER,
       orderId,
     });
 
+    // Yangi qidiruv muddati — kuryer belgilangan vaqtda javob bermasa, fon
+    // vazifasi buyurtmani STORE_ACCEPTED ga qaytarishi uchun.
+    const timeoutMinutes = await this.settingsService.getInt(
+      SettingKey.ORDER_COURIER_ACCEPT_TIMEOUT_MINUTES,
+      order.neighborhoodId,
+    );
+    const expiresAt = new Date(Date.now() + timeoutMinutes * 60_000);
+
     const updated = await this.applyTransition({
       orderId,
       expectedStatus: current,
-      newStatus: OrderStatus.CANCELLED,
+      newStatus: OrderStatus.COURIER_SEARCHING,
       changedByUserId: auth.userId,
-      note: `Kuryer yetkazolmadi. Sabab: ${reason}`,
+      note: `Kuryer voz kechdi. Sabab: ${reason}`,
       extraData: {
-        completedAt: new Date(),
+        courierId: null,
+        expiresAt,
+        courierSearchFailedAt: null,
       },
     });
 
+    // `courierId` allaqachon `null` — voz kechgan kuryer alohida beriladi,
+    // aks holda buyurtma uning ro'yxatida osilib qolardi.
+    const snapshot = toOrderSnapshot(updated);
+    this.realtime.courierRejected(snapshot, courierId);
     this.realtime.statusChanged({
-      order: toOrderSnapshot(updated),
+      order: snapshot,
       fromStatus: current,
-      reason: `Kuryer yetkazolmadi. Sabab: ${reason}`,
+      reason: `Kuryer voz kechdi. Sabab: ${reason}`,
     });
+    void this.pushNotify(
+      { storeId: snapshot.storeId },
+      `⚠️ Kuryer buyurtmadan (#${snapshot.orderCode}) voz kechdi. Boshqa kuryer izlanmoqda. Sabab: ${reason}`,
+    );
+
+    // Voz kechilganda mahalladagi boshqa bo'sh kuryerlarga taklif yuborish.
+    void this.autoAssignCourier(updated.id, [courierId]);
 
     return toOrderDto(updated, auth);
   }
@@ -1081,13 +1278,16 @@ export class OrderService {
 
     if (!order) return false;
 
-    // Mahalladagi tumandagi barcha aktiv va onlayn kuryerlarni topamiz
+    // Mahalladagi barcha aktiv, onlayn va BAND BO'LMAGAN kuryerlarni
+    // topamiz. Band kuryer (faol buyurtmasi bor) yangi taklif olmaydi —
+    // bir vaqtda bitta buyurtma; aks holda birinchi buyurtma kechikardi.
     const couriers = await this.prisma.courier.findMany({
       where: {
         neighborhoodId: order.neighborhoodId,
         status: 'ACTIVE',
         isOnline: true,
         id: { notIn: excludeCourierIds },
+        orders: { none: { status: { in: ACTIVE_ORDER_STATUSES as OrderStatus[] } } },
       },
       select: { id: true },
     });

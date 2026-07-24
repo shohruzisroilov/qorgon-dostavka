@@ -91,6 +91,18 @@ export const TERMINAL_ORDER_STATUSES: readonly OrderStatus[] = [
   OrderStatus.CANCELLED,
 ];
 
+/**
+ * Bitta kuryer bir vaqtda nechta faol buyurtma ola oladi.
+ *
+ * MVP: bitta. Kuryer ikkinchisini olmasidan avval joriysini
+ * yakunlashi shart — aks holda birinchi buyurtma kechikadi va
+ * mijoz kuttiriladi. Bu qoida ikki joyda amal qiladi:
+ *   1. Do'kon kuryer biriktirganda (`assertAssignable`)
+ *   2. Kuryer taklifni o'zi qabul qilganda (`acceptCourierAssignment`,
+ *      tranzaksiya ichida — poyga xavfsiz)
+ */
+export const MAX_CONCURRENT_ORDERS = 1;
+
 export interface OrderDto {
   id: string;
   /** 6 xonali, mijozga ko'rsatiladi. */
@@ -123,6 +135,12 @@ export interface OrderDto {
   /** Timer shu bo'yicha hisoblanadi. Faqat kutish bosqichida to'ldirilgan. */
   expiresAt: string | null;
   confirmedAt: string | null;
+  /**
+   * Kuryer buyurtmani do'kondan olgan payt. `null` bo'lsa — hali olmagan
+   * (do'konga ketyapti) va voz kechishi mumkin; to'ldirilgan bo'lsa —
+   * endi faqat yetkazadi, bekor qila olmaydi.
+   */
+  pickedUpAt: string | null;
   completedAt: string | null;
   cancelledAt: string | null;
   /** Bekor bo'lgan bo'lsa — sababi (do'kon, mijoz yoki admin kiritgan izoh). */

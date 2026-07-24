@@ -35,6 +35,7 @@ export {
   OrderStatus,
   ACTIVE_ORDER_STATUSES,
   TERMINAL_ORDER_STATUSES,
+  MAX_CONCURRENT_ORDERS,
 } from './customer';
 
 export {
@@ -88,6 +89,7 @@ export type {
   OrderEventPayload,
   OrderStatusChangedPayload,
   OrderTimerPayload,
+  CourierPoolChangedPayload,
   BalanceChangeReasonName,
   BalanceChangedPayload,
 } from './realtime';

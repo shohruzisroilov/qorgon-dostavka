@@ -262,6 +262,15 @@ export function useLiveUpdates(params: {
             onRefresh();
             break;
 
+          case RealtimeEvent.COURIER_POOL_CHANGED:
+            // Mahalladagi takliflar o'zgardi (bittasi qabul qildi, yangisi
+            // paydo bo'ldi yoki muddati tugadi). Ro'yxatni jimgina qayta
+            // yuklaymiz — begona kuryer olgan taklif bizda osilib
+            // qolmasin. Ovoz kerak bo'lsa, `useOrderAlertLoop` uni
+            // yangilangan takliflar soni bo'yicha o'zi boshqaradi.
+            onRefresh();
+            break;
+
           case RealtimeEvent.ORDER_STATUS_CHANGED:
           case RealtimeEvent.ORDER_CREATED:
             onRefresh();

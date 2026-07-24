@@ -5,16 +5,15 @@ import { ActiveDeliveryActions } from '../src/screens/courier/ActiveDeliveryActi
 import type { OrderView } from '../src/screens/shared';
 
 /**
- * Kuryerning faol yetkazish tugmalari.
- *
- * "Oldim"/"Yo'ldaman" olib tashlandi — ular buyurtma HOLATINI
- * o'zgartirmasdi, faqat ikkita ortiqcha bosish edi. Faqat holat
- * o'zgartiradigan ikkita tugma qoladi: Yetkazdim / Yetkazolmadim.
+ * Kuryerning faol yetkazish tugmalari — ikki bosqich, `pickedUpAt` ga
+ * bog'liq:
+ *   - hali olmagan: "Do'kondan oldim" + "Voz kechish"
+ *   - olgan:        faqat "Yetkazib berdim"
  */
 
 afterEach(cleanup);
 
-const order: OrderView = {
+const baseOrder: OrderView = {
   id: 'o1',
   orderCode: '111111',
   status: OrderStatus.IN_PROGRESS,
@@ -24,14 +23,36 @@ const order: OrderView = {
 };
 
 describe('ActiveDeliveryActions', () => {
-  it('faqat Yetkazdim va Yetkazolmadim tugmalari bor', () => {
+  it('do\'kondan OLMAGAN: "Do\'kondan oldim" va "Voz kechish" bor, "Yetkazib berdim" yo\'q', () => {
     render(
-      <ActiveDeliveryActions order={order} loading={false} onDeliver={vi.fn()} onFail={vi.fn()} />,
+      <ActiveDeliveryActions
+        order={{ ...baseOrder, pickedUpAt: null }}
+        loading={false}
+        onPickup={vi.fn()}
+        onDeliver={vi.fn()}
+        onRelease={vi.fn()}
+      />,
     );
 
-    expect(screen.getByRole('button', { name: 'Yetkazdim' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Yetkazolmadim' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Oldim' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /Yo'ldaman/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Do'kondan oldim/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Voz kechish/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Yetkazib berdim/ })).toBeNull();
+  });
+
+  it('do\'kondan OLGAN: faqat "Yetkazib berdim", voz kechish tugmasi YO\'Q', () => {
+    render(
+      <ActiveDeliveryActions
+        order={{ ...baseOrder, pickedUpAt: new Date().toISOString() }}
+        loading={false}
+        onPickup={vi.fn()}
+        onDeliver={vi.fn()}
+        onRelease={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: /Yetkazib berdim/ })).toBeTruthy();
+    // Do'kondan olingandan keyin voz kechib bo'lmaydi — tugma bo'lmasligi kerak.
+    expect(screen.queryByRole('button', { name: /Voz kechish/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Do'kondan oldim/ })).toBeNull();
   });
 });

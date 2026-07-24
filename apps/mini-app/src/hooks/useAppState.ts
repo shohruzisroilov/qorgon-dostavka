@@ -303,9 +303,9 @@ const useAppState = () => {
         }),
       ),
 
-    failDelivery: (orderId: string, reason: string) =>
+    releaseDelivery: (orderId: string, reason: string) =>
       run(() =>
-        fetchApi(`/orders/${orderId}/fail`, {
+        fetchApi(`/orders/${orderId}/release`, {
           method: 'POST',
           body: JSON.stringify({ reason }),
         }),
@@ -350,6 +350,8 @@ const useAppState = () => {
       run(() => fetchApi(`/orders/${orderId}/accept`, { method: 'POST' })),
     handleCourierReject: (orderId: string) =>
       run(() => fetchApi(`/orders/${orderId}/reject-assignment`, { method: 'POST' })),
+    handleCourierPickup: (orderId: string) =>
+      run(() => fetchApi(`/orders/${orderId}/pickup`, { method: 'POST' })),
     handleCourierDeliver: (orderId: string) =>
       run(() => fetchApi(`/orders/${orderId}/deliver`, { method: 'POST' })),
     // ── API ──────────────────────────────────────────────────────────

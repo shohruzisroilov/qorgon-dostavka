@@ -10,7 +10,7 @@ const toggleOnlineSchema = z.object({
   isOnline: z.boolean(),
 });
 
-const failDeliverySchema = z.object({
+const releaseOrderSchema = z.object({
   reason: z.string().trim().min(1, 'Sababni ko\'rsating').max(500),
 });
 
@@ -92,6 +92,29 @@ export async function courierOwnerRoutes(fastify: FastifyInstance): Promise<void
   );
 
 
+  // ── POST /orders/:id/pickup — Buyurtmani do'kondan olish ────────────
+  //
+  // Shu bosqichdan keyin kuryer buyurtmadan voz kecha olmaydi (release
+  // bloklanadi). Statusni o'zgartirmaydi — `pickedUpAt` belgisini qo'yadi.
+  fastify.post(
+    '/orders/:id/pickup',
+    {
+      preHandler: [
+        fastify.requireAuth,
+        fastify.requirePermission(Permission.ORDER_UPDATE_DELIVERY_STATUS),
+      ],
+      config: {
+        rateLimit: { max: 10, timeWindow: '1 minute', keyGenerator: sessionOrIpKey },
+      },
+    },
+    async (request, reply) => {
+      const auth = getAuth(request);
+      const { id } = idParamSchema.parse(request.params);
+      const data = await fastify.orderService.pickUpOrder(auth, id);
+      return reply.send({ data });
+    },
+  );
+
   // ── POST /orders/:id/deliver — Yetkazish (Muvaffaqiyatli yakunlash) ──
   fastify.post(
     '/orders/:id/deliver',
@@ -112,20 +135,27 @@ export async function courierOwnerRoutes(fastify: FastifyInstance): Promise<void
     },
   );
 
-  // ── POST /orders/:id/fail — Yetkazolmaslik (Muvaffaqiyatsiz yakunlash) ─
+  // ── POST /orders/:id/release — Voz kechish (boshqa kuryerga qaytarish) ─
+  //
+  // Do'kondan OLISHDAN OLDIN: buyurtma bekor bo'lmaydi, balki hovuzga
+  // qaytib boshqa bo'sh kuryerlarga taklif qilinadi. Do'kondan olingandan
+  // keyin bu amal servisda bloklanadi (409).
   fastify.post(
-    '/orders/:id/fail',
+    '/orders/:id/release',
     {
       preHandler: [
         fastify.requireAuth,
         fastify.requirePermission(Permission.ORDER_UPDATE_DELIVERY_STATUS),
       ],
+      config: {
+        rateLimit: { max: 10, timeWindow: '1 minute', keyGenerator: sessionOrIpKey },
+      },
     },
     async (request, reply) => {
       const auth = getAuth(request);
       const { id } = idParamSchema.parse(request.params);
-      const { reason } = failDeliverySchema.parse(request.body);
-      const data = await fastify.orderService.failOrderDelivery(auth, id, reason);
+      const { reason } = releaseOrderSchema.parse(request.body);
+      const data = await fastify.orderService.releaseOrder(auth, id, reason);
       return reply.send({ data });
     },
   );

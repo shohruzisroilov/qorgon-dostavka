@@ -34,6 +34,14 @@ export const Audience = {
   user: (userId: string, role: RoleName | string): AudienceKey => `user:${userId}:${role}`,
   store: (storeId: string): AudienceKey => `store:${storeId}`,
   courier: (courierId: string): AudienceKey => `courier:${courierId}`,
+  /**
+   * Mahalladagi BARCHA kuryerlar — takliflar hovuzi (pool).
+   *
+   * Buyurtmaga xos kanal EMAS: bittasi taklifni qabul qilganda
+   * qolganlarga "ro'yxatni yangila" signali shu kanal orqali boradi.
+   * Payload'da hech qanday maxfiy ma'lumot yuborilmaydi.
+   */
+  courierPool: (neighborhoodId: string): AudienceKey => `courier-pool:${neighborhoodId}`,
   /** Mahalla super-adminlari. */
   neighborhood: (neighborhoodId: string): AudienceKey => `neighborhood:${neighborhoodId}`,
   /** Global adminlar. */
@@ -69,6 +77,12 @@ export function keysForConnection(identity: ConnectionIdentity): Set<AudienceKey
 
   if (identity.role === RoleName.COURIER && identity.courierId) {
     keys.add(Audience.courier(identity.courierId));
+    // O'z mahallasidagi takliflar hovuzi — bittasi qabul qilganda
+    // ro'yxatni yangilash signalini olish uchun. Mahallasiz kuryer
+    // (kamdan-kam) hovuzga kirmaydi.
+    if (identity.neighborhoodId) {
+      keys.add(Audience.courierPool(identity.neighborhoodId));
+    }
   }
 
   if (identity.role === RoleName.SUPER_ADMIN && identity.neighborhoodId) {

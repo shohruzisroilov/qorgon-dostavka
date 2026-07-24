@@ -2,7 +2,14 @@ import { useState } from 'react';
 import { Button, Field, Sheet } from '@qorgon/design';
 import type { OrderView } from '../shared';
 
-export function FailSheet({
+/**
+ * Buyurtmadan voz kechish oynasi (do'kondan olishdan oldin).
+ *
+ * Sabab do'konga yetkaziladi — u nega yangi kuryer izlash kerakligini
+ * biladi. Voz kechilgan buyurtma bekor bo'lmaydi, boshqa bo'sh
+ * kuryerlarga qaytadi.
+ */
+export function ReleaseSheet({
   order,
   loading,
   onClose,
@@ -17,18 +24,17 @@ export function FailSheet({
   const [error, setError] = useState<string | null>(null);
 
   const presets = [
-    'Mijoz qo\'ng\'iroqqa javob bermadi',
-    'Mijoz ko\'rsatilgan manzilda yo\'q',
-    'Manzil noto\'g\'ri ko\'rsatilgan',
-    'Mijoz mahsulotni olishdan voz kechdi',
     'Transportda texnik muammo yuz berdi',
+    'Do\'kongacha borishga ulgurmayman',
+    'Shoshilinch shaxsiy sabab',
+    'Do\'kon uzoq, boshqa kuryer olsin',
   ];
 
   return (
     <Sheet
       open={!!order}
-      title="Yetkazib bo'lmadi"
-      description="Buyurtma yopiladi va do'kon xabardor qilinadi."
+      title="Buyurtmadan voz kechish"
+      description="Buyurtma bekor bo'lmaydi — boshqa bo'sh kuryerlarga qaytadi."
       onClose={onClose}
       footer={
         <>
@@ -49,7 +55,7 @@ export function FailSheet({
               setReason('');
             }}
           >
-            Tasdiqlash
+            Voz kechish
           </Button>
         </>
       }
@@ -65,7 +71,7 @@ export function FailSheet({
       <Field
         label="Sabab"
         multiline
-        placeholder="Nima uchun yetkazib bo'lmadi?"
+        placeholder="Nega voz kechyapsiz?"
         value={reason}
         error={error}
         onChange={(e) => setReason(e.currentTarget.value)}

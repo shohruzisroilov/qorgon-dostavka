@@ -249,6 +249,44 @@ export class RealtimePublisher {
         data: payload,
       });
     }
+
+    this.notifyCourierPoolIfNeeded(params.order, params.fromStatus);
+  }
+
+  /**
+   * Taklif COURIER_SEARCHING holatiga KIRGAN yoki undan CHIQQAN bo'lsa,
+   * mahalladagi barcha kuryerlarga "ro'yxatni yangila" signalini yuboradi.
+   *
+   * ══════════════════════════════════════════════════════════════════════
+   *  Nega kerak
+   *
+   *  Taklif hovuzi (COURIER_SEARCHING) buyurtmasi bir vaqtda bir necha
+   *  kuryerga ko'rinadi. Bittasi qabul qilsa, buyurtma `courierId`si o'sha
+   *  kuryerga o'rnatiladi va u endi qolganlarning shaxsiy kanaliga
+   *  tegishli emas — natijada qolgan kuryerlarning ochiq ilovasida taklif
+   *  OSILIB QOLARDI. Bu signal ularni `list` ni qayta yuklashga undaydi;
+   *  buyurtma endi SEARCHING emasligi uchun ro'yxatdan yo'qoladi.
+   *
+   *  Maxfiylik: payload'da faqat `neighborhoodId` — buyurtma tafsiloti
+   *  yo'q. Har bir kuryer o'ziga tegishli ma'lumotni `list` orqali,
+   *  to'g'ri qamrov bilan oladi.
+   * ══════════════════════════════════════════════════════════════════════
+   */
+  private notifyCourierPoolIfNeeded(
+    order: OrderSnapshot,
+    fromStatus: OrderStatus | null,
+  ): void {
+    const involvesPool =
+      order.status === OrderStatus.COURIER_SEARCHING ||
+      fromStatus === OrderStatus.COURIER_SEARCHING;
+
+    if (!involvesPool) return;
+
+    this.ws.publish({
+      keys: [Audience.courierPool(order.neighborhoodId)],
+      type: RealtimeEvent.COURIER_POOL_CHANGED,
+      data: { neighborhoodId: order.neighborhoodId },
+    });
   }
 
   // ═══════════════════════════════════════════════════════════════════

@@ -69,8 +69,9 @@ export function RoleDashboard({
         onToggleOnline={() => void app.handleToggleSmena()}
         onAccept={(id) => void app.handleCourierAccept(id)}
         onReject={(id) => void app.handleCourierReject(id)}
+        onPickup={(id) => void app.handleCourierPickup(id)}
         onDeliver={(id) => void app.handleCourierDeliver(id)}
-        onFail={(id, reason) => void app.failDelivery(id, reason)}
+        onRelease={(id, reason) => void app.releaseDelivery(id, reason)}
         onOpenOrder={onOpenOrder}
       />
     );

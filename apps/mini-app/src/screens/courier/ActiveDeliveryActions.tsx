@@ -8,22 +8,33 @@ import { PhoneLink, type OrderView } from '../shared';
  * Mijoz telefoni shu yerda — kuryer buyurtmani allaqachon qabul qilgan.
  * Do'kon telefoni ham shu yerda — olib ketishda kerak bo'lishi mumkin.
  *
- * Ilgari bu yerda "Oldim"/"Yo'ldaman" degan oraliq tugmalar ham bor
- * edi — ular buyurtma HOLATINI o'zgartirmasdi, faqat tarixga eslatma
- * qo'shardi. Ikkita ortiqcha bosishdan boshqa foyda bermagani uchun
- * olib tashlandi — kuryer to'g'ridan-to'g'ri "Yetkazdim" bosadi.
+ * ══════════════════════════════════════════════════════════════════════
+ *  Ikki bosqich — `pickedUpAt` ga bog'liq:
+ *
+ *  1. HALI DO'KONDAN OLMAGAN (`pickedUpAt` yo'q): kuryer do'konga
+ *     ketyapti. "Do'kondan oldim" (asosiy) va "Voz kechish" (buyurtma
+ *     boshqa kuryerga qaytadi). Bu yagona joy voz kechish mumkin.
+ *
+ *  2. DO'KONDAN OLGAN (`pickedUpAt` bor): mahsulot kuryerda, endi faqat
+ *     "Yetkazib berdim". Voz kechish tugmasi YO'Q — muammo bo'lsa do'kon
+ *     bilan telefonda hal qilinadi.
+ * ══════════════════════════════════════════════════════════════════════
  */
 export function ActiveDeliveryActions({
   order,
   loading,
+  onPickup,
   onDeliver,
-  onFail,
+  onRelease,
 }: {
   order: OrderView;
   loading: boolean;
+  onPickup: () => void;
   onDeliver: () => void;
-  onFail: () => void;
+  onRelease: () => void;
 }) {
+  const pickedUp = Boolean(order.pickedUpAt);
+
   return (
     <div className="qd-stack" style={{ width: '100%', gap: 'var(--sp-2)' }}>
       {order.storePhone && (
@@ -90,12 +101,20 @@ export function ActiveDeliveryActions({
           gap: 'var(--sp-2)',
         }}
       >
-        <Button variant="primary" size="md" block loading={loading} onClick={onDeliver}>
-          ✅ Yetkazib berdim
-        </Button>
-        <Button variant="danger" size="sm" block onClick={onFail}>
-          ❌ Yetkaza olmadim
-        </Button>
+        {pickedUp ? (
+          <Button variant="primary" size="md" block loading={loading} onClick={onDeliver}>
+            ✅ Yetkazib berdim
+          </Button>
+        ) : (
+          <>
+            <Button variant="primary" size="md" block loading={loading} onClick={onPickup}>
+              📦 Do'kondan oldim
+            </Button>
+            <Button variant="danger" size="sm" block onClick={onRelease}>
+              ↩️ Voz kechish
+            </Button>
+          </>
+        )}
       </div>
     </div>
   );

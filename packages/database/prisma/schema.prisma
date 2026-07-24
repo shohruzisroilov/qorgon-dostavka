@@ -355,6 +355,11 @@ model Order {
   // Bosqich javobsiz tugagach yoki buyurtma bekor bo'lgach `null` ga o'tadi.
   expiresAt       DateTime?
   confirmedAt     DateTime?
+  // Kuryer buyurtmani DO'KONDAN OLGAN payt. Shundan keyin kuryer
+  // buyurtmadan voz kecholmaydi (bekor qilib bo'lmaydi) — bu vaqtgacha
+  // esa voz kechsa buyurtma boshqa kuryerlarga qaytadi. `null` — hali
+  // olinmagan (kuryer do'konga ketyapti).
+  pickedUpAt      DateTime?
   deliveredAt     DateTime?
   completedAt     DateTime?
   cancelledAt     DateTime?

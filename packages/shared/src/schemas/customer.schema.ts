@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { OrderStatus, StoreStatus } from '@qorgon/types';
+import { OrderStatus, RoleName, StoreStatus } from '@qorgon/types';
 import { paginationQuerySchema } from './pagination.schema';
 
 // ═══════════════════════════════════════════════════════════════════
@@ -110,6 +110,13 @@ export const listAllUsersQuerySchema = paginationQuerySchema.extend({
     .union([z.literal('true'), z.literal('false')])
     .transform((v) => v === 'true')
     .optional(),
+  /**
+   * Rol bo'yicha filtr. Berilsa, faqat shu rolga ega foydalanuvchilar
+   * qaytadi — sahifalash ham AYNAN shu ro'yxat bo'yicha hisoblanadi.
+   * "Super Adminlar" tab'i buni `SUPER_ADMIN` bilan chaqiradi, aks holda
+   * u barcha foydalanuvchilardan atigi bir nechtasini ko'rsatib qolardi.
+   */
+  role: z.nativeEnum(RoleName).optional(),
 });
 
 export type ListAllUsersQuery = z.infer<typeof listAllUsersQuerySchema>;

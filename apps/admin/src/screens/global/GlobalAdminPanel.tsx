@@ -123,6 +123,7 @@ export function GlobalAdminPanel({ admin, error, loading, tab, onOpenBroadcast }
             admin.setNeighborhoodModalOpen(true);
           }}
           onDelete={(id) => admin.handleDeleteNeighborhood(id)}
+          onToggleActive={admin.handleToggleNeighborhoodActive}
         />
       ),
     },
@@ -131,7 +132,7 @@ export function GlobalAdminPanel({ admin, error, loading, tab, onOpenBroadcast }
       label: 'Super Adminlar',
       children: (
         <SuperAdminsTab
-          query={admin.allUsers}
+          query={admin.superAdmins}
           onCreate={() => {
             admin.setEditingSuperAdmin(null);
             admin.setSuperAdminForm({

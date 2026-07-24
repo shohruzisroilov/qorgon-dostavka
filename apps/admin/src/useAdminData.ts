@@ -225,12 +225,25 @@ export function useAdminData(params: {
     fetchPage: (qs) => fetchApi(`/admin/neighborhoods?${qs}`),
   });
 
-  // Super adminlar ro'yxati ham shu endpoint'dan quriladi
-  // (`SuperAdminsTab` uni SUPER_ADMIN roli bo'yicha filtrlaydi).
   const allUsers = useTableQuery<GlobalUser>({
     key: 'all-users',
-    enabled: isAdmin && on('users', 'super-admins'),
+    enabled: isAdmin && on('users'),
     fetchPage: (qs) => fetchApi(`/admin/users/all?${qs}`),
+  });
+
+  // Super adminlar — AYNI endpoint, lekin `role=SUPER_ADMIN` filtri bilan.
+  //
+  // Ilgari bu ham `allUsers` edi va SUPER_ADMIN'lar frontend'da
+  // filtrlanardi. Natijada sahifalash BARCHA foydalanuvchilar bo'yicha
+  // hisoblanib, 10 kishilik sahifadan atigi bir nechta super admin
+  // ko'rinardi ("1–10 / jami 12", lekin jadvalda 1 qator). Rol filtri
+  // serverga o'tkazilgach, sahifalash faqat super adminlar bo'yicha
+  // to'g'ri hisoblanadi.
+  const superAdmins = useTableQuery<GlobalUser>({
+    key: 'super-admins',
+    enabled: isAdmin && on('super-admins'),
+    fetchPage: (qs) => fetchApi(`/admin/users/all?${qs}`),
+    initialFilters: { role: 'SUPER_ADMIN' },
   });
 
   /**
@@ -357,8 +370,22 @@ export function useAdminData(params: {
   });
 
   const deleteNeighborhoodMutation = useMutation({
-    mutationFn: async (id: string) => {
-      await fetchApi(`/admin/neighborhoods/${id}`, { method: 'DELETE' });
+    mutationFn: async (vars: { id: string; force?: boolean }) => {
+      const url = vars.force
+        ? `/admin/neighborhoods/${vars.id}?force=true`
+        : `/admin/neighborhoods/${vars.id}`;
+      await fetchApi(url, { method: 'DELETE' });
+    },
+    onError: reportError,
+    onSuccess: settle(),
+  });
+
+  const toggleNeighborhoodActiveMutation = useMutation({
+    mutationFn: async (vars: { id: string; isActive: boolean }) => {
+      await fetchApi(`/admin/neighborhoods/${vars.id}/active`, {
+        method: 'POST',
+        body: JSON.stringify({ isActive: vars.isActive }),
+      });
     },
     onError: reportError,
     onSuccess: settle(),
@@ -671,6 +698,8 @@ export function useAdminData(params: {
   /** Istalgan mutatsiya ishlayaptimi — tugmalarni bloklash uchun. */
   const actionLoading = [
     neighborhoodMutation,
+    deleteNeighborhoodMutation,
+    toggleNeighborhoodActiveMutation,
     superAdminMutation,
     removeSuperAdminMutation,
     storeMutation,
@@ -701,6 +730,7 @@ export function useAdminData(params: {
     userRoles,
     neighborhoods,
     allUsers,
+    superAdmins,
 
     // ── Jadval bo'lmagan ma'lumot ───────────────────────────────────
     globalStats: statsQuery.data ?? null,
@@ -783,19 +813,61 @@ export function useAdminData(params: {
         okButtonProps: { danger: true },
         onOk: async () => {
           try {
-            await deleteNeighborhoodMutation.mutateAsync(id);
-          } catch {
-            // Xato allaqachon `onError` orqali bannerga yozildi.
-            //
-            // Uni bu yerda YUTAMIZ, chunki `onOk` rad etilgan promise
-            // qaytarsa antd oynani OCHIQ qoldiradi — banner esa
-            // oynaning ortida ko'rinmay qolardi va foydalanuvchi
-            // "hech narsa bo'lmadi" deb o'ylardi. Oyna yopilsa,
-            // sabab (masalan "bu mahallaga 3 ta foydalanuvchi
-            // bog'langan") darhol ko'zga tashlanadi.
+            await deleteNeighborhoodMutation.mutateAsync({ id, force: false });
+          } catch (err: any) {
+            // Bog'langan ma'lumot bor (409) — do'kon/kuryer/foydalanuvchi
+            // o'chirish bilan bir xil uslub: ikkinchi tasdiqda "majburan
+            // o'chirish" taklif qilinadi. Boshqa xatolarda oyna yopilib,
+            // banner ko'rinadi (`onError` allaqachon yozgan).
+            const msg = err?.message || '';
+            if (msg.includes('bog\'langan') || msg.includes('bloklang')) {
+              modal.confirm({
+                title: 'Hammasini majburan o\'chirish',
+                content:
+                  'Ushbu mahallaga do\'kon, kuryer, buyurtma yoki foydalanuvchi bog\'langan. ' +
+                  'Ularni ham mahalla bilan birga MAJBURAN o\'chirib tashlamoqchimisiz? ' +
+                  'Buyurtma va balans tarixi ham o\'chadi — bu amalni ortga qaytarib bo\'lmaydi. ' +
+                  'Buning o\'rniga mahallani bloklashingiz mumkin.',
+                okText: 'Ha, hammasini o\'chirish',
+                cancelText: 'Bekor qilish',
+                okButtonProps: { danger: true },
+                onOk: async () => {
+                  try {
+                    await deleteNeighborhoodMutation.mutateAsync({ id, force: true });
+                  } catch {
+                    // Xato banner orqali ko'rinadi.
+                  }
+                },
+              });
+            }
           }
         },
       });
+    },
+    handleToggleNeighborhoodActive: (id: string, isActive: boolean) => {
+      // `isActive` — YANGI kutilayotgan holat. Bloklashda (false)
+      // qo'shimcha tasdiq so'raymiz: mijozlar mahallani ko'rmay qoladi.
+      if (!isActive) {
+        modal.confirm({
+          title: 'Mahallani bloklash',
+          content:
+            'Bloklangandan so\'ng bu mahalla mijozlarga ko\'rinmaydi va ' +
+            'unga yangi mijoz bog\'lana olmaydi. Do\'kon, kuryer va buyurtmalar ' +
+            'saqlanadi — keyin istalgan payt blokdan chiqarishingiz mumkin. Davom etilsinmi?',
+          okText: 'Ha, bloklash',
+          cancelText: 'Bekor qilish',
+          okButtonProps: { danger: true },
+          onOk: async () => {
+            try {
+              await toggleNeighborhoodActiveMutation.mutateAsync({ id, isActive });
+            } catch {
+              // Xato banner orqali ko'rinadi.
+            }
+          },
+        });
+        return;
+      }
+      toggleNeighborhoodActiveMutation.mutate({ id, isActive });
     },
     handleAddSuperAdmin: (e: React.FormEvent) => {
       e.preventDefault();

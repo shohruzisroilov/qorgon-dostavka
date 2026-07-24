@@ -1,6 +1,6 @@
-import { Button, Space, Tooltip } from 'antd';
+import { Button, Space, Tag, Tooltip } from 'antd';
 import type { TableProps } from 'antd';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Ban, CircleCheck, Pencil, Trash2 } from 'lucide-react';
 import { DataTable } from '../DataTable';
 import type { TableQuery } from '../../useTableQuery';
 import type { Neighborhood } from '../admin-types';
@@ -10,10 +10,12 @@ interface Props {
   onCreate: () => void;
   onEdit: (neighborhood: Neighborhood) => void;
   onDelete: (id: string) => void;
+  /** `isActive` — YANGI kutilayotgan holat (false = bloklash). */
+  onToggleActive: (id: string, isActive: boolean) => void;
 }
 
 /** Mahallalar — tizimning eng yuqori bo'linishi. */
-export function NeighborhoodsTab({ query, onCreate, onEdit, onDelete }: Props) {
+export function NeighborhoodsTab({ query, onCreate, onEdit, onDelete, onToggleActive }: Props) {
   const columns: TableProps<Neighborhood>['columns'] = [
     {
       title: 'Nomi',
@@ -27,17 +29,48 @@ export function NeighborhoodsTab({ query, onCreate, onEdit, onDelete }: Props) {
       key: 'region',
       render: (v: string | null) => v ?? <span style={{ opacity: 0.5 }}>—</span>,
     },
+    {
+      title: 'Holat',
+      dataIndex: 'isActive',
+      key: 'isActive',
+      width: 130,
+      render: (isActive: boolean) =>
+        isActive ? (
+          <Tag color="green">Faol</Tag>
+        ) : (
+          // Bloklangan mahalla mijozlarga ko'rinmaydi.
+          <Tag color="red">Bloklangan</Tag>
+        ),
+    },
 
     {
       title: 'Amallar',
       key: 'actions',
       fixed: 'right',
-      width: 100,
+      width: 140,
       render: (_, n) => (
         <Space size="small">
           <Tooltip title="Tahrirlash">
             <Button size="small" icon={<Pencil size={14} />} onClick={() => onEdit(n)} />
           </Tooltip>
+          {n.isActive ? (
+            <Tooltip title="Bloklash — mijozlarga ko'rinmaydi">
+              <Button
+                size="small"
+                danger
+                icon={<Ban size={14} />}
+                onClick={() => onToggleActive(n.id, false)}
+              />
+            </Tooltip>
+          ) : (
+            <Tooltip title="Blokdan chiqarish">
+              <Button
+                size="small"
+                icon={<CircleCheck size={14} />}
+                onClick={() => onToggleActive(n.id, true)}
+              />
+            </Tooltip>
+          )}
           <Tooltip title="O'chirish">
             <Button size="small" danger icon={<Trash2 size={14} />} onClick={() => onDelete(n.id)} />
           </Tooltip>

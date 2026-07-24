@@ -97,6 +97,11 @@ export interface Neighborhood {
   id: string;
   name: string;
   region: string | null;
+  /**
+   * `false` — mahalla bloklangan: onboarding'da mijozlarga ko'rinmaydi
+   * va unga yangi mijoz bog'lana olmaydi. Ma'lumot saqlanadi.
+   */
+  isActive: boolean;
 }
 
 export interface GlobalUserRole {

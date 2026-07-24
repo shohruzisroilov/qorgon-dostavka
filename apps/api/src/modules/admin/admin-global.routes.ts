@@ -168,17 +168,32 @@ export async function adminGlobalRoutes(fastify: FastifyInstance): Promise<void>
     { preHandler: [fastify.requireAuth, requireGlobalAdmin] },
     async (request, reply) => {
       const { id } = idParamSchema.parse(request.params);
+      // `?force=true` — admin ogohlantirishni tasdiqladi: mahalla bilan
+      // birga BARCHA bog'liq ma'lumot (do'kon, kuryer, buyurtma, balans
+      // tarixi) ham o'chiriladi. Do'kon/kuryer/foydalanuvchi o'chirish
+      // bilan bir xil "force" uslubi.
+      const { force } = z
+        .object({
+          force: z
+            .union([z.literal('true'), z.literal('false')])
+            .transform((v) => v === 'true')
+            .optional(),
+        })
+        .parse(request.query);
+
+      const exists = await fastify.prisma.neighborhood.findUnique({
+        where: { id },
+        select: { id: true },
+      });
+      if (!exists) throw AppError.notFound('Mahalla topilmadi');
 
       /*
         Mahallaga bog'langan HAMMA narsa tekshiriladi.
 
-        Ilgari bu yerda faqat `UserRole` sanalardi. Lekin `Store`,
-        `Courier` va `Order` ham `onDelete: Restrict` bilan bog'langan
-        (qarang: schema.prisma) — ya'ni do'koni bor, lekin foydalanuvchisi
-        yo'q mahallani o'chirishga urinilganda tekshiruv o'tib ketardi va
-        Prisma foreign key xatosi bilan yiqilardi. Foydalanuvchi esa 500
-        "Ichki xatolik yuz berdi" ni ko'rardi — nima qilish kerakligi
-        haqida hech qanday ma'lumotsiz.
+        `Store`, `Courier`, `Order` va `UserRole` ham `onDelete: Restrict`
+        bilan bog'langan (qarang: schema.prisma) — ya'ni do'koni bor,
+        lekin foydalanuvchisi yo'q mahallani oddiy o'chirishga urinilganda
+        Prisma foreign key xatosi bilan yiqilardi.
 
         `SystemSettings` ataylab sanalmaydi: u `onDelete: Cascade`,
         ya'ni mahalla bilan birga o'zi ham o'chadi.
@@ -197,21 +212,121 @@ export async function adminGlobalRoutes(fastify: FastifyInstance): Promise<void>
         { count: orders, label: 'buyurtma' },
       ].filter((b) => b.count > 0);
 
-      if (blockers.length > 0) {
-        // Nimaga bog'langani ANIQ aytiladi: "3 ta do'kon, 1 ta kuryer".
-        // Umumiy "o'chirib bo'lmaydi" xabari admin'ni qidiruvga majbur
-        // qilardi.
-        const detail = blockers.map((b) => `${b.count} ta ${b.label}`).join(', ');
+      // Bo'sh mahalla — to'g'ridan-to'g'ri o'chadi (force shart emas).
+      if (blockers.length === 0) {
+        await fastify.prisma.neighborhood.delete({ where: { id } });
+        return reply.code(204).send();
+      }
 
+      // Bog'langan ma'lumot bor, lekin admin hali tasdiqlagan emas —
+      // nimaga bog'langani ANIQ aytilib, 409 qaytariladi. Frontend shu
+      // xabarni ko'rsatib, "majburan o'chirish" tasdiqini so'raydi.
+      if (!force) {
+        const detail = blockers.map((b) => `${b.count} ta ${b.label}`).join(', ');
         return reply.code(409).send({
           message:
             `Bu mahallani o'chirib bo'lmaydi — unga ${detail} bog'langan. ` +
-            'Avval ularni boshqa mahallaga ko\'chiring yoki o\'chiring.',
+            "Buning o'rniga mahallani bloklang yoki hammasini majburan o'chiring.",
         });
       }
 
-      await fastify.prisma.neighborhood.delete({ where: { id } });
+      /*
+        ── MAJBURAN (force) O'CHIRISH ──────────────────────────────────
+
+        Kaskad TARTIBI muhim: `onDelete: Restrict` bog'lanishlar qo'lda,
+        to'g'ri ketma-ketlikda o'chirilishi shart. `Cascade`/`SetNull`
+        bo'lganlar (OrderStatusHistory, InviteCode, SystemSettings, va
+        boshqa balans tranzaksiyalarining `relatedOrderId`si) DB darajasida
+        O'ZI ergashadi — ularni bu yerda sanash shart emas.
+
+        Tartib (har biri o'zidan keyingisini bloklaydi):
+          BalanceTransaction → Balance → Order → UserRole
+          → Store → Courier → Neighborhood
+      */
+      const [storeRows, courierRows] = await Promise.all([
+        fastify.prisma.store.findMany({ where: { neighborhoodId: id }, select: { id: true } }),
+        fastify.prisma.courier.findMany({ where: { neighborhoodId: id }, select: { id: true } }),
+      ]);
+      const storeIds = storeRows.map((s) => s.id);
+      const courierIds = courierRows.map((c) => c.id);
+
+      // Do'kon/kuryer bo'lmasa balans ham bo'lmaydi — so'rovni umuman
+      // yubormaymiz (bo'sh `OR` noaniqligidan qochamiz).
+      const balanceOr = [
+        storeIds.length ? { storeId: { in: storeIds } } : undefined,
+        courierIds.length ? { courierId: { in: courierIds } } : undefined,
+      ].filter(Boolean) as Prisma.BalanceWhereInput[];
+
+      const balanceRows = balanceOr.length
+        ? await fastify.prisma.balance.findMany({
+            where: { OR: balanceOr },
+            select: { id: true },
+          })
+        : [];
+      const balanceIds = balanceRows.map((b) => b.id);
+
+      await fastify.prisma.$transaction(async (tx) => {
+        // 1) Balans tranzaksiyalari (Balance'ni Restrict qiladi).
+        if (balanceIds.length) {
+          await tx.balanceTransaction.deleteMany({ where: { balanceId: { in: balanceIds } } });
+        }
+        // 2) Balanslar (Store/Courier'ni Restrict qiladi).
+        if (balanceIds.length) {
+          await tx.balance.deleteMany({ where: { id: { in: balanceIds } } });
+        }
+        // 3) Buyurtmalar (Store'ni va Neighborhood'ni Restrict qiladi).
+        //    `neighborhoodId` odatda do'kon mahallasiga teng, lekin
+        //    `storeId` bo'yicha ham qamraymiz — do'kon o'chishidan oldin
+        //    unga bog'liq har qanday buyurtma ketishi kafolatlansin.
+        await tx.order.deleteMany({
+          where: {
+            OR: [
+              { neighborhoodId: id },
+              storeIds.length ? { storeId: { in: storeIds } } : undefined,
+            ].filter(Boolean) as any,
+          },
+        });
+        // 4) Rol biriktirmalari (Neighborhood'ni Restrict qiladi).
+        //    Foydalanuvchi (User) yozuvining O'ZI qolaveradi — faqat shu
+        //    mahalladagi roli olib tashlanadi.
+        await tx.userRole.deleteMany({ where: { neighborhoodId: id } });
+        // 5) Do'konlar (InviteCode'lar Cascade bilan ergashadi).
+        await tx.store.deleteMany({ where: { neighborhoodId: id } });
+        // 6) Kuryerlar (InviteCode'lar Cascade bilan ergashadi).
+        await tx.courier.deleteMany({ where: { neighborhoodId: id } });
+        // 7) Mahallaning o'zi (SystemSettings Cascade bilan ergashadi).
+        await tx.neighborhood.delete({ where: { id } });
+      });
+
       return reply.code(204).send();
+    },
+  );
+
+  // ── MAHALLANI BLOKLASH / BLOKDAN CHIQARISH ─────────────────────────
+  //
+  // `isActive=false` — mahalla vaqtincha o'chiriladi: onboarding'da
+  // mijozlarga KO'RINMAYDI (mini-app `/neighborhoods?isActive=true`
+  // so'raydi) va unga yangi mijoz bog'lana olmaydi (`assertActive`).
+  // Ma'lumot (do'kon, kuryer, buyurtma) saqlanadi — o'chirishdan farqli
+  // o'laroq, blok qaytariladigan amal.
+  fastify.post(
+    '/admin/neighborhoods/:id/active',
+    { preHandler: [fastify.requireAuth, requireGlobalAdmin] },
+    async (request, reply) => {
+      const { id } = idParamSchema.parse(request.params);
+      const { isActive } = z.object({ isActive: z.boolean() }).parse(request.body);
+
+      const exists = await fastify.prisma.neighborhood.findUnique({
+        where: { id },
+        select: { id: true },
+      });
+      if (!exists) throw AppError.notFound('Mahalla topilmadi');
+
+      const updated = await fastify.prisma.neighborhood.update({
+        where: { id },
+        data: { isActive },
+      });
+      return reply.send({ data: updated });
     },
   );
 
@@ -472,6 +587,12 @@ export async function adminGlobalRoutes(fastify: FastifyInstance): Promise<void>
       const where: Prisma.UserWhereInput = {};
 
       if (query.isBlocked !== undefined) where.isBlocked = query.isBlocked;
+
+      // Rol filtri — berilsa, sahifalash ham AYNAN shu rolga ega
+      // foydalanuvchilar bo'yicha hisoblanadi (yagona `userRole` orqali).
+      if (query.role) {
+        where.userRole = { role: { name: query.role } };
+      }
 
       if (query.search) {
         where.OR = [

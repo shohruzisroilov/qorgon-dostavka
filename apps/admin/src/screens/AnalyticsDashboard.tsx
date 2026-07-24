@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Card, Table, Tag, Alert, Row, Col, Statistic, Button, message, Spin } from 'antd';
+import { App, Card, Table, Tag, Alert, Row, Col, Statistic, Button, Spin } from 'antd';
 import {
   AreaChart,
   Area,
@@ -49,6 +49,8 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 }) => {
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  // Kontekst versiyasi — xato toast'i qorong'u mavzuda chiqsin (App.tsx izohi).
+  const { message } = App.useApp();
 
   const fetchAnalytics = async () => {
     setLoading(true);

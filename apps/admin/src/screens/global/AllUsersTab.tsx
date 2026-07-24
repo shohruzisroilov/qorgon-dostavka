@@ -1,4 +1,4 @@
-import { Button, Space, Tag, Tooltip, Modal, Input, message } from 'antd';
+import { App, Button, Space, Tag, Tooltip, Input } from 'antd';
 import type { TableProps } from 'antd';
 import { ShieldAlert, ShieldCheck, Key, Trash2 } from 'lucide-react';
 import { formatPhone } from '@qorgon/shared';
@@ -14,9 +14,14 @@ interface Props {
 }
 
 export function AllUsersTab({ query, onToggleBlock, onResetPassword, onDelete }: Props) {
+  // Statik `Modal`/`message` o'rniga kontekst versiyasi — aks holda
+  // oynalar va toast'lar ConfigProvider qorong'u mavzusini KO'RMAY,
+  // oq uslubda chiqadi (qarang: App.tsx izohi).
+  const { modal, message } = App.useApp();
+
   const handleResetPasswordClick = (user: GlobalUser) => {
     let passwordVal = '';
-    Modal.confirm({
+    modal.confirm({
       title: `${user.firstName} uchun parolni o'zgartirish`,
       content: (
         <div style={{ marginTop: 16 }}>
@@ -147,7 +152,7 @@ export function AllUsersTab({ query, onToggleBlock, onResetPassword, onDelete }:
               danger={!user.isBlocked}
               icon={user.isBlocked ? <ShieldCheck size={14} /> : <ShieldAlert size={14} />}
               onClick={() => {
-                Modal.confirm({
+                modal.confirm({
                   title: user.isBlocked ? "Foydalanuvchini faollashtirish" : "Foydalanuvchini bloklash",
                   content: user.isBlocked
                     ? "Ushbu foydalanuvchining blok holatini bekor qilib, tizimga kirishiga ruxsat bermoqchimisiz?"

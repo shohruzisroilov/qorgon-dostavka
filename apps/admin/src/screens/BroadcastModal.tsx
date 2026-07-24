@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, Form, Input, Select, Button, message } from 'antd';
+import { App, Modal, Form, Input, Select, Button } from 'antd';
 
 const IconSend = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
@@ -22,6 +22,8 @@ export const BroadcastModal: React.FC<BroadcastModalProps> = ({
 }) => {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
+  // Kontekst versiyasi — toast qorong'u mavzuda chiqsin (App.tsx izohi).
+  const { message } = App.useApp();
 
   const handleSubmit = async () => {
     try {

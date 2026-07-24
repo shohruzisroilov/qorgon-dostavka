@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Input, Button, message } from 'antd';
+import { App, Input, Button } from 'antd';
 import { ImagePlus, X } from 'lucide-react';
 import { PhoneInput } from '../inputs';
 import { Field, Modal } from '../ui';
@@ -44,6 +44,8 @@ export function StoreFormModal({
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  // Kontekst versiyasi — validatsiya toast'i qorong'u mavzuda chiqsin.
+  const { message } = App.useApp();
 
   // Tanlangan fayl uchun ko'rinish — eskisi almashtirilganda tozalanadi
   // (aks holda brauzer xotirasida ishlatilmagan URL osilib qoladi).

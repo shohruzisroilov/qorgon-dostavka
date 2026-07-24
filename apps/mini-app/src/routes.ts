@@ -11,6 +11,7 @@ export const Routes = {
   orderDetails: (orderId: string) => `/orders/${orderId}`,
   history: '/history',
   balance: '/balance',
+  earnings: '/earnings',
   profile: '/profile',
   editProfile: '/profile/edit',
   invite: '/invite',
@@ -25,4 +26,5 @@ export const TAB_ROUTES: readonly string[] = [
   Routes.history,
   Routes.profile,
   Routes.balance,
+  Routes.earnings,
 ];

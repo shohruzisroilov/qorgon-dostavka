@@ -45,6 +45,8 @@ export interface ProfileScreenProps {
   onEdit: () => void;
   onOpenInvite: () => void;
   onOpenBalance?: () => void;
+  /** Daromad/savdo statistikasi — faqat kuryer va do'konda ko'rinadi. */
+  onOpenEarnings?: () => void;
 }
 
 export function ProfileScreen({
@@ -59,6 +61,7 @@ export function ProfileScreen({
   onEdit,
   onOpenInvite,
   onOpenBalance,
+  onOpenEarnings,
 }: ProfileScreenProps) {
   if (error) {
     return (
@@ -151,6 +154,11 @@ export function ProfileScreen({
         <Button block onClick={onOpenInvite}>
           Taklif kodini kiritish
         </Button>
+        {onOpenEarnings && (
+          <Button block onClick={onOpenEarnings}>
+            {activeRole === 'STORE_OWNER' ? 'Savdo statistikasi' : 'Daromadim'}
+          </Button>
+        )}
         {onOpenBalance && (
           <Button block onClick={onOpenBalance}>
             Balans

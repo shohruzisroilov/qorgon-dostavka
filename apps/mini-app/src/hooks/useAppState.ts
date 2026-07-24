@@ -129,6 +129,28 @@ const useAppState = () => {
     },
   });
 
+  /**
+   * Daromad/savdo statistikasi — kunlik/oylik/yillik.
+   *
+   * Kuryer va do'kon endpointlari turli kalit qaytaradi (`earnings` va
+   * `revenue`), shuning uchun bu yerda yagona shaklga (`amount`)
+   * keltiramiz — ekran ikkala rol uchun bir xil bo'ladi.
+   */
+  const analyticsQuery = useQuery({
+    queryKey: ['app', 'analytics', role],
+    enabled: (isStoreOwner || isCourier) && Boolean(session),
+    queryFn: async () => {
+      const res = await fetchApi(isStoreOwner ? '/store/analytics' : '/courier/analytics');
+      const d = res.data;
+      if (!d) return null;
+      const pick = (p: { count?: number; earnings?: string; revenue?: string } | undefined) => ({
+        count: p?.count ?? 0,
+        amount: p?.earnings ?? p?.revenue ?? '0',
+      });
+      return { today: pick(d.today), month: pick(d.month), year: pick(d.year) };
+    },
+  });
+
   // ── Real-time ─────────────────────────────────────────────────────
   const { realtimeStatus, liveNotification, setLiveNotification, orderTimers } = useLiveUpdates({
     accessToken: session?.accessToken ?? null,
@@ -258,6 +280,10 @@ const useAppState = () => {
     loadMoreTransactions: () => void historyQuery.fetchNextPage(),
 
     couriers: couriersQuery.data ?? [],
+
+    analytics: analyticsQuery.data ?? null,
+    analyticsLoading: analyticsQuery.isLoading,
+    analyticsError: analyticsQuery.error instanceof Error ? analyticsQuery.error.message : null,
 
     // holat
     actionLoading,

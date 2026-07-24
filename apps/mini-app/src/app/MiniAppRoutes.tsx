@@ -6,6 +6,7 @@ import { Routes, TAB_ROUTES } from '../routes';
 import { confirmAction } from '../telegram/telegram';
 import { OrderHistory } from '../screens/OrderHistory';
 import { BalanceScreen } from '../screens/BalanceScreen';
+import { EarningsScreen } from '../screens/EarningsScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { EditProfileScreen } from '../screens/EditProfileScreen';
 import { InviteCodeScreen } from '../screens/InviteCodeScreen';
@@ -138,6 +139,20 @@ export function MiniAppRoutes() {
         />
 
         <Route
+          path={Routes.earnings}
+          element={
+            <EarningsScreen
+              mode={app.isStoreOwner ? 'store' : 'courier'}
+              stats={app.analytics}
+              loading={app.analyticsLoading}
+              error={app.analyticsError}
+              onBack={goBack}
+              onRetry={() => window.location.reload()}
+            />
+          }
+        />
+
+        <Route
           path={Routes.profile}
           element={
             <ProfileScreen
@@ -168,6 +183,8 @@ export function MiniAppRoutes() {
               onEdit={() => navigate(Routes.editProfile)}
               onOpenInvite={() => navigate(Routes.invite)}
               onOpenBalance={app.isCustomer ? undefined : () => navigate(Routes.balance)}
+              // Daromad/savdo statistikasi — faqat kuryer va do'kon egasida.
+              onOpenEarnings={app.isCustomer ? undefined : () => navigate(Routes.earnings)}
             />
           }
         />

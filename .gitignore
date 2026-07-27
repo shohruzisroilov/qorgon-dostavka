@@ -21,3 +21,6 @@ apps/api/uploads/
 
 # Claude Code — shaxsiy sozlamalar
 .claude/settings.local.json
+
+# Skill skriptlari ishga tushganda hosil bo'ladigan Python cache
+__pycache__/

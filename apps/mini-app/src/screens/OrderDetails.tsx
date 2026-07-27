@@ -13,7 +13,8 @@ import {
   StatusBadge,
   statusLabel,
 } from '@qorgon/design';
-import { OrderLiveTracker, PhoneLink, type OrderView } from './shared';
+import { Bike, ShoppingBasket, Wallet } from 'lucide-react';
+import { OrderLiveTracker, PhoneLink, moneyRowLabel, type OrderView } from './shared';
 import { useBackButton } from '../telegram/useTelegramButtons';
 
 export interface OrderHistoryEntry {
@@ -109,11 +110,17 @@ export function OrderDetails({
           <Card>
             <div className="qd-stack" style={{ gap: 8 }}>
               <div className="qd-spread">
-                <span className="qd-muted">🛒 Mahsulotlar summasi:</span>
+                <span className="qd-muted" style={moneyRowLabel}>
+                  <ShoppingBasket size={14} strokeWidth={2} aria-hidden />
+                  Mahsulotlar summasi:
+                </span>
                 <strong>{formatMoney(order.subtotalAmount)} so'm</strong>
               </div>
               <div className="qd-spread">
-                <span className="qd-muted">🚴 Dastavka haqqi:</span>
+                <span className="qd-muted" style={moneyRowLabel}>
+                  <Bike size={14} strokeWidth={2} aria-hidden />
+                  Dastavka haqqi:
+                </span>
                 <strong>{formatMoney(order.deliveryFee)} so'm</strong>
               </div>
               <div
@@ -127,7 +134,10 @@ export function OrderDetails({
                   color: 'var(--brand)',
                 }}
               >
-                <span>💳 Jami to'lov:</span>
+                <span style={moneyRowLabel}>
+                  <Wallet size={15} strokeWidth={2} aria-hidden />
+                  Jami to'lov:
+                </span>
                 <span>{formatMoney(order.totalAmount)} so'm</span>
               </div>
             </div>
@@ -138,7 +148,7 @@ export function OrderDetails({
       {order.status === OrderStatus.CANCELLED && (order.cancelReason || order.history?.find(h => h.toStatus === OrderStatus.CANCELLED)?.note) && (
         <Section title="Bekor qilish sababi">
           <Card attention>
-            <p style={{ fontSize: 'var(--text-body)', color: 'var(--err, #ef4444)', margin: 0, fontWeight: 500 }}>
+            <p style={{ fontSize: 'var(--text-body)', color: 'var(--stop)', margin: 0, fontWeight: 500 }}>
               {order.cancelReason || order.history?.find(h => h.toStatus === OrderStatus.CANCELLED)?.note}
             </p>
           </Card>

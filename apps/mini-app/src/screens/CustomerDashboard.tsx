@@ -203,7 +203,7 @@ export function CustomerDashboard({
                         {activeOrder
                           ? 'Joriy buyurtmangiz bor'
                           : store.isOpen
-                          ? '🛒 Buyurtma berish'
+                          ? 'Buyurtma berish'
                           : 'Do\'kon hozir yopiq'}
                       </Button>
                     </div>

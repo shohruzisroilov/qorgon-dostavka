@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Layout, Menu, Button, Avatar } from 'antd';
+import { Bell, X } from 'lucide-react';
 import { useNavigate, useLocation, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import { useAdminData } from '../useAdminData';
@@ -109,7 +110,7 @@ export default function AdminApp() {
       ];
 
   return (
-    <Layout style={{ minHeight: '100vh', background: '#08090a' }}>
+    <Layout style={{ minHeight: '100vh', background: 'var(--surface-sunken)' }}>
       {notification && (
         <RealtimeBanner message={notification} onClose={() => setNotification(null)} />
       )}
@@ -140,8 +141,8 @@ export default function AdminApp() {
         }}
         className={menuOverlayOpen ? 'admin-sider admin-sider--overlay' : 'admin-sider'}
         style={{
-          background: '#08090a',
-          borderRight: '1px solid #222634',
+          background: 'var(--surface-sunken)',
+          borderRight: '1px solid var(--border)',
           zIndex: 1001,
         }}
       >
@@ -152,7 +153,7 @@ export default function AdminApp() {
               fontSize: 16,
               fontWeight: 800,
               margin: 0,
-              background: 'linear-gradient(135deg, #1e88e5, #6ab7ff)',
+              background: 'linear-gradient(135deg, var(--brand), var(--go-ink))',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
             }}>
@@ -178,15 +179,16 @@ export default function AdminApp() {
           </div>
 
           {/* Profil va Chiqish */}
-          <div style={{ borderTop: '1px solid #222634', paddingTop: 16, marginTop: 'auto' }}>
+          <div style={{ borderTop: '1px solid var(--border)', paddingTop: 16, marginTop: 'auto' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 8px 16px 8px' }}>
-              <Avatar icon={<IconUser />} style={{ backgroundColor: '#1e88e5' }} />
+              {/* Ichida oq ikonka turadi — `--brand-solid`, `--brand` emas. */}
+              <Avatar icon={<IconUser />} style={{ backgroundColor: 'var(--brand-solid)' }} />
               <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-                <span style={{ fontSize: 13, fontWeight: 600, color: '#fafafa', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
+                <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink)', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
                   {session?.user.firstName}
                 </span>
                 {session?.role?.neighborhoodName && (
-                  <span style={{ fontSize: 11, color: 'rgba(255, 255, 255, 0.45)', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
+                  <span style={{ fontSize: 11, color: 'var(--ink-muted)', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
                     {session.role.neighborhoodName}
                   </span>
                 )}
@@ -217,11 +219,11 @@ export default function AdminApp() {
           uni ichidagi eng keng elementdan (masalan jadval) kichrayishga
           qo'ymaydi va butun sahifa gorizontal siljiydi. Nolga tushirish
           jadvalning O'ZI siljishiga imkon beradi. */}
-      <Layout style={{ background: '#08090a', minWidth: 0 }}>
+      <Layout style={{ background: 'var(--surface-sunken)', minWidth: 0 }}>
         <Content className="admin-content">
           {admin.initialLoading ? (
-            <div className="loading-state" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '100px 0', color: 'rgba(255,255,255,0.45)' }}>
-              <span style={{ display: 'inline-block', animation: 'spin 1.5s linear infinite' }}>
+            <div className="loading-state" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '100px 0', color: 'var(--ink-muted)' }}>
+              <span style={{ display: 'inline-block', animation: 'qd-spin 1.5s linear infinite' }}>
                 <IconRefresh />
               </span>
               <p style={{ marginTop: '12px' }}>Yuklanmoqda...</p>
@@ -403,18 +405,38 @@ function RealtimeBanner({ message, onClose }: { message: string; onClose: () => 
         top: '16px',
         left: '16px',
         right: '16px',
-        background: '#18181b',
-        border: '1px solid #27272a',
+        background: 'var(--surface-raised)',
+        border: '1px solid var(--border-strong)',
         padding: '16px',
         borderRadius: '6px',
         zIndex: 2000,
         boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
       }}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <p style={{ fontWeight: 600, color: '#fafafa', fontSize: '14px', margin: 0 }}>🔔 {message}</p>
-        <button onClick={onClose} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'rgba(255, 255, 255, 0.45)' }}>
-          ✕
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+        <p style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600, color: 'var(--ink)', fontSize: '14px', margin: 0 }}>
+          <Bell size={16} strokeWidth={2} aria-hidden style={{ flex: '0 0 auto', color: 'var(--brand)' }} />
+          {message}
+        </p>
+        {/* Ikonka-tugmaga nom kerak: ekran o'quvchi "✕" ni o'qiy olmaydi. */}
+        <button
+          onClick={onClose}
+          aria-label="Bildirishnomani yopish"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            /* 44px — barmoq uchun minimal maydon (WCAG 2.5.5). */
+            width: 44,
+            height: 44,
+            flex: '0 0 auto',
+            background: 'transparent',
+            border: 'none',
+            cursor: 'pointer',
+            color: 'var(--ink-muted)',
+          }}
+        >
+          <X size={18} strokeWidth={2} aria-hidden />
         </button>
       </div>
     </div>

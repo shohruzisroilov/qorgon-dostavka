@@ -19,8 +19,8 @@ interface Props {
 export function BalanceAdjustModal({ target, form, setForm, loading, onSubmit, onClose }: Props) {
   return (
     <Modal title="Balansni o'zgartirish" onClose={onClose} onSubmit={onSubmit}>
-      <p style={{ fontSize: '14px', color: 'rgba(255,255,255,0.45)', marginBottom: '16px' }}>
-        Ega: <strong style={{ color: '#e4e4e7' }}>{target.ownerName}</strong>
+      <p style={{ fontSize: '14px', color: 'var(--ink-muted)', marginBottom: '16px' }}>
+        Ega: <strong style={{ color: 'var(--ink)' }}>{target.ownerName}</strong>
       </p>
 
       <Field label="Summa">

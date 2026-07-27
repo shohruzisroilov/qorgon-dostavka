@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App as AntApp, ConfigProvider, theme } from 'antd';
 import uzUZ from 'antd/locale/uz_UZ';
+import { fonts, palette, radius } from '@qorgon/design/palette';
 import { AuthProvider, useAuth } from './AuthContext';
 import { LoginScreen } from './LoginScreen';
 import AdminApp from './screens/AdminApp';
@@ -80,25 +81,34 @@ function Root() {
  *  AntD komponentlarini qorong'i fonga qo'yish ko'zni qamashtiradi va
  *  ikkita bir-biriga yopishmaydigan uslub hosil qiladi.
  *
- *  Ranglar `admin.css` dagi CSS o'zgaruvchilari bilan bir xil
- *  qiymatlarga sozlangan — shunda AntD tugmasi bilan mavjud tugma
- *  yonma-yon turganda farq sezilmaydi.
+ *  Ranglar `@qorgon/design` palitrasidan keladi.
+ *
+ *  Ilgari ular shu yerda qo'lda yozilgan edi va `tokens.css` dagi
+ *  qiymatlar bilan mos EMAS edi (masalan `colorBgContainer: '#12141a'`
+ *  vs `--surface: #12151e`). AntD kartasi bilan o'z kartamiz yonma-yon
+ *  turganda fon rangi sezilarli darajada farq qilardi.
+ *
+ *  `ConfigProvider` JavaScript obyektini kutadi va CSS o'zgaruvchisini
+ *  o'qiy olmaydi — shuning uchun bu yagona joyda `palette` ishlatiladi.
  * ══════════════════════════════════════════════════════════════════════
  */
 const antTheme = {
   algorithm: theme.darkAlgorithm,
   token: {
-    colorPrimary: '#1e88e5',
-    colorSuccess: '#10b981',
-    colorError: '#ef4444',
-    colorWarning: '#f59e0b',
-    colorBgBase: '#08090a',
-    colorBgContainer: '#12141a',
-    colorBorder: '#222634',
-    colorTextBase: '#f8fafc',
-    borderRadius: 8,
-    fontFamily:
-      "Inter, system-ui, -apple-system, sans-serif",
+    colorPrimary: palette.brandSolid,
+    colorSuccess: palette.done,
+    colorError: palette.stop,
+    colorWarning: palette.wait,
+    colorBgBase: palette.surfaceSunken,
+    colorBgContainer: palette.surface,
+    colorBorder: palette.border,
+    colorTextBase: palette.ink,
+    borderRadius: radius.sm,
+    fontFamily: fonts.body,
+    /* AntD sukut bo'yicha 32px beradi — barmoq uchun juda kichik.
+       40px kompyuterda ham qulay, ≤992px da esa admin.css uni 44px ga
+       ko'taradi. */
+    controlHeight: 40,
   },
 };
 

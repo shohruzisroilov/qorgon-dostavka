@@ -1,8 +1,27 @@
-import { useState, type MouseEvent, type ReactNode } from 'react';
+import { useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import {
+  Bike,
+  Check,
+  ChefHat,
+  MapPin,
+  PackageCheck,
+  Send,
+  ShoppingBasket,
+  Truck,
+  Wallet,
+  X,
+} from 'lucide-react';
 import { OrderStatus } from '@qorgon/types';
 import { formatMoney, formatPhone } from '@qorgon/shared';
 import { Button, Card, Countdown, OrderCode, StatusBadge } from '@qorgon/design';
 import type { RealtimeStatus } from '../hooks/useRealtime';
+
+/** Pul qatori yorlig'i: ikonka matn bilan bir chiziqda tursin. */
+export const moneyRowLabel: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 6,
+};
 
 /**
  * Ekranlar orasida takrorlanadigan qismlar.
@@ -82,7 +101,7 @@ export function AppTop({
           width: 44,
           height: 44,
           borderRadius: '50%',
-          background: 'linear-gradient(135deg, #1e88e5 0%, #0d47a1 100%)',
+          background: 'var(--brand-gradient)',
           color: 'var(--brand-contrast)',
           display: 'grid',
           placeItems: 'center',
@@ -98,7 +117,8 @@ export function AppTop({
           <h1 className="app-top__greeting" style={{ margin: 0, fontSize: 'var(--text-display-md)' }}>{greeting}</h1>
           {subtitle && (
             <p className="app-top__sub" style={{ margin: '2px 0 0', display: 'flex', alignItems: 'center', gap: 4 }}>
-              <span style={{ fontSize: '11px', opacity: 0.85 }}>📍</span> {subtitle}
+              <MapPin size={13} strokeWidth={2} aria-hidden style={{ flexShrink: 0 }} />
+              {subtitle}
             </p>
           )}
         </div>
@@ -144,7 +164,7 @@ export function ShiftControl({
               height: 10,
               borderRadius: '50%',
               flexShrink: 0,
-              background: active ? 'var(--done, #10b981)' : 'var(--ink-muted)',
+              background: active ? 'var(--done)' : 'var(--ink-muted)',
               boxShadow: active ? '0 0 0 4px rgba(16, 185, 129, 0.2)' : 'none',
               animation: active ? 'qd-pulse-live 2s infinite ease-in-out' : 'none',
             }}
@@ -241,17 +261,21 @@ export function ActionErrorBanner({
         onClick={onDismiss}
         aria-label="Yopish"
         style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          /* 44px — barmoq uchun minimal maydon (WCAG 2.5.5). */
+          width: 44,
+          height: 44,
+          margin: '-10px -10px -10px 0',
           background: 'none',
           border: 'none',
           color: 'inherit',
-          font: 'inherit',
-          fontWeight: 700,
-          padding: '0 var(--sp-1)',
           cursor: 'pointer',
           flexShrink: 0,
         }}
       >
-        ✕
+        <X size={18} strokeWidth={2.5} aria-hidden />
       </button>
     </div>
   );
@@ -315,12 +339,21 @@ export function OrderLiveTracker({
   status: OrderStatus;
   expiresAt?: string | null;
 }) {
+  /**
+   * Bosqich ikonkalari — SVG, emoji EMAS.
+   *
+   * Emoji har platformada boshqacha chiziladi (Android, iOS va Telegram
+   * Desktop uchtasida uch xil), `currentColor` ga bo'ysunmaydi va
+   * o'lchamini token bilan boshqarib bo'lmaydi. Buyurtma bosqichi —
+   * mijoz eng ko'p qaraydigan element, shuning uchun u har joyda bir xil
+   * ko'rinishi kerak.
+   */
   const steps = [
-    { key: 'WAITING_FOR_STORE', title: 'Yuborildi', icon: '📩' },
-    { key: 'STORE_ACCEPTED', title: 'Tayyorlanmoqda', icon: '🍳' },
-    { key: 'COURIER_ASSIGNED', title: 'Kuryerda', icon: '🚴' },
-    { key: 'IN_PROGRESS', title: 'Yo\'lda', icon: '🚚' },
-    { key: 'COMPLETED', title: 'Yetkazildi', icon: '✅' },
+    { key: 'WAITING_FOR_STORE', title: 'Yuborildi', Icon: Send },
+    { key: 'STORE_ACCEPTED', title: 'Tayyorlanmoqda', Icon: ChefHat },
+    { key: 'COURIER_ASSIGNED', title: 'Kuryerda', Icon: Bike },
+    { key: 'IN_PROGRESS', title: 'Yo\'lda', Icon: Truck },
+    { key: 'COMPLETED', title: 'Yetkazildi', Icon: PackageCheck },
   ];
 
   const getStepIndex = (s: OrderStatus) => {
@@ -385,6 +418,7 @@ export function OrderLiveTracker({
         {steps.map((step, idx) => {
           const isPassed = currentIdx > idx;
           const isCurrent = currentIdx === idx;
+          const StepIcon = step.Icon;
 
           return (
             <div
@@ -403,29 +437,32 @@ export function OrderLiveTracker({
                   width: isCurrent ? 26 : 22,
                   height: isCurrent ? 26 : 22,
                   borderRadius: '50%',
-                  background: isCurrent
-                    ? 'var(--brand)'
-                    : isPassed
-                    ? 'var(--brand)'
+                  /* Ichida oq ikonka turadi — `--brand-solid`. */
+                  background: isCurrent || isPassed
+                    ? 'var(--brand-solid)'
                     : 'var(--surface-raised)',
                   border: isCurrent
                     ? '2px solid var(--surface)'
                     : isPassed
-                    ? '2px solid var(--brand)'
+                    ? '2px solid var(--brand-solid)'
                     : '2px solid var(--border)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: isCurrent ? 12 : 10,
-                  color: isCurrent || isPassed ? '#ffffff' : 'var(--ink-muted)',
+                  color: isCurrent || isPassed ? 'var(--brand-contrast)' : 'var(--ink-muted)',
                   transition: 'all 0.3s ease',
                 }}
               >
-                {isPassed ? '✓' : step.icon}
+                {isPassed ? (
+                  <Check size={isCurrent ? 14 : 12} strokeWidth={3} aria-hidden />
+                ) : (
+                  <StepIcon size={isCurrent ? 14 : 12} strokeWidth={2.5} aria-hidden />
+                )}
               </div>
               <span
                 style={{
-                  fontSize: '10px',
+                  /* 10px edi — bosqich nomi, o'qilishi shart. */
+                  fontSize: '11px',
                   fontWeight: isCurrent ? 700 : 500,
                   color: isCurrent ? 'var(--brand)' : isPassed ? 'var(--ink)' : 'var(--ink-muted)',
                 }}
@@ -510,11 +547,17 @@ export function OrderCard({
             }}
           >
             <div className="qd-spread" style={{ marginBottom: 2 }}>
-              <span>🛒 Mahsulotlar:</span>
+              <span style={moneyRowLabel}>
+                <ShoppingBasket size={14} strokeWidth={2} aria-hidden />
+                Mahsulotlar:
+              </span>
               <span>{formatMoney(order.subtotalAmount)} so'm</span>
             </div>
             <div className="qd-spread" style={{ marginBottom: 2 }}>
-              <span>🚴 Dastavka haqqi:</span>
+              <span style={moneyRowLabel}>
+                <Bike size={14} strokeWidth={2} aria-hidden />
+                Dastavka haqqi:
+              </span>
               <span>{formatMoney(order.deliveryFee)} so'm</span>
             </div>
             <div
@@ -527,14 +570,17 @@ export function OrderCard({
                 color: 'var(--brand)',
               }}
             >
-              <span>💳 Jami to'lov:</span>
+              <span style={moneyRowLabel}>
+                <Wallet size={14} strokeWidth={2} aria-hidden />
+                Jami to'lov:
+              </span>
               <span>{formatMoney(order.totalAmount)} so'm</span>
             </div>
           </div>
         )}
 
         {order.status === OrderStatus.CANCELLED && order.cancelReason && (
-          <p style={{ fontSize: 'var(--text-label)', color: 'var(--err, #ef4444)', margin: '4px 0 0' }}>
+          <p style={{ fontSize: 'var(--text-label)', color: 'var(--stop)', margin: '4px 0 0' }}>
             <strong>Bekor qilish sababi:</strong> {order.cancelReason}
           </p>
         )}

@@ -54,30 +54,6 @@ textarea,
   margin-top: 2px;
 }
 
-/* Rol almashtirgich tugmasi — sarlavhada. */
-.role-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 var(--sp-3);
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  font-family: var(--font-display);
-  font-size: var(--text-label);
-  font-weight: 600;
-  color: var(--ink);
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.role-chip:hover {
-  border-color: var(--brand);
-}
-
-.role-chip:active { background: var(--surface-sunken); }
-
 /* ── Ulanish holati ──────────────────────────────────────────────── */
 
 /* Real-time uzilganda ko'rinadi. Ulangan holatda KO'RSATILMAYDI:

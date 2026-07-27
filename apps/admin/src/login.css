@@ -23,13 +23,16 @@
    ========================================================================= */
 
 .login-page {
-  --lg-void: #08090a;
-  --lg-card: #12141a;
-  --lg-line: #222634;
-  --lg-ink: #f8fafc;
-  --lg-muted: #94a3b8;
-  --lg-indigo: #1e88e5;
-  --lg-danger: #ef4444;
+  /* Aliaslar — qiymat EMAS. Ilgari bu yerda xom hex turardi va u
+     `tokens.css` dagi qiymatlardan farq qilardi (masalan #12141a vs
+     --surface #12151e). Endi ular faqat qisqa nom beradi. */
+  --lg-void: var(--surface-sunken);
+  --lg-card: var(--surface);
+  --lg-line: var(--border);
+  --lg-ink: var(--ink);
+  --lg-muted: var(--ink-muted);
+  --lg-indigo: var(--brand);
+  --lg-danger: var(--stop);
 
   position: relative;
   min-height: 100vh;
@@ -43,7 +46,7 @@
   overflow: hidden;
   background: var(--lg-void);
   color: var(--lg-ink);
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--font-body);
 }
 
 /* ── Imzo: panjara ─────────────────────────────────────────────────── */
@@ -122,13 +125,13 @@
 }
 
 .login-title {
-  font-family: Manrope, system-ui, sans-serif;
+  font-family: var(--font-display);
   font-size: 26px;
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.1;
   margin: 0;
-  color: #fafafa;
+  color: var(--ink);
 }
 
 .login-subtitle {
@@ -151,7 +154,7 @@
   padding: 28px 26px 24px;
   border-radius: 14px;
   border: 1px solid var(--lg-line);
-  background: linear-gradient(180deg, #17171c 0%, #131316 100%);
+  background: var(--surface-raised);
   /* Ichki yuqori chiziq — karta yorug'lik ostida turgandek ko'rinadi. */
   box-shadow:
     0 28px 64px -24px rgba(0, 0, 0, 0.9),
@@ -160,7 +163,8 @@
 
 .login-label {
   display: block;
-  font-size: 11px;
+  /* 11px edi — maydon yorlig'i, o'qilishi shart. */
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -178,8 +182,9 @@
   box-sizing: border-box;
   padding: 11px 13px;
   border-radius: 8px;
-  border: 1px solid var(--lg-line);
-  background: #0f0f12;
+  /* Input chegarasi maydon chekkasini bildiradi — 3:1 dan o'tadi. */
+  border: 1px solid var(--border-control);
+  background: var(--surface-sunken);
   color: var(--lg-ink);
   font-family: inherit;
   font-size: 15px;
@@ -192,11 +197,11 @@
 }
 
 .login-input::placeholder {
-  color: #55555e;
+  color: var(--ink-faint);
 }
 
 .login-input:hover {
-  border-color: #3a3a42;
+  border-color: var(--border-strong);
 }
 
 .login-input:focus {
@@ -219,8 +224,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  /* 34px edi — WCAG 2.5.5 minimumi 44px. */
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: none;
   border-radius: 6px;
@@ -256,8 +262,10 @@
   padding: 12px;
   border: none;
   border-radius: 8px;
-  background: linear-gradient(180deg, #1e88e5 0%, #1565c0 100%);
-  color: #ffffff;
+  /* #1e88e5 dan boshlanardi — oq matn bilan 3.68:1. */
+  background: linear-gradient(180deg, var(--brand-solid) 0%, #0d47a1 100%);
+  color: var(--brand-contrast);
+  min-height: 48px;
   font-family: inherit;
   font-size: 15px;
   font-weight: 700;
@@ -296,7 +304,7 @@
   position: relative;
   font-size: 12px;
   line-height: 1.5;
-  color: #6b6b74;
+  color: var(--ink-faint);
   text-align: center;
   max-width: 320px;
   margin: 0;

@@ -17,6 +17,7 @@
     "@qorgon/shared": "workspace:*",
     "@qorgon/types": "workspace:*",
     "@tanstack/react-query": "5.101.2",
+    "lucide-react": "^1.25.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-hook-form": "7.82.0",

@@ -54,13 +54,13 @@ export function Field({
 }) {
   return (
     <div style={{ marginBottom: last ? 20 : 12 }}>
-      <label 
-        style={{ 
-          display: 'block', 
-          fontSize: 13, 
-          color: '#94a3b8', 
-          marginBottom: 6, 
-          fontWeight: 500 
+      <label
+        style={{
+          display: 'block',
+          fontSize: 13,
+          color: 'var(--ink-muted)',
+          marginBottom: 6,
+          fontWeight: 500
         }}
       >
         {label}
@@ -73,13 +73,13 @@ export function Field({
 /** Bo'sh holat kartasi */
 export function EmptyState({ children }: { children: ReactNode }) {
   return (
-    <Card 
-      style={{ 
-        textAlign: 'center', 
-        color: '#94a3b8', 
+    <Card
+      style={{
+        textAlign: 'center',
+        color: 'var(--ink-muted)',
         padding: '24px 0',
-        background: '#12141a',
-        border: '1px solid #222634'
+        background: 'var(--surface)',
+        border: '1px solid var(--border)'
       }}
     >
       {children}
@@ -104,21 +104,24 @@ export function StatCard({
   return (
     <Card
       size="small"
-      style={{ 
+      style={{
         gridColumn: span === 2 ? 'span 2' : undefined,
-        background: '#12141a',
-        border: '1px solid #222634'
+        background: 'var(--surface)',
+        border: '1px solid var(--border)'
       }}
       styles={{ body: { padding: 12 } }}
     >
-      <div style={{ fontSize: 11, color: '#94a3b8', marginBottom: 4, letterSpacing: '0.04em' }}>
+      {/* 11px edi — karta yorlig'i, ya'ni raqam nimani anglatishini
+          aytadigan yagona matn. 12px minimal o'qilishli o'lcham. */}
+      <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginBottom: 4, letterSpacing: '0.04em' }}>
         {label}
       </div>
-      <div 
-        style={{ 
-          fontSize: small ? 16 : 20, 
-          fontWeight: 700, 
-          color: color || '#f8fafc' 
+      <div
+        style={{
+          fontSize: small ? 16 : 20,
+          fontWeight: 700,
+          fontFamily: 'var(--font-display)',
+          color: color || 'var(--ink)'
         }}
       >
         {value}

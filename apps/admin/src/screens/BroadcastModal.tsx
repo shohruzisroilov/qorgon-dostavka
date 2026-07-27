@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { App, Modal, Form, Input, Select, Button } from 'antd';
+import { Megaphone } from 'lucide-react';
 
 const IconSend = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
@@ -53,8 +54,9 @@ export const BroadcastModal: React.FC<BroadcastModalProps> = ({
   return (
     <Modal
       title={
-        <span style={{ fontSize: 18, fontWeight: 700 }}>
-          📢 Telegram Ommaviy Xabar Yuborish (Broadcast Center)
+        <span style={{ fontSize: 18, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Megaphone size={18} strokeWidth={2} aria-hidden style={{ color: 'var(--brand)' }} />
+          Ommaviy xabar yuborish
         </span>
       }
       open={visible}
@@ -69,7 +71,7 @@ export const BroadcastModal: React.FC<BroadcastModalProps> = ({
           icon={<IconSend />}
           loading={loading}
           onClick={handleSubmit}
-          style={{ background: 'linear-gradient(135deg, #1e88e5 0%, #1565c0 100%)' }}
+          style={{ background: 'var(--brand-gradient)' }}
         >
           Yuborish
         </Button>,

@@ -13,6 +13,10 @@ import {
   CartesianGrid,
 } from 'recharts';
 import { EmptyState, StatCard } from '../ui';
+/* Recharts ranglarni SVG atributi sifatida oladi va ba'zi joylarda ular
+   ustida hisob-kitob qiladi (masalan gradient to'xtashlari) — CSS
+   o'zgaruvchisi bu yerda ishonchli emas, shuning uchun JS palitra. */
+import { palette } from '@qorgon/design/palette';
 import { formatMoney, formatMoneyWithCurrency } from '@qorgon/shared';
 import type { BalanceTotals, CourierStat, OverallStats, StoreStat } from '../admin-types';
 
@@ -31,17 +35,17 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     return (
       <div style={{
-        backgroundColor: '#12141a',
-        border: '1px solid #222634',
+        backgroundColor: palette.surface,
+        border: `1px solid ${palette.border}`,
         padding: '10px 14px',
         borderRadius: 8,
-        color: '#f8fafc',
+        color: palette.ink,
         fontSize: 12,
         boxShadow: '0 4px 12px rgba(0,0,0,0.5)'
       }}>
         {label && <p style={{ margin: '0 0 6px 0', fontWeight: 600 }}>{label}</p>}
         {payload.map((entry: any, index: number) => (
-          <p key={index} style={{ margin: 0, color: entry.color || entry.payload.color || '#38bdf8' }}>
+          <p key={index} style={{ margin: 0, color: entry.color || entry.payload.color || palette.goInk }}>
             {entry.name}: {typeof entry.value === 'number' ? formatMoney(entry.value) : entry.value}
           </p>
         ))}
@@ -54,14 +58,14 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 export function StatsTab({ overall, balances, couriers, stores }: Props) {
   // 1. Buyurtmalar holati diagrammasi uchun ma'lumotlar
   const orderStatusData = [
-    { name: 'Tugallangan', value: overall.completedOrders, color: '#10b981' },
-    { name: 'Bekor qilingan', value: overall.cancelledOrders, color: '#ef4444' },
+    { name: 'Tugallangan', value: overall.completedOrders, color: palette.done },
+    { name: 'Bekor qilingan', value: overall.cancelledOrders, color: palette.stop },
   ].filter(d => d.value > 0);
 
   // 2. Balans taqsimoti diagrammasi
   const balanceData = [
-    { name: "Do'konlar", value: Number(balances.totalStoreBalance) || 0, color: '#1e88e5' },
-    { name: 'Kuryerlar', value: Number(balances.totalCourierBalance) || 0, color: '#f59e0b' },
+    { name: "Do'konlar", value: Number(balances.totalStoreBalance) || 0, color: palette.brand },
+    { name: 'Kuryerlar', value: Number(balances.totalCourierBalance) || 0, color: palette.wait },
   ].filter(d => d.value > 0);
 
   // 3. Top do'konlar (tushumi bo'yicha saralangan, max 5 ta)
@@ -75,7 +79,7 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
     .map(s => ({
       name: s.name,
       completedOrders: s.completedOrders,
-      color: '#1e88e5'
+      color: palette.brand
     }));
 
   // 4. Top kuryerlar (daromadi bo'yicha saralangan, max 5 ta)
@@ -86,7 +90,7 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
     .map(c => ({
       name: c.fullName,
       completedOrders: c.completedOrders,
-      color: '#f59e0b'
+      color: palette.wait
     }));
 
   return (
@@ -99,16 +103,16 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
             <StatCard label="JAMI BUYURTMALAR" value={overall.totalOrders} />
           </Col>
           <Col xs={24} sm={12} md={6}>
-            <StatCard label="TUGALLANGANLAR" value={overall.completedOrders} color="#10b981" />
+            <StatCard label="TUGALLANGANLAR" value={overall.completedOrders} color={palette.done} />
           </Col>
           <Col xs={24} sm={12} md={6}>
-            <StatCard label="BEKOR QILINGANLAR" value={overall.cancelledOrders} color="#ef4444" />
+            <StatCard label="BEKOR QILINGANLAR" value={overall.cancelledOrders} color={palette.stop} />
           </Col>
           <Col xs={24} sm={12} md={6}>
             <StatCard label="TUSHUM (REVENUE)" value={uzs(overall.revenue)} small />
           </Col>
           <Col xs={24} sm={12} md={12}>
-            <StatCard label="TIZIM KOMISSIYASI (FEES)" value={uzs(overall.feesCollected)} color="#1e88e5" small />
+            <StatCard label="TIZIM KOMISSIYASI (FEES)" value={uzs(overall.feesCollected)} color={palette.brand} small />
           </Col>
           <Col xs={24} sm={12} md={6}>
             <StatCard label="DO'KONLAR JAMI BALANSI" value={uzs(balances.totalStoreBalance)} small />
@@ -144,7 +148,7 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
                       ))}
                     </Pie>
                     <Tooltip content={<CustomTooltip />} />
-                    <Legend verticalAlign="bottom" height={32} wrapperStyle={{ color: '#94a3b8', fontSize: 12 }} />
+                    <Legend verticalAlign="bottom" height={32} wrapperStyle={{ color: palette.inkMuted, fontSize: 12 }} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
@@ -175,7 +179,7 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
                       ))}
                     </Pie>
                     <Tooltip content={<CustomTooltip />} />
-                    <Legend verticalAlign="bottom" height={32} wrapperStyle={{ color: '#94a3b8', fontSize: 12 }} />
+                    <Legend verticalAlign="bottom" height={32} wrapperStyle={{ color: palette.inkMuted, fontSize: 12 }} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
@@ -192,11 +196,11 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
               <div style={{ width: '100%', height: 260, minHeight: 260 }}>
                 <ResponsiveContainer width="100%" height={260}>
                   <BarChart data={topStoresData} margin={{ top: 15, right: 15, left: 0, bottom: 25 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#222634" vertical={false} />
-                    <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={{ stroke: '#222634' }} tickLine={false} />
-                    <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={{ stroke: '#222634' }} tickLine={false} tickFormatter={(v) => typeof v === 'number' ? (v >= 1000000 ? `${(v/1000000).toFixed(1)}M` : v >= 1000 ? `${(v/1000).toFixed(0)}k` : `${v}`) : v} />
+                    <CartesianGrid strokeDasharray="3 3" stroke={palette.border} vertical={false} />
+                    <XAxis dataKey="name" tick={{ fill: palette.inkMuted, fontSize: 11 }} axisLine={{ stroke: palette.border }} tickLine={false} />
+                    <YAxis tick={{ fill: palette.inkMuted, fontSize: 11 }} axisLine={{ stroke: palette.border }} tickLine={false} tickFormatter={(v) => typeof v === 'number' ? (v >= 1000000 ? `${(v/1000000).toFixed(1)}M` : v >= 1000 ? `${(v/1000).toFixed(0)}k` : `${v}`) : v} />
                     <Tooltip cursor={{ fill: 'rgba(30, 136, 229, 0.08)' }} content={<CustomTooltip />} />
-                    <Bar dataKey="completedOrders" fill="#1e88e5" radius={[6, 6, 0, 0]} name="Bajarilgan buyurtmalar" />
+                    <Bar dataKey="completedOrders" fill={palette.brand} radius={[6, 6, 0, 0]} name="Bajarilgan buyurtmalar" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -213,11 +217,11 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
               <div style={{ width: '100%', height: 260, minHeight: 260 }}>
                 <ResponsiveContainer width="100%" height={260}>
                   <BarChart data={topCouriersData} margin={{ top: 15, right: 15, left: 0, bottom: 25 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#222634" vertical={false} />
-                    <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={{ stroke: '#222634' }} tickLine={false} />
-                    <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} axisLine={{ stroke: '#222634' }} tickLine={false} tickFormatter={(v) => typeof v === 'number' ? (v >= 1000000 ? `${(v/1000000).toFixed(1)}M` : v >= 1000 ? `${(v/1000).toFixed(0)}k` : `${v}`) : v} />
+                    <CartesianGrid strokeDasharray="3 3" stroke={palette.border} vertical={false} />
+                    <XAxis dataKey="name" tick={{ fill: palette.inkMuted, fontSize: 11 }} axisLine={{ stroke: palette.border }} tickLine={false} />
+                    <YAxis tick={{ fill: palette.inkMuted, fontSize: 11 }} axisLine={{ stroke: palette.border }} tickLine={false} tickFormatter={(v) => typeof v === 'number' ? (v >= 1000000 ? `${(v/1000000).toFixed(1)}M` : v >= 1000 ? `${(v/1000).toFixed(0)}k` : `${v}`) : v} />
                     <Tooltip cursor={{ fill: 'rgba(245, 158, 11, 0.08)' }} content={<CustomTooltip />} />
-                    <Bar dataKey="completedOrders" fill="#f59e0b" radius={[6, 6, 0, 0]} name="Bajarilgan buyurtmalar" />
+                    <Bar dataKey="completedOrders" fill={palette.wait} radius={[6, 6, 0, 0]} name="Bajarilgan buyurtmalar" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

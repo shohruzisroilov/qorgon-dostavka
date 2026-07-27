@@ -80,7 +80,7 @@ export function CouriersTab({
       key: 'balance',
       align: 'right',
       render: (balance: number | null | undefined) => (
-        <span style={{ fontWeight: 600, color: (balance ?? 0) <= 0 ? '#ff4d4f' : undefined }}>
+        <span style={{ fontWeight: 600, color: (balance ?? 0) <= 0 ? 'var(--stop-ink)' : undefined }}>
           {formatMoneyWithCurrency(balance ?? 0)}
         </span>
       ),

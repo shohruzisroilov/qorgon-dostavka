@@ -17,22 +17,53 @@
 :root {
   /* ── Brend ─────────────────────────────────────────────────────────
      Logotip ko'ki (#1e88e5) — QO'RG'ON DOSTAVKA belgisidagi yorqin azure
-     ko'k. Qora fonda tiniq ajralib turadi va brend bilan bir xil rang. */
+     ko'k. Qora fonda tiniq ajralib turadi va brend bilan bir xil rang.
+
+     MUHIM: `--brand` ikki xil ishni BAJARA OLMAYDI. Qorong'i fonda
+     aksent MATN sifatida u yorug' bo'lishi kerak, oq matn ostidagi
+     TO'LDIRISH sifatida esa to'q bo'lishi kerak — talablar qarama-qarshi.
+     Shuning uchun ikkiga ajratilgan:
+
+       --brand        aksent matn/ikonka/chegara qorong'i fon ustida
+                      (#1e88e5 / --surface = 4.96:1 ✓)
+       --brand-solid  oq matn o'tiradigan to'ldirish
+                      (oq / #1565c0 = 5.75:1 ✓)
+
+     Ilgari primary tugma #1e88e5 ustida oq matn edi — 3.68:1, ya'ni
+     ilovadagi ENG asosiy harakat WCAG dan o'tmasdi. */
   --brand: #1e88e5;
   --brand-hover: #1565c0;
   --brand-weak: rgba(30, 136, 229, 0.16);
-  --brand-gradient: linear-gradient(135deg, #1e88e5 0%, #0d47a1 100%);
   --brand-contrast: #ffffff;
+
+  /* To'ldirish ranglari — oq matn uchun yetarlicha to'q. */
+  --brand-solid: #1565c0;        /* oq bilan 5.75:1 */
+  --brand-solid-hover: #1976d2;  /* oq bilan 4.60:1 */
+  --brand-gradient: linear-gradient(135deg, #1565c0 0%, #0d47a1 100%);
 
   /* ── Neytral ───────────────────────────────────────────────────── */
   --ink: #f8fafc;
   --ink-muted: #94a3b8;
-  --ink-faint: #64748b;
+  /* #64748b edi — --surface ustida 3.83:1, yiqilardi. #7a8699 = 4.95:1.
+     Ierarxiya saqlanadi: ink 17.4 > ink-muted 7.1 > ink-faint 4.95. */
+  --ink-faint: #7a8699;
   --surface: #12151e;
   --surface-sunken: #090a0f;
   --surface-raised: #181c28;
   --border: #232838;
   --border-strong: #343c54;
+  /**
+   * Interaktiv element chegarasi — input, secondary tugma.
+   *
+   * `--border` va `--border-strong` bezak: karta chekkasi va ajratuvchi
+   * chiziq. Ular fondan 1.2–1.7:1, va bu YETARLI, chunki WCAG 1.4.11
+   * bezak chiziqlardan 3:1 talab qilmaydi.
+   *
+   * Lekin input chegarasi bezak EMAS — maydon qayerda tugashini aynan
+   * o'sha chiziq bildiradi. Shuning uchun unga alohida, 3:1 dan o'tadigan
+   * token kerak (#5a6684 = 3.19:1).
+   */
+  --border-control: #5a6684;
 
   /* ── Semantik: FAQAT badge / nuqta / matn ──────────────────────── */
   --wait: #fbbf24;
@@ -43,6 +74,19 @@
   --done-bg: rgba(16, 185, 129, 0.14);
   --stop: #ef4444;
   --stop-bg: rgba(239, 68, 68, 0.14);
+
+  /**
+   * Badge MATNI uchun ranglar.
+   *
+   * Badge matni o'z rangining yarim-shaffof fonida turadi, ya'ni fon
+   * `--surface` dan bir oz yorug'roq bo'ladi va kontrast tushadi.
+   * `--go` va `--stop` shu sababli yiqilardi (4.11:1 va 4.22:1).
+   * Bu tokenlar aynan o'sha kompozit fon uchun tanlangan.
+   */
+  --wait-ink: #fbbf24;  /* 8.19:1 — asli ham o'tardi */
+  --go-ink: #4da3ee;    /* 5.61:1 (ilgari 4.11) */
+  --done-ink: #10b981;  /* 5.82:1 — asli ham o'tardi */
+  --stop-ink: #f56565;  /* 5.25:1 (ilgari 4.22) */
 
   /* ── Fokus ─────────────────────────────────────────────────────── */
   --focus-ring: 0 0 0 3px rgba(30, 136, 229, 0.45);
@@ -87,38 +131,25 @@
   --tg-bottom: 0px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --brand: #1e88e5;
-    --brand-hover: #1565c0;
-    --brand-weak: rgba(30, 136, 229, 0.14);
-    --brand-contrast: #ffffff;
-
-    --ink: #f8fafc;
-    --ink-muted: #94a3b8;
-    --ink-faint: #64748b;
-    --surface: #12141a;
-    --surface-sunken: #08090a;
-    --surface-raised: #181b24;
-    --border: #222634;
-    --border-strong: #333a4e;
-
-    --wait: #f59e0b;
-    --wait-bg: rgba(245, 158, 11, 0.12);
-    --go: #1e88e5;
-    --go-bg: rgba(30, 136, 229, 0.14);
-    --done: #10b981;
-    --done-bg: rgba(16, 185, 129, 0.12);
-    --stop: #ef4444;
-    --stop-bg: rgba(239, 68, 68, 0.12);
-
-    --focus-ring: 0 0 0 3px rgba(30, 136, 229, 0.4);
-    --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.8);
-    --shadow-raised: 0 2px 8px rgba(0, 0, 0, 0.4);
-  }
-}
-
-:root[data-theme='dark'] {
+/**
+ * Ilova FAQAT qorong'i.
+ *
+ * ══════════════════════════════════════════════════════════════════════
+ *  Bu yerda ilgari `@media (prefers-color-scheme: dark)` bloki turardi
+ *  va u `:root:not([data-theme='light'])` ni tanlardi. Uni olib tashlash
+ *  sababi:
+ *
+ *  1. Yorug' tokenlar HECH QACHON yozilmagan, `data-theme` esa kodda
+ *     hech qayerda o'rnatilmaydi — ya'ni yorug' tarmoq o'lik edi.
+ *  2. Blok qiymatlarni bir oz surib qo'yardi (--surface #12151e →
+ *     #12141a, --wait #fbbf24 → #f59e0b). Natijada ilova OS sozlamasiga
+ *     qarab ikki xil ko'rinardi — yorug' rejimni afzal ko'rgan
+ *     foydalanuvchi baribir qorong'i, lekin BOSHQA qorong'i olardi.
+ *
+ *  Endi bitta to'plam bor va u yuqorida.
+ * ══════════════════════════════════════════════════════════════════════
+ */
+:root {
   color-scheme: dark;
 }
 

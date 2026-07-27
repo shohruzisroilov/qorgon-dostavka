@@ -9,6 +9,8 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
+import { Activity, Bike, TrendingUp, TriangleAlert, Trophy, Wallet } from 'lucide-react';
+import { palette } from '@qorgon/design/palette';
 
 const IconSend = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
@@ -91,7 +93,8 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
       <Card
         title={
           <span style={{ fontSize: 18, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
-            🔥 Mahalla Jonli Boshqaruv (Control Room Mode)
+            <Activity size={18} strokeWidth={2} aria-hidden style={{ color: 'var(--brand)' }} />
+            Mahalla Jonli Boshqaruv
           </span>
         }
         extra={
@@ -99,7 +102,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
             type="primary"
             icon={<IconSend />}
             onClick={onOpenBroadcast}
-            style={{ background: 'linear-gradient(135deg, #1e88e5 0%, #1565c0 100%)' }}
+            style={{ background: 'var(--brand-gradient)' }}
           >
             Ommaviy Xabar Yuborish (Broadcast)
           </Button>
@@ -112,7 +115,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
               <Statistic
                 title={<span style={{ fontWeight: 600 }}>Ochiq Do'konlar</span>}
                 value={data.controlRoom.openStoresCount}
-                valueStyle={{ color: '#1e88e5', fontWeight: 700 }}
+                valueStyle={{ color: palette.brand, fontWeight: 700 }}
               />
             </Card>
           </Col>
@@ -121,7 +124,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
               <Statistic
                 title={<span style={{ fontWeight: 600 }}>Onlayn Kuryerlar</span>}
                 value={data.controlRoom.onlineCouriersCount}
-                valueStyle={{ color: '#10b981', fontWeight: 700 }}
+                valueStyle={{ color: palette.done, fontWeight: 700 }}
               />
             </Card>
           </Col>
@@ -130,7 +133,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
               <Statistic
                 title={<span style={{ fontWeight: 600 }}>Faol Yetkazib Berishlar</span>}
                 value={data.controlRoom.activeDeliveriesCount}
-                valueStyle={{ color: '#f59e0b', fontWeight: 700 }}
+                valueStyle={{ color: palette.wait, fontWeight: 700 }}
               />
             </Card>
           </Col>
@@ -145,17 +148,20 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
             <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
               {data.risks.delayedOrdersCount > 0 && (
                 <div>
-                  ⚠️ <strong>{data.risks.delayedOrdersCount} ta buyurtma</strong> 10 daqiqadan ko'proq javobsiz turibdi! Do'konlar bilan bog'laning.
+                  <TriangleAlert size={15} strokeWidth={2} aria-hidden style={{ verticalAlign: '-2px', marginRight: 6 }} />
+                  <strong>{data.risks.delayedOrdersCount} ta buyurtma</strong> 10 daqiqadan ko'proq javobsiz turibdi! Do'konlar bilan bog'laning.
                 </div>
               )}
               {data.risks.lowBalanceStoresCount > 0 && (
                 <div>
-                  💳 <strong>{data.risks.lowBalanceStoresCount} ta do'kon</strong> balansi 20,000 so'mdan past (tez orada bloklanishi mumkin).
+                  <Wallet size={15} strokeWidth={2} aria-hidden style={{ verticalAlign: '-2px', marginRight: 6 }} />
+                  <strong>{data.risks.lowBalanceStoresCount} ta do'kon</strong> balansi 20,000 so'mdan past (tez orada bloklanishi mumkin).
                 </div>
               )}
               {data.risks.lowBalanceCouriersCount > 0 && (
                 <div>
-                  🛴 <strong>{data.risks.lowBalanceCouriersCount} ta kuryer</strong> balansi 5,000 so'mdan past.
+                  <Bike size={15} strokeWidth={2} aria-hidden style={{ verticalAlign: '-2px', marginRight: 6 }} />
+                  <strong>{data.risks.lowBalanceCouriersCount} ta kuryer</strong> balansi 5,000 so'mdan past.
                 </div>
               )}
             </div>
@@ -178,8 +184,9 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
       {/* ── 3. 24 SOATGA VAQTI BUYURTMA GRAFIGI (PIK VAQTLAR) ───────────── */}
       <Card
         title={
-          <span style={{ fontSize: 17, fontWeight: 700 }}>
-            📈 24 Soatlik Savdo Piklari Grafigi (O'zbekiston vaqti)
+          <span style={{ fontSize: 17, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <TrendingUp size={17} strokeWidth={2} aria-hidden style={{ color: 'var(--brand)' }} />
+            24 soatlik savdo piklari (O'zbekiston vaqti)
           </span>
         }
         style={{ borderRadius: 12 }}
@@ -189,15 +196,15 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
             <AreaChart data={data.hourlyOrders}>
               <defs>
                 <linearGradient id="colorCount" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#1e88e5" stopOpacity={0.8} />
-                  <stop offset="95%" stopColor="#1e88e5" stopOpacity={0.0} />
+                  <stop offset="5%" stopColor={palette.brand} stopOpacity={0.8} />
+                  <stop offset="95%" stopColor={palette.brand} stopOpacity={0.0} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
               <XAxis dataKey="hour" />
               <YAxis allowDecimals={false} />
               <Tooltip />
-              <Area type="monotone" dataKey="count" name="Buyurtmalar soni" stroke="#1e88e5" fillOpacity={1} fill="url(#colorCount)" />
+              <Area type="monotone" dataKey="count" name="Buyurtmalar soni" stroke={palette.brand} fillOpacity={1} fill="url(#colorCount)" />
             </AreaChart>
           </ResponsiveContainer>
         </div>
@@ -208,8 +215,9 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         <Col xs={24} md={12}>
           <Card
             title={
-              <span style={{ fontSize: 16, fontWeight: 700 }}>
-                🏆 TOP 5 Do'konlar (Bajarilgan buyurtmalar bo'yicha)
+              <span style={{ fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Trophy size={16} strokeWidth={2} aria-hidden style={{ color: 'var(--wait)' }} />
+                Top 5 do'kon (bajarilgan buyurtmalar)
               </span>
             }
             style={{ borderRadius: 12 }}
@@ -248,8 +256,9 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         <Col xs={24} md={12}>
           <Card
             title={
-              <span style={{ fontSize: 16, fontWeight: 700 }}>
-                🚀 TOP 5 Kuryerlar (Topshirilgan buyurtmalar bo'yicha)
+              <span style={{ fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Trophy size={16} strokeWidth={2} aria-hidden style={{ color: 'var(--wait)' }} />
+                Top 5 kuryer (topshirilgan buyurtmalar)
               </span>
             }
             style={{ borderRadius: 12 }}

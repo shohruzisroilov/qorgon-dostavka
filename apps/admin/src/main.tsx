@@ -23,8 +23,12 @@ import '@ant-design/v5-patch-for-react-19';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import App from './App';
+
+/* Tokenlar ilova uslublaridan OLDIN — `App` o'zi bilan birga
+   `login.css` va `admin.css` ni tortadi, va ular tokenlar ustiga
+   yozilishi kerak, aksincha emas. */
 import '@qorgon/design/tokens.css';
+import App from './App';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root topilmadi');

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Check, MapPin, RefreshCw, SearchX, Wallet, X } from 'lucide-react';
 import { OrderStatus } from '@qorgon/types';
 import {
   Badge,
@@ -186,8 +187,9 @@ export function StoreDashboard(props: StoreDashboardProps) {
                     )}
 
                     {order.deliveryAddress && (
-                      <p className="qd-muted" style={{ fontSize: 'var(--text-label)', margin: 0 }}>
-                        📍 Manzil: {order.deliveryAddress}
+                      <p className="qd-muted" style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 'var(--text-label)', margin: 0 }}>
+                        <MapPin size={14} strokeWidth={2} aria-hidden style={{ flexShrink: 0, marginTop: 2 }} />
+                        <span>Manzil: {order.deliveryAddress}</span>
                       </p>
                     )}
 
@@ -227,10 +229,12 @@ export function StoreDashboard(props: StoreDashboardProps) {
                         props.onConfirmOrder(order.id);
                       }}
                     >
-                      ✅ Qabul qilish
+                      <Check size={18} strokeWidth={2.5} aria-hidden />
+                      Qabul qilish
                     </Button>
                     <Button variant="danger" size="sm" block onClick={() => setRejecting(order)}>
-                      ❌ Rad etish
+                      <X size={16} strokeWidth={2.5} aria-hidden />
+                      Rad etish
                     </Button>
                   </div>
                 </Card>
@@ -273,8 +277,9 @@ export function StoreDashboard(props: StoreDashboardProps) {
                                 fontSize: 'var(--text-label)',
                               }}
                             >
-                              <span style={{ color: 'var(--wait)', fontWeight: 600 }}>
-                                😔 Kuryer topilmadi — hech kim javob bermadi.
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--wait)', fontWeight: 600 }}>
+                                <SearchX size={15} strokeWidth={2} aria-hidden style={{ flexShrink: 0 }} />
+                                Kuryer topilmadi — hech kim javob bermadi.
                               </span>
                             </div>
                             <Button
@@ -287,7 +292,8 @@ export function StoreDashboard(props: StoreDashboardProps) {
                                 props.onMarkOrderReady?.(order.id);
                               }}
                             >
-                              🟢 Qayta chaqirish
+                              <RefreshCw size={16} strokeWidth={2.5} aria-hidden />
+                              Qayta chaqirish
                             </Button>
                           </>
                         ) : (
@@ -298,7 +304,8 @@ export function StoreDashboard(props: StoreDashboardProps) {
                             block
                             onClick={() => setConfirming(order)}
                           >
-                            💰 Summa kiritish va kuryer chaqirish
+                            <Wallet size={16} strokeWidth={2.5} aria-hidden />
+                            Summa kiritish va kuryer chaqirish
                           </Button>
                         )}
                       </>

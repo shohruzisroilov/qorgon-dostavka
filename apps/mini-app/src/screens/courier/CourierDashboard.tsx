@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Bike, Check, MapPin, X } from 'lucide-react';
 import { OrderStatus } from '@qorgon/types';
 import { formatMoney } from '@qorgon/shared';
 import {
@@ -139,8 +140,9 @@ export function CourierDashboard(props: CourierDashboardProps) {
                   <div className="qd-spread" style={{ marginBottom: 'var(--sp-3)', alignItems: 'center' }}>
                     <OrderCode code={order.orderCode} />
                     {Number(order.deliveryFee) > 0 && (
-                      <span style={{ fontWeight: 700, color: 'var(--brand)', fontSize: '15px' }}>
-                        🚴 {formatMoney(order.deliveryFee)} so'm
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: 700, color: 'var(--brand)', fontSize: '15px' }}>
+                        <Bike size={15} strokeWidth={2} aria-hidden />
+                        {formatMoney(order.deliveryFee)} so'm
                       </span>
                     )}
                   </div>
@@ -168,8 +170,9 @@ export function CourierDashboard(props: CourierDashboardProps) {
                     </div>
 
                     {order.deliveryAddress && (
-                      <p className="qd-muted" style={{ fontSize: 'var(--text-label)', margin: 0 }}>
-                        📍 Manzil: {order.deliveryAddress}
+                      <p className="qd-muted" style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 'var(--text-label)', margin: 0 }}>
+                        <MapPin size={14} strokeWidth={2} aria-hidden style={{ flexShrink: 0, marginTop: 2 }} />
+                        <span>Manzil: {order.deliveryAddress}</span>
                       </p>
                     )}
                   </div>
@@ -193,7 +196,8 @@ export function CourierDashboard(props: CourierDashboardProps) {
                         onAccept(order.id);
                       }}
                     >
-                      ✅ Qabul qilish
+                      <Check size={18} strokeWidth={2.5} aria-hidden />
+                      Qabul qilish
                     </Button>
                     <Button
                       variant="danger"
@@ -206,7 +210,8 @@ export function CourierDashboard(props: CourierDashboardProps) {
                         if (ok) onReject(order.id);
                       }}
                     >
-                      ❌ Rad etish
+                      <X size={16} strokeWidth={2.5} aria-hidden />
+                      Rad etish
                     </Button>
                   </div>
                 </Card>

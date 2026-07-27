@@ -28,8 +28,11 @@
   font-size: var(--text-body);
 }
 
+/* "Kichik" — vizual jihatdan, teginish jihatidan EMAS. 44px WCAG 2.5.5
+   va platforma minimumi; ilgari 40px edi va sheet'lardagi sabab
+   tugmalari shu o'lchamda chiqardi. */
 .qd-btn--sm {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 var(--sp-3);
   font-size: var(--text-label);
   border-radius: var(--radius-sm);
@@ -40,17 +43,24 @@
 .qd-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .qd-btn:not(:disabled):active { transform: scale(0.965); }
 
+/* Gradient `--brand-solid` dan boshlanadi, `--brand` dan emas: oq matn
+   ustida turadigan ENG YORUG' nuqta ham 4.5:1 dan o'tishi kerak. */
 .qd-btn--primary {
-  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-hover) 100%);
+  background: linear-gradient(135deg, var(--brand-solid) 0%, #0d47a1 100%);
   color: var(--brand-contrast);
-  box-shadow: 0 4px 12px rgba(30, 136, 229, 0.22);
+  box-shadow: 0 4px 12px rgba(21, 101, 192, 0.3);
 }
-.qd-btn--primary:not(:disabled):hover { background: var(--brand-hover); box-shadow: 0 6px 16px rgba(30, 136, 229, 0.35); }
+.qd-btn--primary:not(:disabled):hover {
+  background: var(--brand-solid-hover);
+  box-shadow: 0 6px 16px rgba(25, 118, 210, 0.45);
+}
 
 .qd-btn--secondary {
   background: var(--surface);
   color: var(--ink);
-  border-color: var(--border-strong);
+  /* Chegara — tugma qayerda tugashini bildiruvchi yagona belgi,
+     shuning uchun bezak emas va 3:1 dan o'tishi shart. */
+  border-color: var(--border-control);
 }
 .qd-btn--secondary:not(:disabled):hover { background: var(--surface-sunken); }
 
@@ -159,10 +169,11 @@
   flex-shrink: 0;
 }
 
-.qd-badge--wait { background: var(--wait-bg); color: var(--wait); }
-.qd-badge--go   { background: var(--go-bg);   color: var(--go); }
-.qd-badge--done { background: var(--done-bg); color: var(--done); }
-.qd-badge--stop { background: var(--stop-bg); color: var(--stop); }
+/* Matn rangi `--*-ink`, `--*` emas — izohi tokens.css da. */
+.qd-badge--wait { background: var(--wait-bg); color: var(--wait-ink); }
+.qd-badge--go   { background: var(--go-bg);   color: var(--go-ink); }
+.qd-badge--done { background: var(--done-bg); color: var(--done-ink); }
+.qd-badge--stop { background: var(--stop-bg); color: var(--stop-ink); }
 .qd-badge--idle { background: var(--surface-sunken); color: var(--ink-muted); }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -204,7 +215,9 @@
 
 .qd-relay__label {
   font-family: var(--font-display);
-  font-size: 10px;
+  /* 10px edi. Bu ilovaning signature elementi va uni o'qib bo'lmasa,
+     "kimning navbati" degan asosiy ma'lumot yo'qoladi. */
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -302,7 +315,7 @@
   min-height: 46px;
   padding: 0 var(--sp-3);
   background: var(--surface);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-sm);
   /* 16px — iOS'da input'ga tegilganda sahifa zoom bo'lib ketmasligi
      uchun minimal o'lcham. Undan kichigi kutilmagan zoom beradi. */
@@ -423,7 +436,9 @@ textarea.qd-field__input {
 
 .qd-segmented__item {
   flex: 1;
-  min-height: 34px;
+  /* 34px edi — barmoq uchun juda kichik. Bu boshqaruv BalanceScreen va
+     OrderHistory da asosiy filtr, ya'ni tez-tez bosiladi. */
+  min-height: 44px;
   padding: 0 var(--sp-2);
   border: none;
   background: transparent;

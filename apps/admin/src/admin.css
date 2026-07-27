@@ -1,18 +1,37 @@
 /* =========================================================================
-   Qo'rg'on Dostavka — Admin Panel Minimalist Obsidian & Sky Blue Theme
-   ========================================================================= */
+   Qo'rg'on Dostavka — Admin panel uslublari
+   =========================================================================
 
-:root {
-  color-scheme: dark;
-}
+   RANG QOIDASI — buni buzmang
+
+   Bu faylda XOM HEX RANG BO'LMASLIGI kerak. Hamma qiymat
+   `@qorgon/design/tokens.css` dan `var(--...)` orqali keladi.
+
+   Sabab tarixiy: ilgari bu fayl 48 ta xom hex saqlardi va aynan o'sha
+   ranglar `tokens.css` da ham, `App.tsx` dagi antd temasida ham qo'lda
+   takrorlanardi. Uch nusxa jimgina bir-biridan uzoqlashgan edi —
+   masalan bu yerdagi `#12141a` `tokens.css` dagi `--surface` (#12151e)
+   ga umuman teng emasdi.
+
+   `!important` esa qoladi: u antd ning o'z uslublarini ustidan yozish
+   uchun kerak, va muammo hech qachon `!important` emas, xom qiymat edi.
+   ========================================================================= */
 
 body {
   margin: 0;
   padding: 0;
-  background-color: #08090a;
-  color: #f8fafc;
-  font-family: 'Inter', -apple-system, sans-serif;
+  background-color: var(--surface-sunken);
+  color: var(--ink);
+  /* Ilgari bu yerda 'Inter' turardi, lekin index.html faqat Manrope
+     yuklaydi — Inter hech qachon kelmasdi va brauzer jimgina tizim
+     shriftiga tushardi. Endi shu nom oshkora yozilgan. */
+  font-family: var(--font-body);
   overflow-y: auto;
+}
+
+/* Sarlavhalar display shriftida — mini-app bilan bir xil. */
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
 }
 
 /* ── Minimalist Scrollbar ─────────────────────────────────────────── */
@@ -24,20 +43,20 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #222634;
+  background: var(--border);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #333a4e;
+  background: var(--border-strong);
 }
 
 /* ── Ant Design moslashtirishlari ────────────────────────────────── */
 .ant-layout {
-  background: #08090a !important;
+  background: var(--surface-sunken) !important;
 }
 
 .ant-layout-sider {
-  background: #08090a !important;
+  background: var(--surface-sunken) !important;
 }
 
 .ant-menu {
@@ -46,35 +65,37 @@ body {
 
 .ant-menu-item .ant-menu-item-icon,
 .ant-menu-item svg {
-  margin-right: 12px !important;
+  margin-right: var(--sp-3) !important;
 }
 
 .ant-card {
-  background: #12141a !important;
-  border: 1px solid #222634 !important;
-  border-radius: 8px !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-sm) !important;
   box-shadow: none !important;
 }
 
 .ant-card-head {
-  border-bottom: 1px solid #222634 !important;
+  border-bottom: 1px solid var(--border) !important;
   min-height: 46px !important;
-  padding: 0 16px !important;
+  padding: 0 var(--sp-4) !important;
 }
 
 .ant-card-head-title {
-  color: #f8fafc !important;
-  font-size: 14px !important;
+  color: var(--ink) !important;
+  font-family: var(--font-display) !important;
+  font-size: var(--text-label) !important;
   font-weight: 600 !important;
 }
 
 .ant-statistic-title {
-  color: #94a3b8 !important;
+  color: var(--ink-muted) !important;
   font-size: 12px !important;
 }
 
 .ant-statistic-content {
-  color: #f8fafc !important;
+  color: var(--ink) !important;
+  font-family: var(--font-display) !important;
   font-weight: 700 !important;
 }
 
@@ -83,59 +104,63 @@ body {
 }
 
 .ant-table-thead > tr > th {
-  background: #12141a !important;
-  color: #94a3b8 !important;
-  border-bottom: 1px solid #222634 !important;
+  background: var(--surface) !important;
+  color: var(--ink-muted) !important;
+  border-bottom: 1px solid var(--border) !important;
   font-weight: 600 !important;
-  font-size: 13px !important;
+  font-size: var(--text-caption) !important;
 }
 
 .ant-table-tbody > tr > td {
-  border-bottom: 1px solid #222634 !important;
-  font-size: 13px !important;
+  border-bottom: 1px solid var(--border) !important;
+  font-size: var(--text-caption) !important;
 }
 
 .ant-table-tbody > tr:hover > td {
   background: rgba(30, 136, 229, 0.05) !important;
 }
 
+/* Primary tugma `--brand-solid` da, `--brand` da emas: oq matn #1e88e5
+   ustida 3.68:1 beradi va WCAG dan o'tmaydi. #1565c0 → 5.75:1. */
 .ant-btn-primary {
-  background-color: #1e88e5 !important;
-  color: #ffffff !important;
+  background-color: var(--brand-solid) !important;
+  color: var(--brand-contrast) !important;
   font-weight: 600 !important;
   border: none !important;
-  box-shadow: 0 0 12px rgba(30, 136, 229, 0.25) !important;
+  box-shadow: 0 0 12px rgba(21, 101, 192, 0.3) !important;
 }
 
 .ant-btn-primary:hover {
-  background-color: #1565c0 !important;
-  color: #ffffff !important;
-  box-shadow: 0 0 16px rgba(30, 136, 229, 0.4) !important;
+  background-color: var(--brand-solid-hover) !important;
+  color: var(--brand-contrast) !important;
+  box-shadow: 0 0 16px rgba(25, 118, 210, 0.45) !important;
 }
 
 /* ── Responsive Sider Zero-Width Trigger ─────────────────────────── */
 .ant-layout-sider-zero-width-trigger {
-  background: #12141a !important;
-  border: 1px solid #222634 !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
   border-left: none !important;
-  color: #f8fafc !important;
-  top: 16px !important;
+  color: var(--ink) !important;
+  top: var(--sp-4) !important;
   border-radius: 0 4px 4px 0 !important;
   box-shadow: 2px 0 8px rgba(0, 0, 0, 0.3) !important;
 }
 
 /* ── Mavjud input va tugmalarni AntD uslubiga moslash ──────────────── */
 .input-glass {
-  background: #12141a;
-  border: 1px solid #222634;
-  border-radius: 8px;
-  color: #f8fafc;
-  padding: 8px 12px;
-  font-size: 14px;
+  background: var(--surface);
+  /* Chegara bezak emas — maydon qayerda tugashini aynan u bildiradi,
+     shuning uchun fondan 3:1 dan yuqori bo'lgan token. */
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--text-label);
   width: 100%;
   box-sizing: border-box;
   outline: none;
-  transition: all 0.2s ease;
+  transition: border-color var(--transition), box-shadow var(--transition);
   font-family: inherit;
 }
 
@@ -144,12 +169,12 @@ body {
 }
 
 .input-glass:focus {
-  border-color: #1e88e5;
-  box-shadow: 0 0 0 2px rgba(30, 136, 229, 0.25);
+  border-color: var(--brand);
+  box-shadow: var(--focus-ring);
 }
 
 .input-glass::placeholder {
-  color: #64748b;
+  color: var(--ink-faint);
 }
 
 /* Sana tanlash oynasini dark modega o'tkazish */
@@ -165,40 +190,41 @@ select.input-glass {
   -moz-appearance: none;
   background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e88e5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
   background-repeat: no-repeat;
-  background-position: right 12px center;
+  background-position: right var(--sp-3) center;
   background-size: 16px;
   padding-right: 36px;
   cursor: pointer;
 }
 
 select.input-glass option {
-  background-color: #12141a;
-  color: #f8fafc;
+  background-color: var(--surface);
+  color: var(--ink);
 }
 
 /* Modallardagi asosiy tugmalar uchun mikr-animatsiyalar va soya */
 .btn-primary {
-  background: #1e88e5;
-  color: #ffffff;
+  background: var(--brand-solid);
+  color: var(--brand-contrast);
   border: none;
-  border-radius: 8px;
-  padding: 10px 16px;
-  font-size: 14px;
+  border-radius: var(--radius-sm);
+  padding: 0 var(--sp-4);
+  min-height: 44px;
+  font-family: var(--font-display);
+  font-size: var(--text-label);
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background var(--transition), box-shadow var(--transition), transform var(--transition);
   width: 100%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: inherit;
-  box-shadow: 0 2px 8px rgba(30, 136, 229, 0.3);
+  box-shadow: 0 2px 8px rgba(21, 101, 192, 0.3);
 }
 
 .btn-primary:hover {
-  background: #1565c0;
-  color: #ffffff;
-  box-shadow: 0 4px 14px rgba(30, 136, 229, 0.45);
+  background: var(--brand-solid-hover);
+  color: var(--brand-contrast);
+  box-shadow: 0 4px 14px rgba(25, 118, 210, 0.45);
 }
 
 .btn-primary:active {
@@ -224,7 +250,7 @@ select.input-glass option {
   gap: 14px;
   align-items: flex-start;
   padding: 0 0 18px;
-  border-bottom: 1px solid #222634;
+  border-bottom: 1px solid var(--border);
 }
 
 .settings-head__icon {
@@ -234,34 +260,35 @@ select.input-glass option {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 10px;
-  color: #1e88e5;
-  background: rgba(30, 136, 229, 0.12);
+  border-radius: var(--radius-sm);
+  color: var(--brand);
+  background: var(--brand-weak);
   border: 1px solid rgba(30, 136, 229, 0.25);
 }
 
 .settings-head__title {
-  font-size: 16px;
+  font-family: var(--font-display);
+  font-size: var(--text-title);
   font-weight: 700;
   margin: 0;
-  color: #f8fafc;
+  color: var(--ink);
   letter-spacing: -0.01em;
 }
 
 .settings-head__sub {
-  font-size: 12.5px;
+  font-size: var(--text-caption);
   line-height: 1.55;
-  color: #94a3b8;
+  color: var(--ink-muted);
   margin: 5px 0 0;
 }
 
 .settings-chip {
   display: inline-flex;
   align-items: center;
-  padding: 1px 8px;
+  padding: 1px var(--sp-2);
   border-radius: 999px;
-  background: rgba(30, 136, 229, 0.14);
-  color: #6ab7ff;
+  background: var(--go-bg);
+  color: var(--go-ink);
   font-weight: 600;
   font-size: 12px;
 }
@@ -269,15 +296,16 @@ select.input-glass option {
 /* Har bir mantiqiy guruh — alohida bo'lim. */
 .settings-section {
   padding: 18px 0;
-  border-bottom: 1px solid #222634;
+  border-bottom: 1px solid var(--border);
 }
 
 .settings-section__label {
-  font-size: 11px;
+  /* 11px edi — bo'lim sarlavhasi, ya'ni yo'l ko'rsatuvchi element. */
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #64748b;
+  color: var(--ink-faint);
   margin-bottom: 14px;
 }
 
@@ -285,21 +313,21 @@ select.input-glass option {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
+  font-size: var(--text-caption);
   font-weight: 600;
-  color: #cbd5e1;
+  color: var(--ink);
   margin-bottom: 7px;
 }
 
 .settings-label svg {
-  color: #64748b;
+  color: var(--ink-faint);
   flex: 0 0 auto;
 }
 
 .settings-hint {
   font-size: 12px;
   line-height: 1.5;
-  color: #64748b;
+  color: var(--ink-faint);
   margin: 7px 0 0;
 }
 
@@ -316,37 +344,40 @@ select.input-glass option {
 }
 
 /* ── Badges ──────────────────────────────────────────────────────── */
+/* Matn rangi `--*-ink`: badge foni rangli va yarim-shaffof, ya'ni
+   `--surface` dan yorug'roq — oddiy `--go`/`--stop` u yerda 4.5:1 dan
+   pastga tushadi. */
 .badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 2px 8px;
+  padding: 2px var(--sp-2);
   border-radius: 4px;
   font-size: 12px;
   font-weight: 500;
 }
 
 .badge-pending {
-  background: rgba(245, 158, 11, 0.12);
-  color: #f59e0b;
-  border: 1px solid rgba(245, 158, 11, 0.25);
+  background: var(--wait-bg);
+  color: var(--wait-ink);
+  border: 1px solid rgba(251, 191, 36, 0.25);
 }
 
 .badge-active {
-  background: rgba(16, 185, 129, 0.12);
-  color: #10b981;
+  background: var(--done-bg);
+  color: var(--done-ink);
   border: 1px solid rgba(16, 185, 129, 0.25);
 }
 
 .badge-danger {
-  background: rgba(239, 68, 68, 0.12);
-  color: #ef4444;
+  background: var(--stop-bg);
+  color: var(--stop-ink);
   border: 1px solid rgba(239, 68, 68, 0.25);
 }
 
 .badge-info {
-  background: rgba(30, 136, 229, 0.12);
-  color: #1e88e5;
+  background: var(--go-bg);
+  color: var(--go-ink);
   border: 1px solid rgba(30, 136, 229, 0.25);
 }
 
@@ -361,7 +392,7 @@ select.input-glass option {
 
 /* ── Kontent maydoni ─────────────────────────────────────────────── */
 .admin-content {
-  padding: 24px 32px;
+  padding: var(--sp-6) var(--sp-8);
   max-width: 1200px;
   width: 100%;
   margin: 0 auto;
@@ -412,7 +443,7 @@ select.input-glass option {
     joy mobil qurilmada arzonroq.
   */
   .admin-content {
-    padding: 68px 16px 24px;
+    padding: 68px var(--sp-4) var(--sp-6);
   }
 
   /* Sarlavha + amal tugmasi: tor ekranda ustma-ust va to'liq kenglikda. */
@@ -434,6 +465,20 @@ select.input-glass option {
     width: 100% !important;
   }
 
+  /*
+    Teginish maydonlari.
+
+    Admin asosan kompyuterda ochiladi va u yerda sichqoncha aniq tegadi.
+    Lekin bu chegaradan pastda ilova barmoq bilan ishlatiladi, shuning
+    uchun boshqaruvlar 44px ga o'sadi (WCAG 2.5.5).
+  */
+  .ant-btn,
+  .input-glass,
+  .ant-input,
+  .ant-select-selector {
+    min-height: 44px !important;
+  }
+
   /* Modal: `width={400}` 360px ekrandan chiqib ketadi. */
   .ant-modal {
     max-width: calc(100vw - 24px);
@@ -449,14 +494,14 @@ select.input-glass option {
 
 @media (max-width: 480px) {
   .admin-content {
-    padding: 64px 12px 24px;
+    padding: 64px var(--sp-3) var(--sp-6);
   }
 
   /* Sahifalash boshqaruvi tor ekranda ikki qatorga tushsin. */
   .ant-pagination {
     display: flex;
     flex-wrap: wrap;
-    row-gap: 8px;
+    row-gap: var(--sp-2);
   }
 
   /* "1–10 / jami 42" matni telefon ekranida sahifa raqamlarini siqib
@@ -467,20 +512,17 @@ select.input-glass option {
 }
 
 /* ── Animatsiyalar ────────────────────────────────────────────────── */
+/* `qd-fade-in` keyframe'i tokens.css da e'lon qilingan — bu yerda
+   takrorlanmaydi. */
 .fade-in {
   animation: qd-fade-in 0.2s ease-out forwards;
 }
 
-@keyframes qd-fade-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
 .loading-state svg {
-  animation: spin 1s linear infinite;
+  animation: qd-spin 1s linear infinite;
 }
 
-@keyframes spin {
+@keyframes qd-spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }

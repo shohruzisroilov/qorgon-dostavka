@@ -1,4 +1,5 @@
 import { Button } from '@qorgon/design';
+import { Bike, Check, Package, Undo2 } from 'lucide-react';
 import { formatMoney } from '@qorgon/shared';
 import { PhoneLink, type OrderView } from '../shared';
 
@@ -87,7 +88,10 @@ export function ActiveDeliveryActions({
             fontSize: '14px',
           }}
         >
-          <span>🚴 Xizmat haqqingiz (Daromad):</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <Bike size={15} strokeWidth={2} aria-hidden />
+            Xizmat haqqingiz (daromad):
+          </span>
           <span>{formatMoney(order.deliveryFee)} so'm</span>
         </div>
       )}
@@ -103,15 +107,18 @@ export function ActiveDeliveryActions({
       >
         {pickedUp ? (
           <Button variant="primary" size="md" block loading={loading} onClick={onDeliver}>
-            ✅ Yetkazib berdim
+            <Check size={18} strokeWidth={2.5} aria-hidden />
+            Yetkazib berdim
           </Button>
         ) : (
           <>
             <Button variant="primary" size="md" block loading={loading} onClick={onPickup}>
-              📦 Do'kondan oldim
+              <Package size={18} strokeWidth={2.5} aria-hidden />
+              Do'kondan oldim
             </Button>
             <Button variant="danger" size="sm" block onClick={onRelease}>
-              ↩️ Voz kechish
+              <Undo2 size={16} strokeWidth={2.5} aria-hidden />
+              Voz kechish
             </Button>
           </>
         )}

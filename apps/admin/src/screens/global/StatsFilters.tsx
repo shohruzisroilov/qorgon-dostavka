@@ -1,4 +1,5 @@
 import { Select } from 'antd';
+import { SlidersHorizontal } from 'lucide-react';
 import type { CourierStat, Neighborhood, StoreStat } from '../admin-types';
 
 interface Props {
@@ -24,12 +25,38 @@ interface Props {
  */
 export function StatsFilters(props: Props) {
   const small = { padding: '6px', fontSize: '12px' };
-  const labelSmall = { fontSize: '10px', color: 'rgba(255,255,255,0.45)', display: 'block', marginBottom: 4 };
+  /* 10px + rgba(255,255,255,0.45) edi: juda kichik va kontrasti past. */
+  const labelSmall = { fontSize: '12px', color: 'var(--ink-muted)', display: 'block', marginBottom: 4 };
 
   return (
-    <div className="card-glass" style={{ marginBottom: '20px', padding: '16px' }}>
-      <h4 style={{ fontSize: '14px', marginBottom: '12px', color: 'var(--color-accent)', fontWeight: 600 }}>
-        📊 Filtrlar
+    /* `card-glass` klassi hech qanday CSS da mavjud emas edi — panel
+       mo'ljallangan karta ko'rinishisiz chizilardi. Endi uslub
+       tokenlardan keladi. */
+    <div
+      style={{
+        marginBottom: '20px',
+        padding: '16px',
+        background: 'var(--surface)',
+        border: '1px solid var(--border)',
+        borderRadius: 'var(--radius-sm)',
+      }}
+    >
+      {/* `--color-accent` ham mavjud emas edi, ya'ni sarlavha rangsiz
+          qolardi. */}
+      <h4
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          fontFamily: 'var(--font-display)',
+          fontSize: '14px',
+          marginBottom: '12px',
+          color: 'var(--ink)',
+          fontWeight: 600,
+        }}
+      >
+        <SlidersHorizontal size={16} strokeWidth={2} aria-hidden style={{ color: 'var(--brand)' }} />
+        Filtrlar
       </h4>
 
       {/* `datetime-local` input'i ~180px dan tor bo'lsa sana va vaqt
@@ -37,7 +64,7 @@ export function StatsFilters(props: Props) {
           sig'masa maydonlar ustma-ust tushadi. */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px', marginBottom: '12px' }}>
         <div>
-          <label className="input-label" style={labelSmall}>
+          <label style={labelSmall}>
             Boshlanish sanasi
           </label>
           <input
@@ -49,7 +76,7 @@ export function StatsFilters(props: Props) {
           />
         </div>
         <div>
-          <label className="input-label" style={labelSmall}>
+          <label style={labelSmall}>
             Tugash sanasi
           </label>
           <input
@@ -64,7 +91,7 @@ export function StatsFilters(props: Props) {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px', marginBottom: '16px' }}>
         <div>
-          <label className="input-label" style={labelSmall}>
+          <label style={labelSmall}>
             Mahalla bo'yicha
           </label>
           <Select
@@ -81,7 +108,7 @@ export function StatsFilters(props: Props) {
         </div>
 
         <div>
-          <label className="input-label" style={labelSmall}>
+          <label style={labelSmall}>
             Do'kon bo'yicha
           </label>
           <Select
@@ -98,7 +125,7 @@ export function StatsFilters(props: Props) {
         </div>
 
         <div style={{ gridColumn: 'span 2' }}>
-          <label className="input-label" style={labelSmall}>
+          <label style={labelSmall}>
             Kuryer bo'yicha
           </label>
           <Select

@@ -49,3 +49,10 @@ export {
 } from './order';
 
 export type { RelayStripProps } from './order';
+
+/**
+ * Palitra — CSS o'zgaruvchisini o'qiy olmaydigan iste'molchilar uchun
+ * (masalan antd `ConfigProvider` temasi). Odatiy holda `var(--brand)`
+ * ishlating; buni faqat CSS yetib bormaydigan joyda oling.
+ */
+export { palette, fonts, radius } from './palette';

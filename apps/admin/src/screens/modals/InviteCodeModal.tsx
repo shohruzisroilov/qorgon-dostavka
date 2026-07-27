@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Check } from 'lucide-react';
 import { Modal } from '../ui';
 import type { CreatedInvite } from '../admin-types';
 
@@ -59,7 +60,11 @@ export function InviteCodeModal({ invite, onClose }: Props) {
       </div>
 
       <button className="btn-primary" onClick={copy}>
-        {copied ? '✓ Nusxalandi' : 'Nusxalash'}
+        {copied ? (
+          <><Check size={16} strokeWidth={2.5} aria-hidden style={{ marginRight: 6 }} />Nusxalandi</>
+        ) : (
+          'Nusxalash'
+        )}
       </button>
       <button className="btn-secondary" onClick={onClose} style={{ marginTop: '8px' }}>
         Yopish

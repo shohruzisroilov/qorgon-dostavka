@@ -104,3 +104,20 @@ export {
   formatPhoneInput,
   normalizePhone,
 } from './format';
+
+// ── Enum yorliqlari (ekranga chiqadigan nomlar) ─────────────────────
+export {
+  ORDER_STATUS_LABEL,
+  USER_ROLE_STATUS_LABEL,
+  ROLE_LABEL,
+  ENTITY_STATUS_LABEL,
+  INVITE_STATUS_LABEL,
+  BALANCE_TX_LABEL,
+  humanizeKey,
+  orderStatusLabel,
+  userRoleStatusLabel,
+  roleLabel,
+  entityStatusLabel,
+  inviteStatusLabel,
+  balanceTxLabel,
+} from './labels';

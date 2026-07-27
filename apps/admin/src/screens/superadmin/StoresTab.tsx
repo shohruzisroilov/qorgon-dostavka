@@ -1,7 +1,7 @@
 import { Button, Select, Space, Tag, Tooltip } from 'antd';
 import type { TableProps } from 'antd';
 import { Pencil, Wallet, Link, ShieldOff, ShieldCheck, Trash2 } from 'lucide-react';
-import { formatPhone, formatMoneyWithCurrency } from '@qorgon/shared';
+import { ENTITY_STATUS_LABEL, entityStatusLabel, formatMoneyWithCurrency, formatPhone } from '@qorgon/shared';
 import { DataTable } from '../DataTable';
 import type { TableQuery } from '../../useTableQuery';
 import type { AdminStore } from '../admin-types';
@@ -74,7 +74,7 @@ export function StoresTab({
       dataIndex: 'status',
       key: 'status',
       render: (status: string) => (
-        <Tag color={status === 'ACTIVE' ? 'success' : 'warning'}>{status}</Tag>
+        <Tag color={status === 'ACTIVE' ? 'success' : 'warning'}>{entityStatusLabel(status)}</Tag>
       ),
     },
     {
@@ -143,8 +143,8 @@ export function StoresTab({
           value={query.params.filters.status}
           onChange={(v) => query.setFilter('status', v)}
           options={[
-            { value: 'ACTIVE', label: 'Faol' },
-            { value: 'INACTIVE', label: 'Bloklangan' },
+            { value: 'ACTIVE', label: ENTITY_STATUS_LABEL.ACTIVE },
+            { value: 'INACTIVE', label: ENTITY_STATUS_LABEL.INACTIVE },
           ]}
         />
       }

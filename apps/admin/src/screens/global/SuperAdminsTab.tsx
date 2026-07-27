@@ -4,6 +4,7 @@ import { Pencil, ShieldOff, ShieldCheck, Trash2 } from 'lucide-react';
 import { DataTable } from '../DataTable';
 import type { TableQuery } from '../../useTableQuery';
 import type { GlobalUser } from '../admin-types';
+import { userRoleStatusLabel } from '@qorgon/shared';
 
 interface Props {
   query: TableQuery<GlobalUser>;
@@ -78,7 +79,7 @@ export function SuperAdminsTab({
       dataIndex: 'status',
       key: 'status',
       render: (status: string) => (
-        <Tag color={status === 'ACTIVE' ? 'success' : 'warning'}>{status}</Tag>
+        <Tag color={status === 'ACTIVE' ? 'success' : 'warning'}>{userRoleStatusLabel(status)}</Tag>
       ),
     },
     {

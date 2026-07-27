@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, Form, Input, Modal, Select, Tag, Typography } from 'antd';
 import type { TableProps } from 'antd';
+import { ORDER_STATUS_LABEL, orderStatusLabel } from '@qorgon/shared';
 import { DataTable } from '../DataTable';
 import type { TableQuery } from '../../useTableQuery';
 import type { AdminOrder } from '../admin-types';
@@ -21,16 +22,22 @@ const STATUS_COLOR: Record<string, string> = {
   IN_PROGRESS: 'processing',
 };
 
-const STATUS_LABEL: Record<string, string> = {
-  NEW: 'Yangi',
-  WAITING_FOR_STORE: "Do'kon javobi kutilmoqda",
-  STORE_ACCEPTED: "Do'kon qabul qildi",
-  COURIER_SEARCHING: 'Kuryer qidirilmoqda',
-  COURIER_ASSIGNED: 'Kuryer javobi kutilmoqda',
-  IN_PROGRESS: "Yo'lda",
-  COMPLETED: 'Yetkazildi',
-  CANCELLED: 'Bekor qilindi',
-};
+/* Yorliqlar bu yerda TAKRORLANMAYDI — `@qorgon/shared` dagi
+   `ORDER_STATUS_LABEL` yagona manba. Ilgari xuddi shu jadval shu faylda
+   ham, `@qorgon/design/order.tsx` da ham alohida yozilgan edi. */
+
+/**
+ * Holat filtri variantlari.
+ *
+ * `NEW` ataylab yo'q: u bir lahzalik boshlang'ich holat va buyurtma
+ * darhol `WAITING_FOR_STORE` ga o'tadi, ya'ni u bo'yicha filtrlash
+ * amalda doim bo'sh ro'yxat beradi.
+ */
+const STATUS_FILTER_OPTIONS = (
+  Object.keys(ORDER_STATUS_LABEL) as (keyof typeof ORDER_STATUS_LABEL)[]
+)
+  .filter((s) => s !== 'NEW')
+  .map((value) => ({ value, label: ORDER_STATUS_LABEL[value] }));
 
 /**
  * Mahalladagi buyurtmalar.
@@ -68,7 +75,7 @@ export function OrdersTab({ query, loading, onCancel }: Props) {
       dataIndex: 'status',
       key: 'status',
       render: (status: string) => (
-        <Tag color={STATUS_COLOR[status] ?? 'default'}>{STATUS_LABEL[status] ?? status}</Tag>
+        <Tag color={STATUS_COLOR[status] ?? 'default'}>{orderStatusLabel(status)}</Tag>
       ),
     },
     {
@@ -116,15 +123,11 @@ export function OrdersTab({ query, loading, onCancel }: Props) {
             style={{ width: 200 }}
             value={query.params.filters.status}
             onChange={(v) => query.setFilter('status', v)}
-            options={[
-              { value: 'WAITING_FOR_STORE', label: "Do'kon kutmoqda" },
-              { value: 'STORE_ACCEPTED', label: "Do'kon qabul qildi" },
-              { value: 'COURIER_SEARCHING', label: 'Kuryer qidirilmoqda' },
-              { value: 'COURIER_ASSIGNED', label: 'Kuryer biriktirildi' },
-              { value: 'IN_PROGRESS', label: "Yo'lda" },
-              { value: 'COMPLETED', label: 'Yetkazildi' },
-              { value: 'CANCELLED', label: 'Bekor qilindi' },
-            ]}
+            /* Filtr yorlig'i jadval yorlig'i bilan BIR XIL manbadan
+               keladi. Ilgari ular qo'lda yozilgan va ajralib ketgan edi:
+               filtrda "Do'kon kutmoqda", jadvalda esa "Do'kon javobi
+               kutilmoqda" — bitta ekranda bitta status ikki xil nomda. */
+            options={STATUS_FILTER_OPTIONS}
           />
         }
       />

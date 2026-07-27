@@ -9,14 +9,17 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint"
+    "lint": "oxlint",
+    "test": "vitest run"
   },
   "dependencies": {
     "@qorgon/types": "workspace:*",
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@types/node": "^24.13.2",
+    "oxlint": "^1.71.0",
     "typescript": "^5.6.3",
-    "oxlint": "^1.71.0"
+    "vitest": "4.1.10"
   }
 }

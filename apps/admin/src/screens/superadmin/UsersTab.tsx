@@ -4,6 +4,7 @@ import { Trash2, UserMinus } from 'lucide-react';
 import { DataTable } from '../DataTable';
 import type { TableQuery } from '../../useTableQuery';
 import type { AdminUserRole } from '../admin-types';
+import { ROLE_LABEL, USER_ROLE_STATUS_LABEL, roleLabel, userRoleStatusLabel } from '@qorgon/shared';
 
 interface Props {
   query: TableQuery<AdminUserRole>;
@@ -41,14 +42,14 @@ export function UsersTab({ query, onToggleStatus, onRevertToCustomer, onDelete }
       title: 'Rol',
       dataIndex: 'roleName',
       key: 'roleName',
-      render: (role: string) => <Tag>{role}</Tag>,
+      render: (role: string) => <Tag>{roleLabel(role)}</Tag>,
     },
     {
       title: 'Holat',
       dataIndex: 'status',
       key: 'status',
       render: (status: string) => (
-        <Tag color={status === 'ACTIVE' ? 'success' : 'warning'}>{status}</Tag>
+        <Tag color={status === 'ACTIVE' ? 'success' : 'warning'}>{userRoleStatusLabel(status)}</Tag>
       ),
     },
     {
@@ -100,10 +101,12 @@ export function UsersTab({ query, onToggleStatus, onRevertToCustomer, onDelete }
             style={{ width: 160 }}
             value={query.params.filters.roleName}
             onChange={(v) => query.setFilter('roleName', v)}
+            /* Super admin faqat mahalla ichidagi rollarni ko'radi —
+               ADMIN va SUPER_ADMIN bu ro'yxatda ataylab yo'q. */
             options={[
-              { value: 'CUSTOMER', label: 'Mijoz' },
-              { value: 'STORE_OWNER', label: "Do'kon egasi" },
-              { value: 'COURIER', label: 'Kuryer' },
+              { value: 'CUSTOMER', label: ROLE_LABEL.CUSTOMER },
+              { value: 'STORE_OWNER', label: ROLE_LABEL.STORE_OWNER },
+              { value: 'COURIER', label: ROLE_LABEL.COURIER },
             ]}
           />
           <Select
@@ -113,8 +116,8 @@ export function UsersTab({ query, onToggleStatus, onRevertToCustomer, onDelete }
             value={query.params.filters.status}
             onChange={(v) => query.setFilter('status', v)}
             options={[
-              { value: 'ACTIVE', label: 'Faol' },
-              { value: 'SUSPENDED', label: 'Bloklangan' },
+              { value: 'ACTIVE', label: USER_ROLE_STATUS_LABEL.ACTIVE },
+              { value: 'SUSPENDED', label: USER_ROLE_STATUS_LABEL.SUSPENDED },
             ]}
           />
         </>

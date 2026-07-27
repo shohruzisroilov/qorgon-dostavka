@@ -1,7 +1,7 @@
 import { App, Button, Space, Tag, Tooltip, Input } from 'antd';
 import type { TableProps } from 'antd';
 import { ShieldAlert, ShieldCheck, Key, Trash2 } from 'lucide-react';
-import { formatPhone } from '@qorgon/shared';
+import { formatPhone, roleLabel } from '@qorgon/shared';
 import { DataTable } from '../DataTable';
 import type { TableQuery } from '../../useTableQuery';
 import type { GlobalUser } from '../admin-types';
@@ -110,7 +110,7 @@ export function AllUsersTab({ query, onToggleBlock, onResetPassword, onDelete }:
         if (!user.role) return <Tag color="blue">MIJOZ (Rolsiz)</Tag>;
         return (
           <Space direction="vertical" size={2} style={{ display: 'flex' }}>
-            <Tag color="purple">{user.role.roleName}</Tag>
+            <Tag color="purple">{roleLabel(user.role.roleName)}</Tag>
             {user.role.neighborhoodName && (
               <span style={{ fontSize: 12, opacity: 0.8 }}>
                 {user.role.neighborhoodName}

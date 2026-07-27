@@ -7,6 +7,8 @@
     // `rootDir`siz typecheck workspace chegaralaridan o'ta oladi.
     "noEmit": true,
     "declaration": false,
+    // `labels.test.ts` schema.prisma ni o'qib yorliqlar bilan solishtiradi.
+    "types": ["node"],
     "baseUrl": ".",
     "paths": { "@qorgon/types": ["../types/src/index.ts"] }
   },

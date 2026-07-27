@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { OrderStatus } from '@qorgon/types';
-import { CURRENCY_LABEL, formatMoney } from '@qorgon/shared';
+import { CURRENCY_LABEL, ORDER_STATUS_LABEL, formatMoney } from '@qorgon/shared';
 import { Badge, type BadgeTone } from './primitives';
 
 /**
@@ -15,28 +15,35 @@ import { Badge, type BadgeTone } from './primitives';
 // STATUS
 // ═══════════════════════════════════════════════════════════════════
 
-const STATUS_META: Record<OrderStatus, { label: string; tone: BadgeTone }> = {
-  [OrderStatus.NEW]: { label: 'Yangi', tone: 'wait' },
-  [OrderStatus.WAITING_FOR_STORE]: { label: 'Do\'kon javobi kutilmoqda', tone: 'wait' },
-  [OrderStatus.STORE_ACCEPTED]: { label: 'Do\'kon qabul qildi', tone: 'go' },
-  [OrderStatus.COURIER_SEARCHING]: { label: 'Kuryer qidirilmoqda', tone: 'wait' },
-  [OrderStatus.COURIER_ASSIGNED]: { label: 'Kuryer javobi kutilmoqda', tone: 'wait' },
-  [OrderStatus.IN_PROGRESS]: { label: 'Yo\'lda', tone: 'go' },
-  [OrderStatus.COMPLETED]: { label: 'Yetkazildi', tone: 'done' },
-  [OrderStatus.CANCELLED]: { label: 'Bekor qilindi', tone: 'stop' },
+/**
+ * Bosqichning RANGI.
+ *
+ * Yozuvning o'zi bu yerda emas — u `@qorgon/shared` dagi
+ * `ORDER_STATUS_LABEL` da, chunki admin paneli ham xuddi shu yorliqni
+ * ko'rsatadi va ular ikki joyda yashasa muqarrar ravishda ajralib
+ * ketadi (aynan shunday bo'lgan edi).
+ */
+const STATUS_TONE: Record<OrderStatus, BadgeTone> = {
+  [OrderStatus.NEW]: 'wait',
+  [OrderStatus.WAITING_FOR_STORE]: 'wait',
+  [OrderStatus.STORE_ACCEPTED]: 'go',
+  [OrderStatus.COURIER_SEARCHING]: 'wait',
+  [OrderStatus.COURIER_ASSIGNED]: 'wait',
+  [OrderStatus.IN_PROGRESS]: 'go',
+  [OrderStatus.COMPLETED]: 'done',
+  [OrderStatus.CANCELLED]: 'stop',
 };
 
 export function StatusBadge({ status }: { status: OrderStatus }) {
-  const meta = STATUS_META[status];
   return (
-    <Badge tone={meta.tone} dot>
-      {meta.label}
+    <Badge tone={STATUS_TONE[status]} dot>
+      {ORDER_STATUS_LABEL[status]}
     </Badge>
   );
 }
 
 export function statusLabel(status: OrderStatus): string {
-  return STATUS_META[status].label;
+  return ORDER_STATUS_LABEL[status];
 }
 
 // ═══════════════════════════════════════════════════════════════════

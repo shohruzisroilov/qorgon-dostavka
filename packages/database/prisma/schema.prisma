@@ -249,6 +249,15 @@ model Store {
   openedAt         DateTime?
   /// Nisbiy yo'l, masalan `/uploads/stores/<uuid>.jpg`. Admin yuklaydi, max 1MB.
   imageUrl         String?
+  /// Shu do'kon uchun ALOHIDA komissiya (so'm). `NULL` bo'lsa mahalla,
+  /// u ham bo'lmasa global tarif (`commission.store.amount`) ishlaydi.
+  ///
+  /// Nega `SystemSettings` da emas: u jadvalda qamrov ustuni allaqachon
+  /// nullable (`neighborhoodId`) va shu sababli qisman unique indeks
+  /// talab qiladi. Ikkinchi nullable qamrov ustuni indekslarni ham,
+  /// Redis cache kalitlarini ham murakkablashtirardi — do'konga xos
+  /// bo'ladigan yagona qiymat esa aynan komissiya.
+  commissionAmount Decimal?    @db.Decimal(14, 2)
   createdByAdminId String      @db.Uuid
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @updatedAt

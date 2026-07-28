@@ -152,11 +152,36 @@ export function StoreFormModal({
         />
       </Field>
 
-      <Field label="Telefon raqam" last>
+      <Field label="Telefon raqam">
         <PhoneInput
           value={form.phoneNumber}
           onChange={(phoneNumber) => setForm({ ...form, phoneNumber })}
         />
+      </Field>
+
+      {/*
+        Do'konga xos komissiya. Bo'sh qoldirilsa mahalla tarifi
+        ishlaydi — shuning uchun bu maydon MAJBURIY EMAS va bo'sh
+        qiymat "o'chirish" ma'nosini bildiradi (server uni `null`
+        deb yozadi). Placeholder aynan shu xatti-harakatni aytadi,
+        aks holda admin bo'sh maydonni "0 so'm" deb tushunib qolardi.
+      */}
+      <Field label="Komissiya" last>
+        <Input
+          inputMode="numeric"
+          placeholder="Bo'sh — mahalla tarifi"
+          value={form.commissionAmount}
+          // Faqat raqam: server ham `^\d+$` kutadi, xatoni forma
+          // yuborilgunicha emas, yozish paytida to'sgan ma'qul.
+          onChange={(e) =>
+            setForm({ ...form, commissionAmount: e.target.value.replace(/\D/g, '') })
+          }
+          suffix={<span style={{ fontSize: 12, opacity: 0.5 }}>so'm</span>}
+        />
+        <div style={{ fontSize: 12, opacity: 0.55, marginTop: 6 }}>
+          Har bir yetkazilgan buyurtma uchun shu do'kon balansidan yechiladi.
+          Bo'sh qoldirsangiz — mahalla uchun belgilangan umumiy komissiya.
+        </div>
       </Field>
 
       <Button

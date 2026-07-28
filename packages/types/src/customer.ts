@@ -34,6 +34,14 @@ export interface StoreListItemDto {
    * mijoz do'kon ro'yxatida bu maydon bo'lmaydi (balans sir).
    */
   balance?: number | null;
+  /**
+   * Shu do'kon uchun alohida kelishilgan komissiya (so'm, satr sifatida
+   * — Decimal aniqligi saqlansin). `null` — mahalla tarifi ishlaydi.
+   *
+   * `balance` kabi FAQAT admin/super-admin ko'radi: mijoz uchun bu
+   * ma'lumot ham keraksiz, ham maxfiy (do'konlar tarifi bir xil emas).
+   */
+  commissionAmount?: string | null;
 }
 
 export interface StoreDetailDto extends StoreListItemDto {

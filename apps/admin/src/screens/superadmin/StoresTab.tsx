@@ -78,6 +78,22 @@ export function StoresTab({
       ),
     },
     {
+      title: 'Komissiya',
+      dataIndex: 'commissionAmount',
+      key: 'commissionAmount',
+      align: 'right',
+      // Bo'sh qiymat "0 so'm" emas, "umumiy tarif" degani — shuning
+      // uchun tire emas, aniq yozuv ko'rsatiladi.
+      render: (commission: string | null | undefined) =>
+        commission ? (
+          <span style={{ fontWeight: 600 }}>{formatMoneyWithCurrency(Number(commission))}</span>
+        ) : (
+          <Tooltip title="Mahalla uchun belgilangan umumiy komissiya ishlaydi">
+            <span style={{ opacity: 0.5 }}>Umumiy</span>
+          </Tooltip>
+        ),
+    },
+    {
       title: 'Balans',
       dataIndex: 'balance',
       key: 'balance',

@@ -19,6 +19,8 @@ export interface StoreForm {
   address: string;
   phoneNumber: string;
   neighborhoodId: string;
+  /** Bo'sh satr — alohida tarif yo'q, mahalla komissiyasi ishlaydi. */
+  commissionAmount: string;
 }
 
 export interface CourierForm {

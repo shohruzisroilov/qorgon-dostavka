@@ -105,6 +105,7 @@ export function SuperAdminPanel({
               address: '',
               phoneNumber: '',
               neighborhoodId: defaultNeighborhoodId || '',
+              commissionAmount: '',
             });
             admin.setStoreImageFile(null);
             admin.setStoreModalOpen(true);
@@ -117,6 +118,7 @@ export function SuperAdminPanel({
               address: store.address || '',
               phoneNumber: store.phoneNumber || '',
               neighborhoodId: store.neighborhoodId,
+              commissionAmount: store.commissionAmount ?? '',
             });
             admin.setStoreImageFile(null);
             admin.setStoreModalOpen(true);

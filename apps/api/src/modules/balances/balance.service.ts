@@ -369,17 +369,34 @@ export class BalanceService {
       neighborhoodId: string;
     },
   ): Promise<CommissionDeduction[]> {
-    const storeCommissionStr = await this.settingsService.getDecimalString(
-      SettingKey.COMMISSION_STORE_AMOUNT,
-      params.neighborhoodId,
-    );
-    const courierCommissionStr = await this.settingsService.getDecimalString(
-      SettingKey.COMMISSION_COURIER_AMOUNT,
-      params.neighborhoodId,
-    );
+    // Do'kon tarifi UCH qatlamli: do'kon → mahalla → global.
+    //
+    // `Store.commissionAmount` to'ldirilgan bo'lsa aynan shu do'kon
+    // uchun kelishilgan summa ishlaydi va sozlama umuman o'qilmaydi.
+    // `NULL` — kelishuv yo'q, mahalla (yoki global) tarifiga tushamiz.
+    // Aynan shu tartib muhim: teskarisi bo'lsa alohida kelishilgan
+    // tarif jimgina e'tiborsiz qolardi.
+    const store = await tx.store.findUnique({
+      where: { id: params.storeId },
+      select: { commissionAmount: true },
+    });
 
-    const storeCommission = new Prisma.Decimal(storeCommissionStr);
-    const courierCommission = new Prisma.Decimal(courierCommissionStr);
+    const storeCommission =
+      store?.commissionAmount ??
+      new Prisma.Decimal(
+        await this.settingsService.getDecimalString(
+          SettingKey.COMMISSION_STORE_AMOUNT,
+          params.neighborhoodId,
+        ),
+      );
+
+    // Kuryer tarifi hozircha faqat mahalla darajasida.
+    const courierCommission = new Prisma.Decimal(
+      await this.settingsService.getDecimalString(
+        SettingKey.COMMISSION_COURIER_AMOUNT,
+        params.neighborhoodId,
+      ),
+    );
 
     // Balans qatorlarini qulflaymiz. Busiz bir do'kon (yoki kuryer)ning
     // bir nechta buyurtmasi bir vaqtda yakunlansa, ikkala tranzaksiya

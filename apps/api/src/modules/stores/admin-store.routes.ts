@@ -7,6 +7,34 @@ import { AppError } from '../../shared/errors/app-error';
 
 const idParamSchema = z.object({ id: z.string().uuid() });
 
+/**
+ * Do'kon uchun alohida kelishilgan komissiya.
+ *
+ * Bo'sh satr, `null` va berilmagan holat — HAMMASI `null` ga aylanadi,
+ * ya'ni "alohida tarif yo'q, mahalla tarifi ishlaydi". Aynan shu
+ * sababdan bo'sh satr xato deb qaytarilmaydi: admin maydonni tozalab,
+ * do'konni standart tarifga qaytara olishi kerak.
+ *
+ * Yuqori chegara — do'kon balansi bir buyurtmada yo'q bo'lib ketmasligi
+ * uchun (nol qo'shib yuborish oson: 30000 o'rniga 300000).
+ */
+const MAX_STORE_COMMISSION = 1_000_000;
+
+const commissionAmountSchema = z
+  .union([
+    z
+      .string()
+      .regex(/^\d+$/, 'Komissiya musbat butun son bo\'lishi kerak')
+      .refine(
+        (v) => Number(v) <= MAX_STORE_COMMISSION,
+        `Komissiya ${MAX_STORE_COMMISSION} so'mdan oshmasligi kerak`,
+      ),
+    z.literal(''),
+    z.null(),
+  ])
+  .optional()
+  .transform((v) => (v === '' || v === undefined ? null : v));
+
 const createStoreBodySchema = z.object({
   name: z.string().min(2).max(100),
   category: z.string().max(50).optional(),
@@ -16,6 +44,7 @@ const createStoreBodySchema = z.object({
   // ikkala tomon ham bir xil `+998XXXXXXXXX` ko'rinishida saqlanishi shart.
   phoneNumber: phoneNumberSchema.optional(),
   neighborhoodId: z.string().uuid(),
+  commissionAmount: commissionAmountSchema,
 });
 
 const updateStoreBodySchema = z.object({
@@ -26,6 +55,7 @@ const updateStoreBodySchema = z.object({
   // raqam orqali egasiga bog'lanadi (role-claim.service.ts), shuning uchun
   // ikkala tomon ham bir xil `+998XXXXXXXXX` ko'rinishida saqlanishi shart.
   phoneNumber: phoneNumberSchema.optional(),
+  commissionAmount: commissionAmountSchema,
 });
 
 const updateStoreStatusSchema = z.object({

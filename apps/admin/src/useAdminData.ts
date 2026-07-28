@@ -171,7 +171,7 @@ export function useAdminData(params: {
 
   const [storeModalOpen, setStoreModalOpen] = useState(false);
   const [editingStore, setEditingStore] = useState<AdminStore | null>(null);
-  const [storeForm, setStoreForm] = useState<StoreForm>({ name: '', category: '', address: '', phoneNumber: '', neighborhoodId: '' });
+  const [storeForm, setStoreForm] = useState<StoreForm>({ name: '', category: '', address: '', phoneNumber: '', neighborhoodId: '', commissionAmount: '' });
   /** Tanlangan rasm — do'kon yaratilgan/yangilangandan KEYIN yuklanadi (§storeMutation). */
   const [storeImageFile, setStoreImageFile] = useState<File | null>(null);
   const [courierModalOpen, setCourierModalOpen] = useState(false);
@@ -448,6 +448,14 @@ export function useAdminData(params: {
   */
   const optionalPhone = (value: string) => value.trim() || undefined;
 
+  /*
+    Bo'sh komissiya `null` bo'lib ketadi — bu "alohida tarif yo'q"
+    degani va do'kon mahalla komissiyasiga qaytadi. `undefined` emas:
+    JSON'da undefined maydon umuman yuborilmaydi va o'shanda ham
+    server uni `null` deb qabul qiladi, lekin niyat aniq ko'rinsin.
+  */
+  const optionalCommission = (value: string) => value.trim() || null;
+
   const storeMutation = useMutation({
     mutationFn: async () => {
       let storeId: string;
@@ -460,6 +468,7 @@ export function useAdminData(params: {
             category: storeForm.category,
             address: storeForm.address,
             phoneNumber: optionalPhone(storeForm.phoneNumber),
+            commissionAmount: optionalCommission(storeForm.commissionAmount),
           }),
         });
         storeId = editingStore.id;
@@ -469,6 +478,7 @@ export function useAdminData(params: {
           body: JSON.stringify({
             ...storeForm,
             phoneNumber: optionalPhone(storeForm.phoneNumber),
+            commissionAmount: optionalCommission(storeForm.commissionAmount),
             neighborhoodId: storeForm.neighborhoodId || defaultNeighborhoodId,
           }),
         });

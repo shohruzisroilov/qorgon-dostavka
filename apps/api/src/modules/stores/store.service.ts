@@ -28,6 +28,58 @@ const STORE_SELECT = {
   imageUrl: true,
 } satisfies Prisma.StoreSelect;
 
+/**
+ * Do'konning alohida komissiyasi — faqat admin/super-admin ko'radigan
+ * maydon. `balance` bilan bir xil qoida: mijozga chiqmaydi.
+ */
+function commissionForAdmin(
+  isAdminView: boolean,
+  value: Prisma.Decimal | null,
+): { commissionAmount?: string | null } {
+  return isAdminView ? { commissionAmount: value?.toString() ?? null } : {};
+}
+
+/**
+ * Admin YOZUV amallarining (`create`/`update`/`updateImage`/`updateStatus`)
+ * javobi.
+ *
+ * To'rt joyda bir xil ob'ekt qo'lda yig'ilardi — yangi maydon qo'shilganda
+ * birortasida unutilsa, admin panel saqlagandan keyin eski qiymatni
+ * ko'rsatib turardi. Shuning uchun bitta joyga yig'ildi.
+ *
+ * `neighborhoodName` bo'sh: bu amallar mahallani join qilmaydi (admin
+ * panel mahalla nomini ro'yxatdan biladi). Komissiya esa har doim
+ * qaytadi — bu yo'llarga faqat admin/super-admin kira oladi.
+ */
+function toWrittenStoreDto(store: {
+  id: string;
+  name: string;
+  category: string | null;
+  status: string;
+  phoneNumber: string | null;
+  address: string | null;
+  neighborhoodId: string;
+  isOpen: boolean;
+  imageUrl: string | null;
+  commissionAmount: Prisma.Decimal | null;
+  createdAt: Date;
+}): StoreDetailDto {
+  return {
+    id: store.id,
+    name: store.name,
+    category: store.category,
+    status: store.status as StoreStatus,
+    phoneNumber: store.phoneNumber,
+    address: store.address,
+    neighborhoodId: store.neighborhoodId,
+    isOpen: store.isOpen,
+    imageUrl: store.imageUrl,
+    commissionAmount: store.commissionAmount?.toString() ?? null,
+    neighborhoodName: '',
+    createdAt: store.createdAt.toISOString(),
+  };
+}
+
 export class StoreService {
   constructor(
     private readonly prisma: PrismaClient,
@@ -100,9 +152,10 @@ export class StoreService {
       direction: 'asc',
     });
 
-    // Balansni FAQAT admin/super-admin ko'radi. Mijoz do'kon ro'yxatida
-    // bu maydon umuman bo'lmaydi — balans sir.
-    const includeBalance = role === RoleName.ADMIN || role === RoleName.SUPER_ADMIN;
+    // Balans va komissiyani FAQAT admin/super-admin ko'radi. Mijoz do'kon
+    // ro'yxatida bu maydonlar umuman bo'lmaydi — balans sir, komissiya esa
+    // do'konlar o'rtasida turlicha bo'lishi mumkin.
+    const isAdminView = role === RoleName.ADMIN || role === RoleName.SUPER_ADMIN;
 
     const [items, total] = await this.prisma.$transaction([
       this.prisma.store.findMany({
@@ -110,20 +163,25 @@ export class StoreService {
         skip,
         take,
         orderBy,
-        // Balans 1-1 relation — bitta arzon join. Maydonni chiqarish
-        // esa quyida `includeBalance` bilan boshqariladi.
-        select: { ...STORE_SELECT, balance: { select: { amount: true } } },
+        // Balans 1-1 relation — bitta arzon join. Maydonlarni chiqarish
+        // esa quyida `isAdminView` bilan boshqariladi.
+        select: {
+          ...STORE_SELECT,
+          commissionAmount: true,
+          balance: { select: { amount: true } },
+        },
       }),
       this.prisma.store.count({ where }),
     ]);
 
     return paginated(
-      items.map(({ balance, ...s }) => ({
+      items.map(({ balance, commissionAmount, ...s }) => ({
         ...s,
         status: s.status as StoreStatus,
         // `balance` relation ob'ektini javobga CHIQARMAYMIZ — faqat admin
         // uchun raqamni beramiz, aks holda maydon yo'q.
-        ...(includeBalance ? { balance: Number(balance?.amount ?? 0) } : {}),
+        ...(isAdminView ? { balance: Number(balance?.amount ?? 0) } : {}),
+        ...commissionForAdmin(isAdminView, commissionAmount),
       })),
       { page: query.page, limit: query.limit, total },
     );
@@ -134,6 +192,7 @@ export class StoreService {
       where: { id },
       select: {
         ...STORE_SELECT,
+        commissionAmount: true,
         createdAt: true,
         neighborhood: { select: { name: true } },
       },
@@ -147,6 +206,8 @@ export class StoreService {
       isOpen: store.isOpen,
     });
 
+    const role = auth.activeRole.role;
+
     return {
       id: store.id,
       name: store.name,
@@ -159,6 +220,10 @@ export class StoreService {
       imageUrl: store.imageUrl,
       neighborhoodName: store.neighborhood.name,
       createdAt: store.createdAt.toISOString(),
+      ...commissionForAdmin(
+        role === RoleName.ADMIN || role === RoleName.SUPER_ADMIN,
+        store.commissionAmount,
+      ),
     };
   }
 
@@ -409,7 +474,15 @@ export class StoreService {
 
   async create(
     auth: AuthContext,
-    input: { name: string; category?: string; address?: string; phoneNumber?: string; neighborhoodId: string },
+    input: {
+      name: string;
+      category?: string;
+      address?: string;
+      phoneNumber?: string;
+      neighborhoodId: string;
+      /** `null` — mahalla tarifi ishlaydi (alohida kelishuv yo'q). */
+      commissionAmount?: string | null;
+    },
   ): Promise<StoreDetailDto> {
     if (auth.activeRole.role !== RoleName.SUPER_ADMIN && auth.activeRole.role !== RoleName.ADMIN) {
       throw AppError.forbidden(ErrorCode.FORBIDDEN, 'Ushbu amalni bajarish ruxsati yo\'q');
@@ -429,6 +502,7 @@ export class StoreService {
           category: input.category ?? null,
           address: input.address ?? null,
           phoneNumber: input.phoneNumber ?? null,
+          commissionAmount: input.commissionAmount ?? null,
           status: StoreStatus.INACTIVE,
           createdByAdminId: auth.userId,
         },
@@ -445,25 +519,27 @@ export class StoreService {
       return store;
     });
 
-    return {
-      id: created.id,
-      name: created.name,
-      category: created.category,
-      status: created.status as StoreStatus,
-      phoneNumber: created.phoneNumber,
-      address: created.address,
-      neighborhoodId: created.neighborhoodId,
-      isOpen: created.isOpen,
-      imageUrl: created.imageUrl,
-      neighborhoodName: '',
-      createdAt: created.createdAt.toISOString(),
-    };
+    return toWrittenStoreDto(created);
   }
 
+  /**
+   * Do'konni tahrirlaydi.
+   *
+   * `commissionAmount` PUT semantikasiga bo'ysunadi (`name`/`address`
+   * kabi): berilmasa — `null`, ya'ni alohida tarif OLIB TASHLANADI va
+   * do'kon mahalla tarifiga qaytadi. Admin panel maydonni bo'sh
+   * yuborganda aynan shu kerak.
+   */
   async update(
     auth: AuthContext,
     id: string,
-    input: { name: string; category?: string; address?: string; phoneNumber?: string },
+    input: {
+      name: string;
+      category?: string;
+      address?: string;
+      phoneNumber?: string;
+      commissionAmount?: string | null;
+    },
   ): Promise<StoreDetailDto> {
     if (auth.activeRole.role !== RoleName.SUPER_ADMIN && auth.activeRole.role !== RoleName.ADMIN) {
       throw AppError.forbidden(ErrorCode.FORBIDDEN, 'Ushbu amalni bajarish ruxsati yo\'q');
@@ -485,22 +561,11 @@ export class StoreService {
         category: input.category ?? null,
         address: input.address ?? null,
         phoneNumber: input.phoneNumber ?? null,
+        commissionAmount: input.commissionAmount ?? null,
       },
     });
 
-    return {
-      id: updated.id,
-      name: updated.name,
-      category: updated.category,
-      status: updated.status as StoreStatus,
-      phoneNumber: updated.phoneNumber,
-      address: updated.address,
-      neighborhoodId: updated.neighborhoodId,
-      isOpen: updated.isOpen,
-      imageUrl: updated.imageUrl,
-      neighborhoodName: '',
-      createdAt: updated.createdAt.toISOString(),
-    };
+    return toWrittenStoreDto(updated);
   }
 
   /**
@@ -539,19 +604,7 @@ export class StoreService {
       data: { imageUrl },
     });
 
-    return {
-      id: updated.id,
-      name: updated.name,
-      category: updated.category,
-      status: updated.status as StoreStatus,
-      phoneNumber: updated.phoneNumber,
-      address: updated.address,
-      neighborhoodId: updated.neighborhoodId,
-      isOpen: updated.isOpen,
-      imageUrl: updated.imageUrl,
-      neighborhoodName: '',
-      createdAt: updated.createdAt.toISOString(),
-    };
+    return toWrittenStoreDto(updated);
   }
 
   /**
@@ -676,18 +729,6 @@ export class StoreService {
       data: { status },
     });
 
-    return {
-      id: updated.id,
-      name: updated.name,
-      category: updated.category,
-      status: updated.status as StoreStatus,
-      phoneNumber: updated.phoneNumber,
-      address: updated.address,
-      neighborhoodId: updated.neighborhoodId,
-      isOpen: updated.isOpen,
-      imageUrl: updated.imageUrl,
-      neighborhoodName: '',
-      createdAt: updated.createdAt.toISOString(),
-    };
+    return toWrittenStoreDto(updated);
   }
 }

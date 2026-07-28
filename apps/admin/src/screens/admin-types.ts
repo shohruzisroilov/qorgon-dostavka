@@ -39,6 +39,11 @@ export interface AdminStore {
   imageUrl?: string | null;
   /** Balans (so'm) — admin ro'yxatida backend qaytaradi. */
   balance?: number | null;
+  /**
+   * Shu do'kon uchun alohida kelishilgan komissiya (so'm).
+   * `null` — mahalla tarifi ishlaydi.
+   */
+  commissionAmount?: string | null;
 }
 
 export interface AdminCourier {

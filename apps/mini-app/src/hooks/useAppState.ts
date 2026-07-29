@@ -37,8 +37,19 @@ const useAppState = () => {
 
   const [localError, setLocalError] = useState<string | null>(null);
 
-  /** Bir nechta so'rovni bitta kalit ostida yangilash uchun. */
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['app'] });
+  /**
+   * Bir nechta so'rovni bitta kalit ostida yangilash uchun.
+   *
+   * Buyurtma sahifasi (`order-detail`) alohida kalitda yashaydi va
+   * `['app']` bilan yangilanmaydi. Amal aynan shu sahifada bajarilsa
+   * (masalan mijoz buyurtmani bekor qilsa), u eski holatni ko'rsatib
+   * turaverardi — tugma joyida qolib, ikkinchi bosishda xato berardi.
+   */
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['app'] }),
+      queryClient.invalidateQueries({ queryKey: ['order-detail'] }),
+    ]);
 
   // ── Asosiy ma'lumot ───────────────────────────────────────────────
   //

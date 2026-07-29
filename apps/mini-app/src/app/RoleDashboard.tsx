@@ -1,9 +1,13 @@
+import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { canCustomerCancelOrder } from '@qorgon/shared';
+import { Button } from '@qorgon/design';
 import { CustomerDashboard } from '../screens/CustomerDashboard';
 import { StoreDashboard } from '../screens/store/StoreDashboard';
 import { CourierDashboard } from '../screens/courier/CourierDashboard';
 import { OrderDetails } from '../screens/OrderDetails';
+import { CustomerCancelSheet } from '../screens/CustomerCancelSheet';
 import type { OrderView } from '../screens/shared';
 import type { AppState } from './app-state';
 
@@ -139,6 +143,48 @@ export function OrderDetailsRoute({
       viewerIsStore={app.isStoreOwner}
       viewerIsCourier={app.isCourier}
       viewerIsCustomer={app.isCustomer}
+      actions={
+        app.isCustomer && fullOrder ? (
+          <CustomerCancelAction app={app} order={fullOrder} />
+        ) : undefined
+      }
     />
+  );
+}
+
+/**
+ * Buyurtma sahifasidagi "Bekor qilish".
+ *
+ * Mijoz bexosdan bergan buyurtmani aynan shu sahifada ochib ko'radi —
+ * tugma faqat ro'yxatda bo'lsa, u yerdan chiqib qidirishga majbur
+ * bo'lardi. Ko'rinish qoidasi server bilan BIR XIL funksiyadan
+ * (`canCustomerCancelOrder`) keladi.
+ */
+function CustomerCancelAction({ app, order }: { app: AppState; order: OrderView }) {
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  if (!canCustomerCancelOrder(order)) return null;
+
+  return (
+    <>
+      <Button
+        variant="danger"
+        block
+        loading={app.actionLoading}
+        onClick={() => setSheetOpen(true)}
+      >
+        Buyurtmani bekor qilish
+      </Button>
+
+      <CustomerCancelSheet
+        order={sheetOpen ? order : null}
+        loading={app.actionLoading}
+        onClose={() => setSheetOpen(false)}
+        onSubmit={(reason) => {
+          void app.cancelOrder(order.id, reason);
+          setSheetOpen(false);
+        }}
+      />
+    </>
   );
 }

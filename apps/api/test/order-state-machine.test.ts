@@ -171,15 +171,49 @@ describe('order state machine — rol tekshiruvi', () => {
 });
 
 describe('mijoz bekor qilish oynasi', () => {
-  it('do\'kon tasdiqlagunga qadar bekor qila oladi', () => {
-    expect(canCustomerCancel(OrderStatus.WAITING_FOR_STORE)).toBe(true);
-    expect(canCustomerCancel(OrderStatus.NEW)).toBe(true);
+  it('do\'kon summani kiritgunga qadar bekor qila oladi', () => {
+    expect(canCustomerCancel({ status: OrderStatus.NEW, subtotalAmount: '0' })).toBe(true);
+    expect(canCustomerCancel({ status: OrderStatus.WAITING_FOR_STORE, subtotalAmount: '0' })).toBe(
+      true,
+    );
   });
 
-  it('tasdiqlangandan keyin bekor qila olmaydi', () => {
-    expect(canCustomerCancel(OrderStatus.STORE_ACCEPTED)).toBe(false);
-    expect(canCustomerCancel(OrderStatus.COURIER_ASSIGNED)).toBe(false);
-    expect(canCustomerCancel(OrderStatus.IN_PROGRESS)).toBe(false);
+  /**
+   * Qabul qilish endi DARHOL bo'ladi (summasiz). Agar oyna shu yerda
+   * yopilsa, bexosdan berilgan buyurtma bir necha soniyada bekor
+   * qilib bo'lmaydigan holatga o'tib ketadi — mijozlarning shikoyati
+   * aynan shundan edi.
+   */
+  it('do\'kon qabul qilgan, lekin summa kiritmagan bo\'lsa — hali bekor qila oladi', () => {
+    expect(canCustomerCancel({ status: OrderStatus.STORE_ACCEPTED, subtotalAmount: '0' })).toBe(
+      true,
+    );
+  });
+
+  it('summa kiritilgandan keyin bekor qila olmaydi', () => {
+    expect(
+      canCustomerCancel({ status: OrderStatus.STORE_ACCEPTED, subtotalAmount: '60000' }),
+    ).toBe(false);
+    expect(canCustomerCancel({ status: OrderStatus.COURIER_SEARCHING, subtotalAmount: '60000' })).toBe(
+      false,
+    );
+    expect(canCustomerCancel({ status: OrderStatus.COURIER_ASSIGNED, subtotalAmount: '60000' })).toBe(
+      false,
+    );
+    expect(canCustomerCancel({ status: OrderStatus.IN_PROGRESS, subtotalAmount: '60000' })).toBe(
+      false,
+    );
+  });
+
+  /**
+   * Kuryer topilmasa buyurtma STATUSI STORE_ACCEPTED ga QAYTADI —
+   * lekin summa allaqachon kiritilgan. Faqat statusga qarasak, oyna
+   * shu yerda noto'g'ri qayta ochilib qolardi.
+   */
+  it('kuryer topilmay STORE_ACCEPTED ga qaytgan buyurtma bekor qilinmaydi', () => {
+    expect(
+      canCustomerCancel({ status: OrderStatus.STORE_ACCEPTED, subtotalAmount: '75000' }),
+    ).toBe(false);
   });
 });
 

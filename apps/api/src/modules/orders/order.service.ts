@@ -383,7 +383,7 @@ export class OrderService {
   ): Promise<OrderDto> {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
-      select: { id: true, customerId: true, status: true },
+      select: { id: true, customerId: true, status: true, subtotalAmount: true },
     });
 
     if (!order) throw AppError.notFound('Buyurtma topilmadi');
@@ -394,14 +394,14 @@ export class OrderService {
 
     const current = order.status as OrderStatus;
 
-    if (!canCustomerCancel(current)) {
+    if (!canCustomerCancel({ status: current, subtotalAmount: order.subtotalAmount })) {
       throw new AppError({
         statusCode: 409,
         code: ErrorCode.INVALID_ORDER_TRANSITION,
         message:
-          'Do\'kon buyurtmani qabul qilgandan keyin uni bekor qilib bo\'lmaydi. ' +
+          'Do\'kon buyurtma summasini kiritgandan keyin uni bekor qilib bo\'lmaydi. ' +
           'Do\'kon bilan bog\'laning.',
-        internalDetail: `order=${orderId} status=${current}`,
+        internalDetail: `order=${orderId} status=${current} subtotal=${order.subtotalAmount.toString()}`,
       });
     }
 

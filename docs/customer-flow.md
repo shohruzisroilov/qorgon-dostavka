@@ -445,7 +445,7 @@ Bu hujjatdan quyidagilar kelib chiqadi va ular yozilishi kerak:
 4. **`GET /stores`** — mijozning mahallasidagi `ACTIVE` do'konlar, `phoneNumber` bilan
 5. **`POST /orders`** — `expiresAt` hisoblab qaytarish
 6. **`GET /orders/:id`**, **`GET /orders`** — status + timer ma'lumoti
-7. **`POST /orders/:id/cancel`** — `CONFIRMED_BY_STORE`gacha
+7. **`POST /orders/:id/cancel`** — do'kon summani kiritgunga qadar
 8. **Fon vazifasi** — muddati o'tgan buyurtmalarni `AUTO_CANCELLED` qilish
 
 `Order` modeliga **`expiresAt DateTime?`** maydoni qo'shilishi kerak —

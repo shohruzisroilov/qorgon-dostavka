@@ -139,12 +139,8 @@ export function assertTransition(params: {
 /**
  * Mijoz buyurtmani bekor qila oladimi?
  *
- * Faqat do'kon tasdiqlagunga qadar. Keyin do'kon allaqachon mahsulot
- * tayyorlay boshlagan bo'lishi mumkin — bekor qilish uning zarariga
- * bo'ladi. Bu bosqichdan keyin faqat admin bekor qiladi.
+ * Qoidaning o'zi `@qorgon/shared` da — mini-app aynan shu funksiya
+ * bilan tugmani ko'rsatadi, ya'ni server va ekran hech qachon
+ * ajralib ketmaydi.
  */
-export function canCustomerCancel(status: OrderStatus): boolean {
-  return (
-    status === OrderStatus.NEW || status === OrderStatus.WAITING_FOR_STORE
-  );
-}
+export { canCustomerCancelOrder as canCustomerCancel } from '@qorgon/shared';

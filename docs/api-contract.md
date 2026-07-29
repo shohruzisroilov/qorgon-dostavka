@@ -546,7 +546,7 @@ Biri xato bersa — **hammasi rollback**. Aks holda buyurtma yopilib, pul yechil
 
 - **Xatolar (deliver):** `403 OUT_OF_SCOPE` · `409 INVALID_ORDER_TRANSITION` · `409 INSUFFICIENT_BALANCE`
 
-**Cancel qoidasi:** `CUSTOMER` faqat `CONFIRMED_BY_STORE`gacha bekor qila oladi; keyin `403 FORBIDDEN`. `SUPER_ADMIN`/`ADMIN` istalgan bosqichda (`order:cancel:any`).
+**Cancel qoidasi:** `CUSTOMER` do'kon **mahsulot summasini kiritgunga** qadar bekor qila oladi (ya'ni `subtotalAmount = 0` bo'lgan `NEW` / `WAITING_FOR_STORE` / `STORE_ACCEPTED`); keyin `409 INVALID_ORDER_TRANSITION`. Chegara "qabul qilish" emas, aynan **summa** — qabul qilish `POST /orders/:id/confirm` da summasiz va darhol bo'ladi, summa esa `POST /orders/:id/ready` da kiritiladi. Qoida yagona funksiyada: `canCustomerCancelOrder` (`@qorgon/shared`), mini-app tugmani xuddi shu funksiya bilan ko'rsatadi. `SUPER_ADMIN`/`ADMIN` istalgan bosqichda (`order:cancel:any`).
 
 ---
 

@@ -92,6 +92,9 @@ export type {
   AssignCourierInput,
 } from './schemas/customer.schema';
 
+// ── Buyurtma qoidalari (server va client uchun bir xil) ─────────────
+export { canCustomerCancelOrder, hasStoreSetAmount } from './order-rules';
+
 // ── Formatlash (ko'rsatish uchun) ────────────────────────────────────
 export {
   CURRENCY_LABEL,

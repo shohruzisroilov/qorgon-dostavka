@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ACTIVE_ORDER_STATUSES, OrderStatus } from '@qorgon/types';
+import { canCustomerCancelOrder } from '@qorgon/shared';
 import {
   Badge,
   Button,
@@ -100,7 +101,7 @@ export function CustomerDashboard({
           {activeOrder && (
             <Section title="Faol buyurtmangiz">
               <OrderCard order={activeOrder} attention onOpen={() => onOpenOrder(activeOrder.id)} showStorePhone>
-                {canCancel(activeOrder.status) ? (
+                {canCustomerCancelOrder(activeOrder) ? (
                   <Button
                     variant="danger"
                     size="sm"
@@ -112,7 +113,8 @@ export function CustomerDashboard({
                   </Button>
                 ) : (
                   <p className="qd-muted" style={{ fontSize: 'var(--text-label)', margin: 0 }}>
-                    Do'kon buyurtmani qabul qilgan — bekor qilish uchun do'kon bilan bog'laning.
+                    Do'kon buyurtma summasini kiritdi — bekor qilish uchun do'kon bilan
+                    bog'laning.
                   </p>
                 )}
               </OrderCard>
@@ -227,9 +229,4 @@ export function CustomerDashboard({
       />
     </Screen>
   );
-}
-
-/** Mijoz faqat do'kon tasdiqlagunga qadar bekor qila oladi. */
-function canCancel(status: OrderStatus): boolean {
-  return status === OrderStatus.NEW || status === OrderStatus.WAITING_FOR_STORE;
 }

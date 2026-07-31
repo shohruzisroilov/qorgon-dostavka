@@ -145,6 +145,9 @@ export class StoreService {
     if (query.category) {
       where.category = query.category;
     }
+    if (query.isOpen !== undefined) {
+      where.isOpen = query.isOpen;
+    }
 
     const { skip, take } = toPrismaPagination(query);
     const orderBy = parseSort(query.sort, STORE_SORT_FIELDS, {

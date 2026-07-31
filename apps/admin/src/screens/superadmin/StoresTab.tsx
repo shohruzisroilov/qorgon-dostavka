@@ -70,7 +70,15 @@ export function StoresTab({
         ),
     },
     {
-      title: 'Holat',
+      title: 'Smena',
+      dataIndex: 'isOpen',
+      key: 'isOpen',
+      render: (isOpen: boolean) => (
+        <Tag color={isOpen ? 'success' : 'default'}>{isOpen ? '● Ochiq' : 'Yopiq'}</Tag>
+      ),
+    },
+    {
+      title: 'Ruxsat',
       dataIndex: 'status',
       key: 'status',
       render: (status: string) => (
@@ -152,17 +160,30 @@ export function StoresTab({
         </Button>
       }
       filters={
-        <Select
-          allowClear
-          placeholder="Holat"
-          style={{ width: 150 }}
-          value={query.params.filters.status}
-          onChange={(v) => query.setFilter('status', v)}
-          options={[
-            { value: 'ACTIVE', label: ENTITY_STATUS_LABEL.ACTIVE },
-            { value: 'INACTIVE', label: ENTITY_STATUS_LABEL.INACTIVE },
-          ]}
-        />
+        <Space wrap>
+          <Select
+            allowClear
+            placeholder="Ruxsat"
+            style={{ width: 140 }}
+            value={query.params.filters.status}
+            onChange={(v) => query.setFilter('status', v)}
+            options={[
+              { value: 'ACTIVE', label: ENTITY_STATUS_LABEL.ACTIVE },
+              { value: 'INACTIVE', label: ENTITY_STATUS_LABEL.INACTIVE },
+            ]}
+          />
+          <Select
+            allowClear
+            placeholder="Smena"
+            style={{ width: 140 }}
+            value={query.params.filters.isOpen}
+            onChange={(v) => query.setFilter('isOpen', v)}
+            options={[
+              { value: 'true', label: 'Ochiq' },
+              { value: 'false', label: 'Yopiq' },
+            ]}
+          />
+        </Space>
       }
     />
   );

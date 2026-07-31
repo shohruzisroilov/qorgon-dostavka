@@ -148,6 +148,10 @@ export const listStoresQuerySchema = paginationQuerySchema.extend({
   category: z.string().trim().max(100).optional(),
   /** Faqat admin rollari uchun ta'sirli. */
   status: z.enum([StoreStatus.ACTIVE, StoreStatus.INACTIVE]).optional(),
+  isOpen: z
+    .union([z.literal('true'), z.literal('false')])
+    .transform((v) => v === 'true')
+    .optional(),
   neighborhoodId: z.string().uuid().optional(),
 });
 

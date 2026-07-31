@@ -64,6 +64,10 @@ export interface AdminOrder {
   status: string;
   storeName: string | null;
   courierName: string | null;
+  /* Mijoz kontakti API'da rolga qarab proyeksiya qilinadi (`toOrderDto`) —
+     super-admin o'z mahallasidagi buyurtmalarda uni to'liq ko'radi. */
+  customerName: string | null;
+  customerPhone: string | null;
   customerNote: string | null;
   deliveryAddress: string | null;
   /** Do'kon tasdiqlash muddati; tasdiqlangandan keyin `null`. */

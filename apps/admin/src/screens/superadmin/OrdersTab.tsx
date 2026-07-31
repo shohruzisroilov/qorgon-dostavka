@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, Form, Input, Modal, Select, Tag, Typography } from 'antd';
 import type { TableProps } from 'antd';
-import { ORDER_STATUS_LABEL, orderStatusLabel } from '@qorgon/shared';
+import { ORDER_STATUS_LABEL, formatPhone, orderStatusLabel } from '@qorgon/shared';
 import { DataTable } from '../DataTable';
 import type { TableQuery } from '../../useTableQuery';
 import type { AdminOrder } from '../admin-types';
@@ -77,6 +77,24 @@ export function OrdersTab({ query, loading, onCancel }: Props) {
       render: (status: string) => (
         <Tag color={STATUS_COLOR[status] ?? 'default'}>{orderStatusLabel(status)}</Tag>
       ),
+    },
+    {
+      title: 'Mijoz',
+      dataIndex: 'customerName',
+      key: 'customerName',
+      render: (name: string | null, order) =>
+        name || order.customerPhone ? (
+          <div>
+            <div>{name || <span style={{ opacity: 0.5 }}>Ismi yo'q</span>}</div>
+            {order.customerPhone && (
+              <a href={`tel:${order.customerPhone}`} style={{ fontSize: 12 }}>
+                {formatPhone(order.customerPhone)}
+              </a>
+            )}
+          </div>
+        ) : (
+          <span style={{ opacity: 0.5 }}>—</span>
+        ),
     },
     {
       title: "Do'kon",

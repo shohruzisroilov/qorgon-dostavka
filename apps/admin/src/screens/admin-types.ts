@@ -73,6 +73,7 @@ export interface AdminOrder {
   /** Do'kon tasdiqlash muddati; tasdiqlangandan keyin `null`. */
   expiresAt: string | null;
   totalAmount: string;
+  cancelReason?: string | null;
 }
 
 /** `/admin/users` — mahalladagi rol biriktirmalari (foydalanuvchi emas). */

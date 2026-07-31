@@ -74,8 +74,24 @@ export function OrdersTab({ query, loading, onCancel }: Props) {
       title: 'Holat',
       dataIndex: 'status',
       key: 'status',
-      render: (status: string) => (
-        <Tag color={STATUS_COLOR[status] ?? 'default'}>{orderStatusLabel(status)}</Tag>
+      render: (status: string, order: AdminOrder) => (
+        <div>
+          <Tag color={STATUS_COLOR[status] ?? 'default'}>{orderStatusLabel(status)}</Tag>
+          {status === 'CANCELLED' && order.cancelReason && (
+            <div
+              style={{
+                fontSize: 11,
+                color: '#ff4d4f',
+                marginTop: 4,
+                maxWidth: 180,
+                lineHeight: 1.3,
+                wordBreak: 'break-word',
+              }}
+            >
+              <strong>Sabab:</strong> {order.cancelReason}
+            </div>
+          )}
+        </div>
       ),
     },
     {

@@ -90,7 +90,10 @@ export function MiniAppRoutes() {
                   `"${storeName}" do'koniga buyurtma (aloqa so'rovi) yuborasizmi?`
                 );
                 if (ok) {
-                  await app.createOrder({ storeId });
+                  const success = await app.createOrder({ storeId });
+                  if (success) {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }
                 }
               }}
               onOpenBalance={() => navigate(Routes.balance)}

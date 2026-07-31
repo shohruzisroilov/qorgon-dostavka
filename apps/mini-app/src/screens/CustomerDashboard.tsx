@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ACTIVE_ORDER_STATUSES, OrderStatus } from '@qorgon/types';
 import { canCustomerCancelOrder } from '@qorgon/shared';
 import {
@@ -77,6 +77,14 @@ export function CustomerDashboard({
   const activeOrder = orders.find((o) =>
     (ACTIVE_ORDER_STATUSES as readonly OrderStatus[]).includes(o.status),
   );
+
+  // Yangi buyurtma berilganda yoki faol buyurtma holati paydo bo'lganda
+  // sahifani avtomatik ravishda eng TEPAGA (faol buyurtma kartasiga) suradi.
+  useEffect(() => {
+    if (activeOrder) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [activeOrder?.id]);
 
   if (error) {
     return (

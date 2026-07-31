@@ -204,7 +204,7 @@ export function ShiftControl({
  * ishonmay qo'yadi.
  */
 export function ConnectionStrip({ status }: { status: RealtimeStatus }) {
-  if (status === 'connected') return null;
+  if (status === 'connected' || status === 'connecting') return null;
 
   if (status === 'unauthorized') {
     return (
@@ -215,10 +215,8 @@ export function ConnectionStrip({ status }: { status: RealtimeStatus }) {
   }
 
   return (
-    <div className="conn-strip" role="status">
-      {status === 'connecting'
-        ? 'Ulanmoqda — yangilanishlar biroz kechikishi mumkin'
-        : 'Ulanish uzildi. Qayta ulanmoqda...'}
+    <div className="conn-strip conn-strip--lost" role="status">
+      Ulanish uzildi. Qayta ulanmoqda...
     </div>
   );
 }

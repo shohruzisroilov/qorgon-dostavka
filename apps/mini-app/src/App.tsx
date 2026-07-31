@@ -23,6 +23,8 @@ const queryClient = new QueryClient({
     queries: {
       retry: 2,
       staleTime: 15_000,
+      refetchOnWindowFocus: true,
+      networkMode: 'always',
     },
   },
 });

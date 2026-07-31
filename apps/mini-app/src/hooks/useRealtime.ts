@@ -31,8 +31,8 @@ import {
 
 const BASE_RECONNECT_DELAY_MS = 1_000;
 const MAX_RECONNECT_DELAY_MS = 30_000;
-/** Server PING oralig'i 25s; undan uzoq sukut — ulanish o'lik. */
-const SERVER_SILENCE_TIMEOUT_MS = 60_000;
+/** Server PING oralig'i 25s; undan uzoq sukut (35s) — ulanish o'lik. */
+const SERVER_SILENCE_TIMEOUT_MS = 35_000;
 
 export type RealtimeStatus = 'connecting' | 'connected' | 'disconnected' | 'unauthorized';
 
@@ -203,9 +203,28 @@ export function useRealtime(params: {
       };
     };
 
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && activeRef.current) {
+        const socket = socketRef.current;
+        if (!socket || socket.readyState === WebSocket.CLOSED || socket.readyState === WebSocket.CLOSING) {
+          clearTimers();
+          connect();
+        } else if (socket.readyState === WebSocket.OPEN) {
+          try {
+            socket.send(JSON.stringify({ type: RealtimeControl.PONG }));
+          } catch {
+            socket.close();
+          }
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
     connect();
 
     return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       activeRef.current = false;
       clearTimers();
       // 1000 — normal yopilish; server buni "ketdi" deb qabul qiladi.

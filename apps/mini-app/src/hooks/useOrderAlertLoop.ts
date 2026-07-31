@@ -60,7 +60,23 @@ export function useOrderAlertLoop(alertCount: number): void {
     play();
     intervalRef.current = window.setInterval(play, REPEAT_MS);
 
-    return stop;
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        stop();
+      } else if (document.visibilityState === 'visible' && isAlerting) {
+        play();
+        if (intervalRef.current === null) {
+          intervalRef.current = window.setInterval(play, REPEAT_MS);
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      stop();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAlerting]);
 }

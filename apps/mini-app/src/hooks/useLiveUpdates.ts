@@ -125,20 +125,29 @@ export function useLiveUpdates(params: {
   const [liveNotification, setLiveNotification] = useState<LiveNotification | null>(null);
   const [orderTimers, setOrderTimers] = useState<Record<string, number>>({});
 
-  // Ekranga birinchi teginishda ovoz tizimini (AudioContext) unlock qilish
+  // Ekranga birinchi teginishda ovoz tizimini (AudioContext) unlock qilish va
+  // fonga o'tib qaytganda holatni qayta yangilash
   useEffect(() => {
     const unlock = () => {
       unlockAudioContext();
       document.removeEventListener('click', unlock);
       document.removeEventListener('touchstart', unlock);
     };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        unlockAudioContext();
+        onRefresh();
+      }
+    };
     document.addEventListener('click', unlock);
     document.addEventListener('touchstart', unlock);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
       document.removeEventListener('click', unlock);
       document.removeEventListener('touchstart', unlock);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, []);
+  }, [onRefresh]);
 
   // Ulanish, qayta ulanish va tiklash mantiqi `useRealtime` ichida.
   const { status: realtimeStatus } = useRealtime({

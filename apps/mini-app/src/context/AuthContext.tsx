@@ -53,6 +53,35 @@ export interface UpdateProfileInput {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const API_URL = (import.meta.env.VITE_API_URL as string) || 'http://localhost:3000/api/v1';
+const DEFAULT_TIMEOUT_MS = 12_000;
+
+async function fetchWithTimeout(
+  url: string,
+  options: RequestInit = {},
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+): Promise<Response> {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), timeoutMs);
+
+  if (options.signal) {
+    options.signal.addEventListener('abort', () => controller.abort());
+  }
+
+  try {
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal,
+    });
+    return response;
+  } catch (err: any) {
+    if (err.name === 'AbortError') {
+      throw new Error('Tarmoq taymauti: Server o\'z vaqtida javob bermadi. Qayta urinib ko\'ring.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(id);
+  }
+}
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -69,7 +98,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     
     headers.set('Content-Type', 'application/json');
 
-    const res = await fetch(`${API_URL}${path}`, {
+    const res = await fetchWithTimeout(`${API_URL}${path}`, {
       ...options,
       headers,
     });
@@ -89,7 +118,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = async (initData: string) => {
     try {
       setError(null);
-      const res = await fetch(`${API_URL}/auth/telegram`, {
+      const res = await fetchWithTimeout(`${API_URL}/auth/telegram`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ initData }),

@@ -10,6 +10,7 @@
     "db:migrate": "pnpm --filter @qorgon/database migrate:dev",
     "db:seed": "pnpm --filter @qorgon/database seed",
     "dev:login": "node --env-file=.env scripts/dev-login.mjs",
+    "telegram:setup": "node --env-file=.env scripts/telegram-setup.mjs",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",

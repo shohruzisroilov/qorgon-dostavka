@@ -21,6 +21,7 @@ import { adminSettingsRoutes } from './modules/settings/admin-settings.routes';
 import { adminStoreRoutes } from './modules/stores/admin-store.routes';
 import { storeOwnerRoutes } from './modules/stores/store-owner.routes';
 import { telegramBotRoutes } from './modules/telegram-bot/telegram-bot.routes';
+import { telegramHealthRoutes } from './modules/telegram-bot/telegram-health.routes';
 import { adminUserRoutes } from './modules/users/admin-user.routes';
 import { websocketRoutes } from './modules/websocket/websocket.route';
 import authPlugin from './plugins/auth.plugin';
@@ -183,6 +184,10 @@ export async function buildApp(): Promise<FastifyInstance> {
   await fastify.register(adminOrderRoutes, { prefix: '/api/v1' });
   await fastify.register(adminGlobalRoutes, { prefix: '/api/v1' });
   await fastify.register(adminAnalyticsRoutes, { prefix: '/api/v1' });
+  // Webhook'dan FARQLI o'laroq sirga bog'liq emas: bu oddiy admin
+  // ro'yxati va webhook o'rnatilmagan bo'lsa ham (403 xatolari orqali
+  // to'ldiriladi) ma'noga ega.
+  await fastify.register(telegramHealthRoutes, { prefix: '/api/v1' });
 
   // ── Telegram bot webhook ───────────────────────────────────────────
   // Faqat sir o'rnatilgan bo'lsa: sirsiz ochiq webhook qoldirilmaydi.

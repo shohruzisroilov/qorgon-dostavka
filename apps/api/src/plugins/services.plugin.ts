@@ -22,6 +22,7 @@ import { SettingsService } from '../modules/settings/settings.service';
 import { StoreImageService } from '../modules/stores/store-image.service';
 import { StoreService } from '../modules/stores/store.service';
 import { TelegramBotService } from '../modules/telegram-bot/telegram-bot.service';
+import { TelegramReachabilityService } from '../modules/telegram-bot/telegram-reachability.service';
 import { UserService } from '../modules/users/user.service';
 import { RealtimePublisher } from '../modules/websocket/realtime.publisher';
 import { WebSocketService } from '../modules/websocket/websocket.service';
@@ -52,6 +53,7 @@ declare module 'fastify' {
     webSocketService: WebSocketService;
     realtimePublisher: RealtimePublisher;
     telegramBotService: TelegramBotService;
+    telegramReachabilityService: TelegramReachabilityService;
   }
 }
 
@@ -107,9 +109,29 @@ async function servicesPlugin(fastify: FastifyInstance): Promise<void> {
   );
   fastify.decorate('passwordService', passwordService);
 
+  // Yuborish natijasi → DB belgisi. Ikki servis bir-birini BILMAYDI:
+  // bot faqat Telegram bilan, reachability faqat Prisma bilan
+  // gaplashadi; ularni shu yerda ulaymiz.
+  const telegramReachabilityService = new TelegramReachabilityService(prisma);
+  fastify.decorate('telegramReachabilityService', telegramReachabilityService);
+
   const telegramBotService = new TelegramBotService({
     botToken: env.TELEGRAM_BOT_TOKEN,
     miniAppUrl: env.TELEGRAM_MINI_APP_URL,
+    logger: fastify.log,
+    onDeliveryResult: (result) => {
+      // Push oqimini bloklamaslik uchun `void` — buyurtma bildirishnomasi
+      // DB yozuvini kutib turmasligi kerak. Xato ichkarida yutiladi.
+      const task = result.unreachable
+        ? telegramReachabilityService.markUnreachable(result.chatId, result.description ?? null)
+        : result.ok
+          ? telegramReachabilityService.markReachable(result.chatId)
+          : null;
+
+      void task?.catch((err) =>
+        fastify.log.error({ err, chatId: result.chatId }, 'Telegram aloqa holati saqlanmadi'),
+      );
+    },
   });
   fastify.decorate('telegramBotService', telegramBotService);
 

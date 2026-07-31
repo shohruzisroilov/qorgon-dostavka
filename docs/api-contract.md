@@ -635,6 +635,19 @@ Do'konchi/kuryer ko'rishi kerak bo'lgan sozlamalar (komissiya foizi va h.k.).
 > Hisobot endpoint'lari og'ir. Ular uchun `limit` majburiy va sana oralig'i
 > maksimal 1 yil bilan cheklanadi (`400 VALIDATION_ERROR` aks holda).
 
+### 🔑 GET /admin/telegram/unreachable
+Bot bildirishnomasi yetib bormayotgan foydalanuvchilar.
+
+- **Rol:** `SUPER_ADMIN` (o'z mahallasi) · `ADMIN` (global)
+- **200:** `{ data: [{ userId, fullName, phoneNumber, telegramUsername, role, storeName, courierName, neighborhoodName, unreachableAt, reason }], meta: { total } }`
+
+> Foydalanuvchi botni bloklagan yoki hech qachon `/start` bosmagan bo'lsa,
+> Telegram `sendMessage` ni 403 (yoki `400 chat not found`) bilan rad etadi
+> va push jimgina yo'qoladi — do'konchi yangi buyurtmadan behabar qoladi.
+> Holat ikki manbadan yoziladi: yuborish xatosi va `my_chat_member`
+> webhook'i. Ikkinchisi ishlashi uchun `setWebhook` da `allowed_updates`
+> ichida `my_chat_member` bo'lishi SHART — `pnpm telegram:setup --apply`.
+
 ---
 
 ## 3.12 Audit Logs (`/audit-logs`)

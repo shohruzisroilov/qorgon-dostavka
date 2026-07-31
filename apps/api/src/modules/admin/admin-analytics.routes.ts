@@ -104,6 +104,38 @@ export async function adminAnalyticsRoutes(fastify: FastifyInstance): Promise<vo
         };
       });
 
+      // 3.5. TOP 50 Faol Mijozlar (bajarilgan buyurtmalar soni va umumiy sarflangan summa bo'yicha)
+      const topCustomersRaw = await fastify.prisma.order.groupBy({
+        by: ['customerId'],
+        where: {
+          ...whereBase,
+          status: 'COMPLETED',
+        },
+        _count: { _all: true },
+        _sum: { totalAmount: true },
+        orderBy: { _count: { customerId: 'desc' } },
+        take: 50,
+      });
+
+      const customerUserIds = topCustomersRaw.map((c) => c.customerId);
+      const customerUsers = await fastify.prisma.user.findMany({
+        where: { id: { in: customerUserIds } },
+        select: { id: true, firstName: true, lastName: true, phoneNumber: true, telegramUsername: true },
+      });
+
+      const topCustomers = topCustomersRaw.map((c) => {
+        const user = customerUsers.find((u) => u.id === c.customerId);
+        const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'Noma\'lum mijoz';
+        return {
+          id: c.customerId,
+          fullName,
+          phoneNumber: user?.phoneNumber ?? null,
+          telegramUsername: user?.telegramUsername ?? null,
+          orderCount: c._count._all,
+          totalSpent: Number(c._sum.totalAmount || 0),
+        };
+      });
+
       // 4. Risk Alerts (Xavf-xatarlar)
       const delayedOrdersCount = await fastify.prisma.order.count({
         where: {
@@ -156,6 +188,7 @@ export async function adminAnalyticsRoutes(fastify: FastifyInstance): Promise<vo
           hourlyOrders,
           topStores,
           topCouriers,
+          topCustomers,
           risks: {
             delayedOrdersCount,
             lowBalanceStoresCount,

@@ -9,8 +9,9 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import { Activity, Bike, TrendingUp, TriangleAlert, Trophy, Wallet } from 'lucide-react';
+import { Activity, Bike, TrendingUp, TriangleAlert, Trophy, Users, Wallet } from 'lucide-react';
 import { palette } from '@qorgon/design/palette';
+import { formatPhone } from '@qorgon/shared';
 
 const IconSend = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
@@ -28,6 +29,14 @@ export interface AnalyticsData {
   hourlyOrders: Array<{ hour: string; count: number }>;
   topStores: Array<{ id: string; name: string; orderCount: number; revenue: number }>;
   topCouriers: Array<{ id: string; fullName: string; deliveredCount: number }>;
+  topCustomers?: Array<{
+    id: string;
+    fullName: string;
+    phoneNumber: string | null;
+    telegramUsername: string | null;
+    orderCount: number;
+    totalSpent: number;
+  }>;
   risks: {
     delayedOrdersCount: number;
     lowBalanceStoresCount: number;
@@ -287,6 +296,74 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           </Card>
         </Col>
       </Row>
+
+      {/* ── 5. TOP 50 ENG FAOL MIJOZLAR ──────────────────────────────────── */}
+      {data.topCustomers && data.topCustomers.length > 0 && (
+        <Card
+          title={
+            <span style={{ fontSize: 17, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Users size={18} strokeWidth={2} aria-hidden style={{ color: 'var(--brand)' }} />
+              Top 50 Eng Faol Mijozlar (Bajarilgan buyurtmalar soni bo'yicha)
+            </span>
+          }
+          style={{ borderRadius: 12 }}
+        >
+          <Table
+            dataSource={data.topCustomers}
+            rowKey="id"
+            pagination={{ pageSize: 10, showSizeChanger: true, pageSizeOptions: ['10', '25', '50'] }}
+            size="middle"
+            columns={[
+              {
+                title: '#',
+                key: 'index',
+                width: 60,
+                render: (_, __, index) => <span style={{ opacity: 0.6, fontWeight: 600 }}>#{index + 1}</span>,
+              },
+              {
+                title: 'Mijoz',
+                dataIndex: 'fullName',
+                key: 'fullName',
+                render: (text, item) => (
+                  <div>
+                    <strong>{text}</strong>
+                    {item.telegramUsername && (
+                      <div style={{ fontSize: 12, opacity: 0.6 }}>@{item.telegramUsername}</div>
+                    )}
+                  </div>
+                ),
+              },
+              {
+                title: 'Telefon',
+                dataIndex: 'phoneNumber',
+                key: 'phoneNumber',
+                render: (val) =>
+                  val ? (
+                    <a href={`tel:${val}`} style={{ fontSize: 13 }}>
+                      {formatPhone(val)}
+                    </a>
+                  ) : (
+                    <span style={{ opacity: 0.4 }}>—</span>
+                  ),
+              },
+              {
+                title: 'Buyurtmalar soni',
+                dataIndex: 'orderCount',
+                key: 'orderCount',
+                align: 'center',
+                render: (val) => <Tag color="purple">{val} ta buyurtma</Tag>,
+              },
+              {
+                title: 'Jami harid summasi',
+                dataIndex: 'totalSpent',
+                key: 'totalSpent',
+                align: 'right',
+                render: (val) => <strong style={{ color: 'var(--brand)' }}>{val.toLocaleString()} so'm</strong>,
+              },
+            ]}
+          />
+        </Card>
+      )}
     </div>
   );
 };

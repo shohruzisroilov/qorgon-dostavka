@@ -114,7 +114,8 @@ export class OrderReminderJob {
 
       const ok = await this.notify(
         { storeId: order.storeId },
-        `🔔 Eslatma: #${order.orderCode} buyurtma javobsiz. Qabul qilish uchun botni oching.`,
+        `🚨 *SHOSHILINCH ESLATMA!*\n\nKod: *#${order.orderCode}* buyurtma javobsiz kutmoqda!\n\nDo'konchi, buyurtmani tasdiqlang!`,
+        `⚡️ BUYURTMANI QABUL QILISH (#${order.orderCode})`,
       );
       if (ok) sent += 1;
     }
@@ -136,7 +137,8 @@ export class OrderReminderJob {
 
       const ok = await this.notify(
         { courierId: order.courierId },
-        `🔔 Eslatma: "${order.store.name}" dan taklif javobsiz (#${order.orderCode}). Qabul qilish uchun botni oching.`,
+        `🚨 *SHOSHILINCH ESLATMA!*\n\n"${order.store.name}" do'konidan taklif javobsiz (*#${order.orderCode}*).`,
+        `⚡️ TAKLIFNI QABUL QILISH (#${order.orderCode})`,
       );
       if (ok) sent += 1;
     }
@@ -158,6 +160,7 @@ export class OrderReminderJob {
   private async notify(
     where: { storeId: string } | { courierId: string },
     text: string,
+    buttonText?: string,
   ): Promise<boolean> {
     try {
       const userRole = await this.prisma.userRole.findFirst({
@@ -168,7 +171,7 @@ export class OrderReminderJob {
       const telegramId = userRole?.user.telegramId;
       if (!telegramId) return false;
 
-      return await this.telegramBot.sendMessage(Number(telegramId), text);
+      return await this.telegramBot.sendOrderAlert(Number(telegramId), text, buttonText);
     } catch {
       return false;
     }

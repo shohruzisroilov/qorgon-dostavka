@@ -78,16 +78,32 @@ export class TelegramBotService {
   }
 
   /**
-   * Oddiy matnli xabar — real-time hodisalar uchun (yangi buyurtma,
-   * yangi taklif).
-   *
-   * Mini App ochiq bo'lmasa, undagi WebSocket va Web Audio ovozi
-   * ishlamaydi — foydalanuvchi hech narsa bilmay qoladi. Telegram'ning
-   * o'z push bildirishnomasi va ovozi esa ilova yopiq bo'lsa ham
-   * yetib boradi, shuning uchun real-time hodisalar bu yerdan
-   * DUBLIKAT qilinadi.
+   * Oddiy matnli xabar — real-time hodisalar uchun.
    */
   async sendMessage(chatId: number, text: string): Promise<boolean> {
     return this.call('sendMessage', { chat_id: chatId, text });
+  }
+
+  /**
+   * Shoshilinch notification (Yangi buyurtma, kuryer taklifi, eslatma) —
+   * do'konchi/kuryer ilova yopib qo'yilganda ham 1-teginish bilan
+   * Mini App'ni ochishi uchun Inline WebApp tugmasi bilan yuboriladi.
+   */
+  async sendOrderAlert(
+    chatId: number,
+    text: string,
+    buttonText = '🚨 Buyurtmani ochish',
+  ): Promise<boolean> {
+    const button: InlineKeyboardButton = {
+      text: buttonText,
+      web_app: { url: this.miniAppUrl },
+    };
+
+    return this.call('sendMessage', {
+      chat_id: chatId,
+      text,
+      parse_mode: 'Markdown',
+      reply_markup: { inline_keyboard: [[button]] },
+    });
   }
 }

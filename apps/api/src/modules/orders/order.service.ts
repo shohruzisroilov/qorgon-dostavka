@@ -56,13 +56,14 @@ export class OrderService {
   private async pushNotify(
     target: { storeId: string } | { courierId: string } | { userId: string },
     text: string,
+    buttonText?: string,
   ): Promise<void> {
     if (!this.telegramBot) return;
 
     try {
       // Mijozning telegramId'si to'g'ridan-to'g'ri `User`da — do'kon
       // va kuryerdan farqli, u `UserRole.storeId`/`courierId` orqali
-      // emas, `Order.customerId` orqali to'g'ridan-to'g'ri User.id'ga
+      // emas, `Order.customerId` orqali to'g'ridan-to meg-ri User.id'ga
       // ishora qiladi.
       const telegramId =
         'userId' in target
@@ -77,7 +78,7 @@ export class OrderService {
 
       if (!telegramId) return;
 
-      await this.telegramBot.sendMessage(Number(telegramId), text);
+      await this.telegramBot.sendOrderAlert(Number(telegramId), text, buttonText);
     } catch {
       // Push muvaffaqiyatsiz bo'lsa ham buyurtma oqimi davom etadi —
       // real-time WebSocket allaqachon yuborilgan.
@@ -195,7 +196,8 @@ export class OrderService {
     });
     void this.pushNotify(
       { storeId: order.storeId },
-      `🛎 Yangi buyurtma! Kod: #${order.orderCode}. Qabul qilish uchun botni oching.`,
+      `🚨 *YANGI BUYURTMA KELDI!*\n\nKod: *#${order.orderCode}*\n\nDo'konchi, zudlik bilan buyurtmani tasdiqlang!`,
+      `⚡️ Buyurtmani qabul qilish (#${order.orderCode})`,
     );
 
     return toOrderDto(order, auth);
@@ -1306,7 +1308,8 @@ export class OrderService {
 
       void this.pushNotify(
         { courierId: courier.id },
-        `🚴 Yangi buyurtma! Do'kon: ${snapshot.storeName}. Kod: #${snapshot.orderCode}. Qabul qilish uchun ilovani oching.`,
+        `🛵 *YANGI YETKAZISH TAKLIFI!*\n\nDo'kon: *${snapshot.storeName}*\nKod: *#${snapshot.orderCode}*\n\nKuryer, qabul qilish uchun pastdagi tugmani bosing!`,
+        `⚡️ Taklifni qabul qilish (#${snapshot.orderCode})`,
       );
     }
 

@@ -4,6 +4,7 @@ import {
   OrderStatus,
   RoleName,
   StoreStatus,
+  UserRoleStatus,
   type AuthContext,
   type PaginatedResult,
   type StoreDetailDto,
@@ -614,30 +615,27 @@ export class StoreService {
    * Do'konni butunlay o'chiradi.
    *
    * ══════════════════════════════════════════════════════════════════
-   *  TARIX bo'lsa O'CHIRMAYMIZ
+   *  IKKI BOSQICHLI O'CHIRISH
    *
-   *  Buyurtma (`Order.storeId` Restrict) yoki balans harakati
-   *  (`BalanceTransaction` Restrict) bo'lsa, DB o'zi rad etadi va
-   *  foydalanuvchi tushunarsiz 500 ko'rardi. Shuning uchun oldindan
-   *  tekshirib, aniq xabar bilan bloklashni taklif qilamiz — moliyaviy
-   *  yozuvlar hech qachon jimgina yo'qolmasin.
+   *  1-bosqich (`force = false`) — faqat TOZA do'kon (buyurtmasiz,
+   *  balans harakatisiz) o'chadi. Tarixi bo'lsa 409 qaytadi va
+   *  xabarda AYNAN nima to'sqinlik qilayotgani sanab beriladi.
+   *  Admin panel shu matnni ko'rsatib, tasdiqni so'raydi.
    *
-   *  Faqat TOZA do'kon (buyurtmasiz, tranzaksiyasiz) o'chadi: uning
-   *  bo'sh balansi va do'koni bitta tranzaksiyada olib tashlanadi.
-   *  InviteCode'lar Cascade, `UserRole.storeId` esa SetNull bilan
-   *  o'zi ergashadi.
+   *  2-bosqich (`force = true`) — admin ogohlantirishni o'qib
+   *  tasdiqlagan: buyurtmalar, balans harakatlari va balans do'kon
+   *  bilan birga o'chadi.
+   *
+   *  Nega `force` kerak bo'ldi: ilgari buyurtmasi bor do'konni HECH
+   *  QANDAY yo'l bilan o'chirib bo'lmasdi — `force=true` ham aynan
+   *  shu tekshiruvga urilardi va admin panel foydasiz "majburan
+   *  o'chirish" oynasini ko'rsatardi. Natijada yopilgan do'konlar
+   *  bazada abadiy qolib ketardi.
+   *
+   *  FK'lar o'zi ergashadi: `OrderStatusHistory` → Cascade,
+   *  `BalanceTransaction.relatedOrderId` → SetNull (kuryerning pul
+   *  tarixi buzilmaydi), `InviteCode` → Cascade.
    * ══════════════════════════════════════════════════════════════════
-   */
-  /**
-   * Do'konni o'chiradi.
-   *
-   * Qoidalar:
-   *  1. Buyurtma bo'lsa — hech qachon o'chirilmaydi (tarix).
-   *  2. Balans > 0 bo'lsa — o'chirilmaydi (pul bor).
-   *  3. Balans = 0, tranzaksiya tarixi bor, `force = false` —
-   *     409 qaytaradi (frontend ogohlantirishni ko'rsatadi).
-   *  4. Balans = 0, `force = true` — tranzaksiyalar bilan birga
-   *     o'chiriladi (admin ogohlantirishni tasdiqlagan).
    */
   async remove(auth: AuthContext, id: string, force = false): Promise<{ id: string }> {
     if (auth.activeRole.role !== RoleName.SUPER_ADMIN && auth.activeRole.role !== RoleName.ADMIN) {
@@ -648,6 +646,7 @@ export class StoreService {
       where: { id },
       select: {
         id: true,
+        name: true,
         neighborhoodId: true,
         imageUrl: true,
         balance: { select: { id: true, amount: true } },
@@ -661,44 +660,98 @@ export class StoreService {
       }
     }
 
-    // Buyurtma bo'lsa — har doim bloklanadi.
-    const orderCount = await this.prisma.order.count({ where: { storeId: id } });
-    if (orderCount > 0) {
-      throw AppError.conflict(
-        'Bu do\'konda buyurtmalar bor — o\'chirib bo\'lmaydi. Buning o\'rniga bloklang.',
-      );
-    }
+    const [orderCount, activeOrderCount, txCount] = await Promise.all([
+      this.prisma.order.count({ where: { storeId: id } }),
+      this.prisma.order.count({
+        where: { storeId: id, status: { in: ACTIVE_ORDER_STATUSES as OrderStatus[] } },
+      }),
+      store.balance
+        ? this.prisma.balanceTransaction.count({ where: { balanceId: store.balance.id } })
+        : Promise.resolve(0),
+    ]);
 
-    if (store.balance) {
-      // Balans musbat bo'lsa o'chirib bo'lmaydi — pul yo'qoladi.
-      const amount = new Prisma.Decimal(store.balance.amount);
-      if (amount.greaterThan(0)) {
-        throw AppError.conflict(
-          `Bu do'konning balansi ${amount.toString()} so'm — avval balansni nolga tushiring.`,
+    const balanceAmount = store.balance ? new Prisma.Decimal(store.balance.amount) : null;
+
+    if (!force) {
+      // To'sqinliklarni BITTA xabarda yig'ib qaytaramiz: admin bir
+      // marta tasdiqlaydi, har bir sabab uchun alohida emas.
+      const blockers: string[] = [];
+      if (orderCount > 0) {
+        blockers.push(
+          activeOrderCount > 0
+            ? `${orderCount} ta buyurtma (${activeOrderCount} tasi hali yakunlanmagan)`
+            : `${orderCount} ta buyurtma`,
         );
       }
+      if (balanceAmount && !balanceAmount.isZero()) {
+        blockers.push(`${balanceAmount.toString()} so'mlik balans`);
+      }
+      if (txCount > 0) {
+        blockers.push(`${txCount} ta balans harakati`);
+      }
 
-      const txCount = await this.prisma.balanceTransaction.count({
-        where: { balanceId: store.balance.id },
-      });
-
-      // Balans 0, lekin tranzaksiya tarixi bor va admin hali
-      // tasdiqlagan emas — ogohlantirishga qaytamiz.
-      if (txCount > 0 && !force) {
+      if (blockers.length > 0) {
         throw AppError.conflict(
-          'Bu do\'konda balans harakatlari bor — o\'chirib bo\'lmaydi. Buning o\'rniga bloklang.',
+          `Bu do'konda ${blockers.join(', ')} bor — ular ham o'chib ketadi va tiklab bo'lmaydi.`,
         );
       }
     }
 
     await this.prisma.$transaction(async (tx) => {
+      if (force) {
+        // Egasi bo'lsa — roli mijozga qaytadi. `UserRole.storeId` FK'da
+        // SetNull: yozuvning o'zi qoladi, ya'ni do'konsiz STORE_OWNER
+        // paydo bo'lardi — bunday odam esa `requireOwnStoreId()` dagi
+        // "Rolingiz do'konga bog'lanmagan" xatosiga urilib qolardi.
+        const customerRole = await tx.role.findUnique({
+          where: { name: RoleName.CUSTOMER },
+          select: { id: true },
+        });
+        if (customerRole) {
+          await tx.userRole.updateMany({
+            where: { storeId: id },
+            data: {
+              roleId: customerRole.id,
+              storeId: null,
+              status: UserRoleStatus.ACTIVE,
+              suspendedAt: null,
+            },
+          });
+        }
+
+        // Buyurtmalar do'kondan OLDIN o'chadi (`Order.storeId` Restrict).
+        await tx.order.deleteMany({ where: { storeId: id } });
+      }
+
       if (store.balance) {
-        // `force=true` da avval tranzaksiyalarni o'chiramiz,
-        // keyin balansni, oxirida do'konni.
+        // Avval tranzaksiyalar (`balanceId` Restrict), keyin balans,
+        // oxirida do'kon.
         await tx.balanceTransaction.deleteMany({ where: { balanceId: store.balance.id } });
         await tx.balance.delete({ where: { id: store.balance.id } });
       }
+
       await tx.store.delete({ where: { id } });
+
+      // Majburiy o'chirish moliyaviy tarixni yo'q qiladi — kim, qachon
+      // va nimani o'chirgani hech bo'lmasa audit jurnalida qolsin.
+      if (force) {
+        await tx.auditLog.create({
+          data: {
+            actorUserId: auth.userId,
+            action: 'STORE_FORCE_DELETED',
+            entityType: 'Store',
+            entityId: id,
+            neighborhoodId: store.neighborhoodId,
+            metadata: {
+              name: store.name,
+              orderCount,
+              activeOrderCount,
+              balanceTransactionCount: txCount,
+              balanceAmount: balanceAmount?.toString() ?? null,
+            },
+          },
+        });
+      }
     });
 
     // DB tranzaksiyasi tugagandan keyin — agar disk operatsiyasi

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AuthSessionDto } from '@qorgon/types';
+import { ApiError } from './api-error';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1';
 
@@ -176,7 +177,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (res.status === 204) return null;
 
     const json = await res.json();
-    if (!res.ok) throw new Error(extractApiError(json));
+    if (!res.ok) throw new ApiError(extractApiError(json), res.status, json?.error?.code);
 
     return json;
   };

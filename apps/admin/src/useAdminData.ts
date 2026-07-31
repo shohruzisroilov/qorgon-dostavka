@@ -3,6 +3,7 @@ import type React from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { App as AntApp } from 'antd';
 import { useTableQuery } from './useTableQuery';
+import { isConflictError } from './api-error';
 import type {
   AdminTabType,
   BalanceForm,
@@ -986,24 +987,25 @@ export function useAdminData(params: {
         onOk: async () => {
           try {
             await deleteStoreMutation.mutateAsync({ id: storeId, force: false });
-          } catch (err: any) {
-            const msg = err?.message || '';
-            if (msg.includes('buyurtmalar') || msg.includes('tarix') || msg.includes('bog\'langan') || msg.includes('biriktirilgan')) {
-              modal.confirm({
-                title: 'Tarix bilan birga o\'chirish',
-                content: 'Ushbu do\'konda buyurtmalar yoki tarixiy yozuvlar mavjud. Ularni ham birga majburan (force) o\'chirib tashlamoqchimisiz?',
-                okText: 'Ha, majburan o\'chirish',
-                cancelText: 'Bekor qilish',
-                okButtonProps: { danger: true },
-                onOk: async () => {
-                  try {
-                    await deleteStoreMutation.mutateAsync({ id: storeId, force: true });
-                  } catch {
-                    // Xato
-                  }
+          } catch (err) {
+            // 409 — do'konda tarix bor. Server xabarida nima
+            // o'chishi aynan yozilgan (nechta buyurtma, qancha
+            // balans) — uni o'zgartirmasdan ko'rsatamiz.
+            if (!isConflictError(err)) return;
+            modal.confirm({
+              title: 'Tarix bilan birga o\'chirish',
+              content: `${err.message} Shunga qaramay majburan o'chirilsinmi?`,
+              okText: 'Ha, majburan o\'chirish',
+              cancelText: 'Bekor qilish',
+              okButtonProps: { danger: true },
+              onOk: async () => {
+                try {
+                  await deleteStoreMutation.mutateAsync({ id: storeId, force: true });
+                } catch {
+                  // Xato banner orqali ko'rinadi.
                 }
-              });
-            }
+              },
+            });
           }
         },
       });

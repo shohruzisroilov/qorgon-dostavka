@@ -78,7 +78,7 @@ export class OrderService {
 
       if (!telegramId) return;
 
-      await this.telegramBot.sendOrderAlert(Number(telegramId), text, buttonText);
+      await this.telegramBot.sendOrderAudioAlert(Number(telegramId), text, buttonText);
     } catch {
       // Push muvaffaqiyatsiz bo'lsa ham buyurtma oqimi davom etadi —
       // real-time WebSocket allaqachon yuborilgan.

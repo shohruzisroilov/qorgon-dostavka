@@ -171,7 +171,7 @@ export class OrderReminderJob {
       const telegramId = userRole?.user.telegramId;
       if (!telegramId) return false;
 
-      return await this.telegramBot.sendOrderAlert(Number(telegramId), text, buttonText);
+      return await this.telegramBot.sendOrderAudioAlert(Number(telegramId), text, buttonText);
     } catch {
       return false;
     }

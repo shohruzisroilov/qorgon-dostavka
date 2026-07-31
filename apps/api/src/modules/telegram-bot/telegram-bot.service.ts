@@ -106,4 +106,39 @@ export class TelegramBotService {
       reply_markup: { inline_keyboard: [[button]] },
     });
   }
+
+  /**
+   * OVOZLI SIGNAL NOTIFICATION (Audio Alert) — Mini App yopiq bo'lganda ham.
+   *
+   * Telegram Bot `sendAudio` orqali chime.mp3 signalini hamda Inline WebApp
+   * tugmasini birga yuboradi. Foydalanuvchi Telegram'da audio xabarnoma va
+   * chalinuvchi signal oladi.
+   */
+  async sendOrderAudioAlert(
+    chatId: number,
+    text: string,
+    buttonText = '🚨 BUYURTMANI OCHISH',
+    audioPath = '/order-announce-chime.mp3',
+  ): Promise<boolean> {
+    const button: InlineKeyboardButton = {
+      text: buttonText,
+      web_app: { url: this.miniAppUrl },
+    };
+
+    const baseUrl = this.miniAppUrl.replace(/\/$/, '');
+    const audioUrl = audioPath.startsWith('http') ? audioPath : `${baseUrl}${audioPath}`;
+
+    if (audioUrl.startsWith('https://')) {
+      const sentAudio = await this.call('sendAudio', {
+        chat_id: chatId,
+        audio: audioUrl,
+        caption: text,
+        parse_mode: 'Markdown',
+        reply_markup: { inline_keyboard: [[button]] },
+      });
+      if (sentAudio) return true;
+    }
+
+    return this.sendOrderAlert(chatId, text, buttonText);
+  }
 }

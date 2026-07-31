@@ -17,6 +17,7 @@ import {
   Spinner,
 } from '@qorgon/design';
 import { ActionErrorBanner, AppTop, ConnectionStrip, Glyph, OrderCard, PhoneLink, ShiftControl, type OrderView } from '../shared';
+import { HomeScreenBanner } from '../HomeScreenBanner';
 import type { RealtimeStatus } from '../../hooks/useRealtime';
 import { useOrderAlertLoop } from '../../hooks/useOrderAlertLoop';
 import { confirmAction, haptic } from '../../telegram/telegram';
@@ -142,6 +143,11 @@ export function StoreDashboard(props: StoreDashboardProps) {
           </div>
         </Card>
       )}
+
+      {/* Do'konchi uchun bu shunchaki qulaylik emas: ilova bosh
+          ekranda tursa, buyurtma push'i kelganda uni ochish bir
+          bosish bo'ladi — Telegram chatlarini titkilash emas. */}
+      <HomeScreenBanner />
 
       {loading ? (
         <>

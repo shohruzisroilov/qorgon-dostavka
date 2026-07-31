@@ -15,6 +15,7 @@ import {
   Section,
 } from '@qorgon/design';
 import { ActionErrorBanner, AppTop, ConnectionStrip, Glyph, OrderCard, PhoneLink, ShiftControl, type OrderView } from '../shared';
+import { HomeScreenBanner } from '../HomeScreenBanner';
 import type { RealtimeStatus } from '../../hooks/useRealtime';
 import { useOrderAlertLoop } from '../../hooks/useOrderAlertLoop';
 import { confirmAction, haptic } from '../../telegram/telegram';
@@ -123,6 +124,9 @@ export function CourierDashboard(props: CourierDashboardProps) {
 
       <ConnectionStrip status={realtimeStatus} />
       <ActionErrorBanner message={actionError ?? null} onDismiss={onDismissActionError ?? (() => {})} />
+      {/* Kuryerga ham xuddi do'konchidek: taklif push'i kelganda
+          ilovani bir bosishda ochish uchun. */}
+      <HomeScreenBanner />
 
       {loading ? (
         <>

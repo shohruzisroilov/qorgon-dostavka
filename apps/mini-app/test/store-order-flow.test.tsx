@@ -6,6 +6,13 @@ import { OrderStatus } from '@qorgon/types';
 vi.mock('../src/telegram/telegram', () => ({
   haptic: { tap: () => {}, success: () => {}, error: () => {}, warning: () => {} },
   confirmAction: vi.fn(async () => true),
+  // Ekran `HomeScreenBanner` ni ham chizadi. Test Telegram tashqarisida
+  // ishlaydi — bannerning ko'rinmasligi aynan HAQIQIY xatti-harakat.
+  isInsideTelegram: () => false,
+  supportsHomeScreen: () => false,
+  checkHomeScreenStatus: async () => 'unsupported' as const,
+  addToHomeScreen: () => {},
+  onHomeScreenAdded: () => () => {},
 }));
 
 import { StoreDashboard, type StoreDashboardProps } from '../src/screens/store/StoreDashboard';

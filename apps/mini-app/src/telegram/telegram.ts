@@ -44,11 +44,23 @@ interface TelegramBackButton {
   offClick(cb: () => void): void;
 }
 
+/**
+ * Mini App telefon ekraniga qo'shilganmi.
+ *
+ * `unsupported` — Telegram mijozi bu imkoniyatni bilmaydi (8.0 dan eski
+ * yoki desktop). `unknown` — qo'shilganini aniqlab bo'lmadi; taklif
+ * qilish mumkin, lekin javob kafolatlanmagan. `missed` — aniq
+ * qo'shilmagan. `added` — allaqachon ekranida.
+ */
+export type HomeScreenStatus = 'unsupported' | 'unknown' | 'added' | 'missed';
+
 export interface TelegramWebApp {
   initData: string;
   colorScheme: 'light' | 'dark';
   themeParams: TelegramThemeParams;
   viewportStableHeight: number;
+  /** Mijoz qo'llab-quvvatlaydigan Bot API versiyasi, masalan "7.10". */
+  version?: string;
   MainButton: TelegramMainButton;
   BackButton: TelegramBackButton;
   HapticFeedback?: {
@@ -60,8 +72,15 @@ export interface TelegramWebApp {
   expand(): void;
   close(): void;
   showConfirm(message: string, cb: (confirmed: boolean) => void): void;
-  onEvent(event: string, cb: () => void): void;
-  offEvent(event: string, cb: () => void): void;
+  isVersionAtLeast?(version: string): boolean;
+  /** Bot API 8.0+. Eski mijozlarda umuman mavjud emas. */
+  addToHomeScreen?(): void;
+  /** Bot API 8.0+. Javob callback orqali keladi. */
+  checkHomeScreenStatus?(cb: (status: HomeScreenStatus) => void): void;
+  // Hodisa payload'i turiga qarab farq qiladi (`homeScreenChecked` da
+  // `{ status }`, mavzu o'zgarishida hech narsa) — shuning uchun ochiq.
+  onEvent(event: string, cb: (payload?: unknown) => void): void;
+  offEvent(event: string, cb: (payload?: unknown) => void): void;
 }
 
 export function tg(): TelegramWebApp | null {
@@ -166,6 +185,101 @@ export const haptic = {
     tg()?.HapticFeedback?.impactOccurred('light');
   },
 };
+
+// ═══════════════════════════════════════════════════════════════════
+// TELEFON EKRANIGA QO'SHISH
+// ═══════════════════════════════════════════════════════════════════
+
+/**
+ * ══════════════════════════════════════════════════════════════════════
+ *  Muammo: mijozlar botni TOPOLMAYAPTI.
+ *
+ *  Ular botga a'zo, lekin chat ro'yxatida o'nlab guruh va kanal bor —
+ *  bot ular orasida ko'milib ketadi. "Botni qidiring" deyish yordam
+ *  bermaydi: odam har safar qidirishga majbur bo'lsa, umuman
+ *  ishlatmay qo'yadi.
+ *
+ *  Telegram 8.0 dan beri Mini App'ni telefonning BOSH EKRANIGA
+ *  alohida ikonka qilib chiqarish mumkin. Shundan keyin ilova
+ *  Telegram chatlari orasidan emas, oddiy ilova kabi bir bosishda
+ *  ochiladi.
+ *
+ *  Eski mijozlarda bu API umuman yo'q — shuning uchun har bir
+ *  chaqiruv mavjudligini tekshiradi va yo'q bo'lsa jimgina o'chadi.
+ * ══════════════════════════════════════════════════════════════════════
+ */
+
+/** Mijoz "ekranga qo'shish"ni umuman biladimi. */
+export function supportsHomeScreen(): boolean {
+  const app = tg();
+  if (!app) return false;
+  // Metodning O'ZI bor-yo'qligi versiya raqamidan ishonchliroq: ba'zi
+  // mijozlar versiyani ko'tarib, imkoniyatni qo'shmagan bo'lishi mumkin.
+  return typeof app.addToHomeScreen === 'function';
+}
+
+/**
+ * Hozirgi holatni so'raydi.
+ *
+ * Telegram javobni callback orqali beradi va ba'zi mijozlarda u
+ * UMUMAN kelmaydi. Shunda kutib qolmaslik uchun qisqa muddat qo'yilgan:
+ * javobsizlik `unknown` deb qabul qilinadi — ya'ni taklifni ko'rsatamiz,
+ * chunki ko'rsatmaslikning zarari (odam ilovani topolmaydi) ortiqcha
+ * taklifning zaridan katta.
+ */
+export function checkHomeScreenStatus(timeoutMs = 1500): Promise<HomeScreenStatus> {
+  const app = tg();
+
+  if (!app || typeof app.checkHomeScreenStatus !== 'function') {
+    return Promise.resolve(supportsHomeScreen() ? 'unknown' : 'unsupported');
+  }
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (status: HomeScreenStatus) => {
+      if (settled) return;
+      settled = true;
+      resolve(status);
+    };
+
+    const timer = window.setTimeout(() => finish('unknown'), timeoutMs);
+
+    try {
+      app.checkHomeScreenStatus!((status) => {
+        window.clearTimeout(timer);
+        finish(status ?? 'unknown');
+      });
+    } catch {
+      window.clearTimeout(timer);
+      finish('unknown');
+    }
+  });
+}
+
+/** Telegram'ning "bosh ekranga qo'shish" so'rovini ochadi. */
+export function addToHomeScreen(): void {
+  try {
+    tg()?.addToHomeScreen?.();
+  } catch {
+    // Mijoz qo'llab-quvvatlamasa — hech narsa bo'lmaydi.
+  }
+}
+
+/**
+ * Qo'shilgani tasdiqlanganda chaqiriladi. Obunani bekor qiluvchi
+ * funksiya qaytaradi.
+ *
+ * Rad etish uchun hodisa YO'Q — Telegram faqat muvaffaqiyat haqida
+ * xabar beradi. Shuning uchun "qayta so'ramaslik" mantiqi bunga
+ * emas, vaqt chegarasiga tayanadi (`useHomeScreenPrompt`).
+ */
+export function onHomeScreenAdded(cb: () => void): () => void {
+  const app = tg();
+  if (!app) return () => {};
+
+  app.onEvent('homeScreenAdded', cb);
+  return () => app.offEvent('homeScreenAdded', cb);
+}
 
 // ═══════════════════════════════════════════════════════════════════
 // TASDIQLASH

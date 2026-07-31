@@ -6,7 +6,6 @@ import { NeighborhoodsTab } from './NeighborhoodsTab';
 import { SuperAdminsTab } from './SuperAdminsTab';
 import { AllUsersTab } from './AllUsersTab';
 import { AnalyticsDashboard } from '../AnalyticsDashboard';
-import { TelegramHealthAlert } from '../TelegramHealthAlert';
 import { useAuth } from '../../AuthContext';
 import type { OverallStats } from '../admin-types';
 import type { useAdminData } from '../../useAdminData';
@@ -53,11 +52,6 @@ export function GlobalAdminPanel({ admin, error, loading, tab, onOpenBroadcast }
       label: 'Dashboard',
       children: (
         <div>
-          {/* Filtrlardan ham OLDIN: bot xabari yetib bormayotgan
-              do'kon/kuryer — statistikada ko'rinmaydigan, lekin
-              buyurtma yo'qotadigan uzilish. Bo'sh bo'lsa chizilmaydi. */}
-          <TelegramHealthAlert apiFetch={fetchApi} />
-
           {/* Filtrni yoqish/o'chirish tugmasi */}
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
             <Button

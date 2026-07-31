@@ -6,7 +6,6 @@ import { UsersTab } from './UsersTab';
 import { SettingsTab } from '../SettingsTab';
 import { StatsTab } from '../global/StatsTab';
 import { AnalyticsDashboard } from '../AnalyticsDashboard';
-import { TelegramHealthAlert } from '../TelegramHealthAlert';
 import { useAuth } from '../../AuthContext';
 import type { OverallStats } from '../admin-types';
 import type { useAdminData } from '../../useAdminData';
@@ -77,11 +76,6 @@ export function SuperAdminPanel({
               Quyidagi barcha ko'rsatkichlar faqat o'z mahallangizga tegishli.
             </p>
           </Card>
-
-          {/* Statistikadan OLDIN: bu raqam emas, darhol qo'ng'iroq
-              qilishni talab qiladigan uzilish. Ro'yxat bo'sh bo'lsa
-              komponent hech narsa chizmaydi. */}
-          <TelegramHealthAlert apiFetch={fetchApi} />
 
           {/* Statistika server tomonda mahallaga cheklangan holda keladi. */}
           <StatsTab

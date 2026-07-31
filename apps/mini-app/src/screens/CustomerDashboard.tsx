@@ -11,7 +11,6 @@ import {
   Section,
 } from '@qorgon/design';
 import { ActionErrorBanner, AppTop, ConnectionStrip, Glyph, OrderCard, type OrderView } from './shared';
-import { HomeScreenBanner } from './HomeScreenBanner';
 import type { RealtimeStatus } from '../hooks/useRealtime';
 import { resolveImageUrl } from '../utils/image-url';
 import { CustomerCancelSheet } from './CustomerCancelSheet';
@@ -94,9 +93,6 @@ export function CustomerDashboard({
 
       <ConnectionStrip status={realtimeStatus} />
       <ActionErrorBanner message={actionError ?? null} onDismiss={onDismissActionError ?? (() => {})} />
-      {/* Ulanish va xato xabarlaridan KEYIN: ular shoshilinch, bu —
-          shunchaki foydali taklif va ularni bosib qo'ymasligi kerak. */}
-      <HomeScreenBanner />
 
       {loading ? (
         <LoadingState />

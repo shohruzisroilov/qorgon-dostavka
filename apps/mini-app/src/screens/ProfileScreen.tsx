@@ -43,7 +43,15 @@ export interface ProfileScreenProps {
   error: string | null;
   onRetry: () => void;
   onEdit: () => void;
-  onOpenInvite: () => void;
+  /**
+   * Taklif kodi ekrani — FAQAT mijozda beriladi.
+   *
+   * `INVITE_REDEEM` ruxsati faqat `CUSTOMER` da bor
+   * (`packages/shared/src/permissions/permissions.ts`). Kuryer yoki
+   * do'kon egasiga bu tugmani ko'rsatish yolg'on va'da bo'lardi:
+   * u kodni kiritadi va serverdan 403 oladi.
+   */
+  onOpenInvite?: () => void;
   onOpenBalance?: () => void;
   /** Daromad/savdo statistikasi — faqat kuryer va do'konda ko'rinadi. */
   onOpenEarnings?: () => void;
@@ -134,7 +142,11 @@ export function ProfileScreen({
             icon={<Glyph.Key />}
             title="Sizda faol rol yo'q"
             description="Do'kon egasi yoki kuryer bo'lish uchun administratordan olgan taklif kodini kiriting."
-            action={{ label: 'Taklif kodini kiritish', onClick: onOpenInvite }}
+            action={
+              onOpenInvite
+                ? { label: 'Taklif kodini kiritish', onClick: onOpenInvite }
+                : undefined
+            }
           />
         ) : (
           // Rolni foydalanuvchi o'zi tanlamaydi va almashtira olmaydi —
@@ -151,9 +163,11 @@ export function ProfileScreen({
       </Section>
 
       <Section>
-        <Button block onClick={onOpenInvite}>
-          Taklif kodini kiritish
-        </Button>
+        {onOpenInvite && (
+          <Button block onClick={onOpenInvite}>
+            Taklif kodini kiritish
+          </Button>
+        )}
         {onOpenEarnings && (
           <Button block onClick={onOpenEarnings}>
             {activeRole === 'STORE_OWNER' ? 'Savdo statistikasi' : 'Daromadim'}

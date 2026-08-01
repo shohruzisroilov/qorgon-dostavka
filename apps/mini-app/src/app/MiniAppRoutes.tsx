@@ -184,7 +184,10 @@ export function MiniAppRoutes() {
               error={app.loadError}
               onRetry={() => window.location.reload()}
               onEdit={() => navigate(Routes.editProfile)}
-              onOpenInvite={() => navigate(Routes.invite)}
+              // Kodni faqat mijoz ishlata oladi — `INVITE_REDEEM`
+              // ruxsati faqat unda. Boshqa rolda tugma ko'rsatilsa,
+              // kiritilgan har qanday kod 403 qaytarardi.
+              onOpenInvite={app.isCustomer ? () => navigate(Routes.invite) : undefined}
               onOpenBalance={app.isCustomer ? undefined : () => navigate(Routes.balance)}
               // Daromad/savdo statistikasi — faqat kuryer va do'kon egasida.
               onOpenEarnings={app.isCustomer ? undefined : () => navigate(Routes.earnings)}
@@ -211,14 +214,21 @@ export function MiniAppRoutes() {
         <Route
           path={Routes.invite}
           element={
-            <InviteCodeScreen
-              loading={app.actionLoading}
-              error={app.actionError}
-              onBack={goBack}
-              onSubmit={(code) => {
-                void app.redeemCode(code).then(goHome).catch(() => undefined);
-              }}
-            />
+            // Tugma yashirilgan bo'lsa ham yo'lning o'zi ochiq qolardi
+            // (masalan orqaga qaytish tarixi orqali). Darvoza shu
+            // yerda ham turadi.
+            app.isCustomer ? (
+              <InviteCodeScreen
+                loading={app.actionLoading}
+                error={app.actionError}
+                onBack={goBack}
+                onSubmit={(code) => {
+                  void app.redeemCode(code).then(goHome).catch(() => undefined);
+                }}
+              />
+            ) : (
+              <Navigate to={Routes.home} replace />
+            )
           }
         />
 

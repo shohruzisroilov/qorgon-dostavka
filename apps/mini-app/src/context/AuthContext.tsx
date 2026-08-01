@@ -83,6 +83,44 @@ async function fetchWithTimeout(
   }
 }
 
+/**
+ * `GET /auth/me` qaytaradigan rol.
+ *
+ * ══════════════════════════════════════════════════════════════════════
+ *  BU `RoleAssignment` EMAS.
+ *
+ *  Login javobi DTO quradi va mahalla nomini alohida so'rov bilan
+ *  qo'shadi. `/auth/me` esa ichki `AuthContext.activeRole` ni
+ *  borligicha qaytaradi (`apps/api/src/modules/auth/auth.routes.ts`):
+ *  u yerda `neighborhoodName` YO'Q, o'rniga `status` bor.
+ *
+ *  Ikkalasini bir xil deb hisoblab, `/auth/me` javobini sessiyaga
+ *  to'g'ridan-to'g'ri yozish mahalla nomini jimgina o'chirib
+ *  yuborardi — `neighborhoodId` joyida qolgani uchun hech qanday
+ *  xato ko'rinmasdi, faqat ekrandan nom g'oyib bo'lardi.
+ * ══════════════════════════════════════════════════════════════════════
+ */
+interface ActiveRole {
+  userRoleId: string;
+  role: string;
+  status: string;
+  neighborhoodId: string | null;
+  storeId: string | null;
+  courierId: string | null;
+}
+
+/** `/auth/me` dagi rolni sessiya shakliga o'giradi. Nom TASHQARIDAN keladi. */
+function toRoleAssignment(active: ActiveRole, neighborhoodName: string | null): RoleAssignment {
+  return {
+    userRoleId: active.userRoleId,
+    role: active.role,
+    neighborhoodId: active.neighborhoodId ?? null,
+    neighborhoodName,
+    storeId: active.storeId ?? null,
+    courierId: active.courierId ?? null,
+  };
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -138,6 +176,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
 
   /**
+   * Mahalla nomini profildan oladi.
+   *
+   * Nom kelmasa xato OTMAYMIZ: mahalla `id` si baribir to'g'ri va
+   * do'konlar ro'yxati shu asosda filtrlanadi. Nom faqat sarlavhada
+   * ko'rinadi va keyingi yangilanishda o'rniga tushadi — buning
+   * uchun butun amalni bekor qilish nomutanosib bo'lardi.
+   */
+  const fetchNeighborhoodName = async (neighborhoodId: string | null): Promise<string | null> => {
+    if (!neighborhoodId) return null;
+
+    try {
+      const res = await fetchApi('/users/me');
+      return res?.data?.neighborhoodName ?? null;
+    } catch {
+      return null;
+    }
+  };
+
+  /**
    * Serverdagi joriy rolni qayta o'qiydi.
    *
    * Rol foydalanuvchining o'zi tomonidan EMAS, server tomonidan
@@ -151,9 +208,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const meRes = await fetchApi('/auth/me');
 
       if (session) {
+        const active = meRes.data.role as ActiveRole;
+
+        // Mahalla nomini `/auth/me` bermaydi (`ActiveRole` izohiga
+        // qarang). Odatda mahalla o'zgarmaydi, shuning uchun avval
+        // saqlangan nomni ishlatamiz va qo'shimcha so'rov FAQAT
+        // haqiqatan boshqa mahallaga o'tilganda ketadi — masalan
+        // taklif kodi rolni almashtirgandan keyin.
+        const neighborhoodName =
+          session.role?.neighborhoodId === active.neighborhoodId
+            ? (session.role?.neighborhoodName ?? null)
+            : await fetchNeighborhoodName(active.neighborhoodId);
+
         const updated = {
           ...session,
-          role: meRes.data.role,
+          role: toRoleAssignment(active, neighborhoodName),
           permissions: meRes.data.permissions,
         };
         setSession(updated);
@@ -168,28 +237,51 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   /**
    * Profilni yangilaydi va sessiyani joyida yangilaydi.
    *
-   * `neighborhoodId` `UserRole` ga yoziladi, shuning uchun keyin
-   * `/auth/me` dan yangi rolni (mahalla nomi bilan) o'qiymiz. Telefon
-   * va ism `User` da — ularni kiritilgan qiymatdan birlashtiramiz,
-   * chunki `/auth/me` foydalanuvchi maydonlarini qaytarmaydi.
+   * ══════════════════════════════════════════════════════════════════
+   *  IKKI SO'ROV, IKKI SABAB
+   *
+   *  `PATCH /users/me` javobi — mahalla `id` va NOMI hamda
+   *  normallashtirilgan telefon. Nomni aynan shundan olamiz:
+   *  `/auth/me` uni bermaydi (`ActiveRole` izohiga qarang).
+   *
+   *  `GET /auth/me` — rol va ruxsatlar. Ular shu yerda O'ZGARGAN
+   *  bo'lishi mumkin: server telefon saqlangach `claimByPhone` ni
+   *  chaqiradi va administrator o'sha raqamga oldindan kuryer
+   *  biriktirgan bo'lsa, mijoz roli o'shanga almashadi.
+   * ══════════════════════════════════════════════════════════════════
+   *
+   * Ism va telefon `User` da — ularni javobdan olamiz, chunki server
+   * telefonni normallashtiradi.
    */
   const updateProfile = async (input: UpdateProfileInput) => {
     try {
       setError(null);
-      await fetchApi('/users/me', { method: 'PATCH', body: JSON.stringify(input) });
+      const patchRes = await fetchApi('/users/me', {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+      });
 
       const meRes = await fetchApi('/auth/me');
+
+      // Maydonlar javobdan TO'G'RIDAN-TO'G'RI olinadi, `??` bilan emas:
+      // `lastName` ataylab `null` bo'lishi mumkin ("familiyani
+      // o'chirdim") va `??` uni eski qiymatga qaytarib yuborardi.
+      const profileData = patchRes.data;
+
       setSession((prev) => {
         if (!prev) return prev;
         const updated: AuthSession = {
           ...prev,
-          role: meRes.data.role,
+          role: toRoleAssignment(
+            meRes.data.role as ActiveRole,
+            profileData.neighborhoodName ?? null,
+          ),
           permissions: meRes.data.permissions,
           user: {
             ...prev.user,
-            ...(input.firstName !== undefined ? { firstName: input.firstName } : {}),
-            ...(input.lastName !== undefined ? { lastName: input.lastName } : {}),
-            ...(input.phoneNumber !== undefined ? { phoneNumber: input.phoneNumber } : {}),
+            firstName: profileData.firstName,
+            lastName: profileData.lastName,
+            phoneNumber: profileData.phoneNumber,
           },
         };
         localStorage.setItem('auth_session', JSON.stringify(updated));

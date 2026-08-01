@@ -159,6 +159,7 @@ model User {
   // chiqish", user bloklanganda, yoki refresh token o'g'irligi aniqlanganda).
   tokenVersion      Int      @default(0)
   languageCode      String?  @db.VarChar(8)
+  expoPushToken     String?
   lastLoginAt       DateTime?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt

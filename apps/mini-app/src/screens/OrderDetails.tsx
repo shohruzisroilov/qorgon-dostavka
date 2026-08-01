@@ -1,5 +1,5 @@
 import { OrderStatus } from '@qorgon/types';
-import { formatMoney } from '@qorgon/shared';
+import { cleanNote, formatMoney } from '@qorgon/shared';
 import {
   Card,
   ErrorState,
@@ -206,9 +206,9 @@ export function OrderDetails({
                     <div>
                       <div className="timeline__label">{statusLabel(entry.toStatus)}</div>
                       <div className="timeline__time">{formatDateTime(entry.changedAt)}</div>
-                      {entry.note && (
+                      {entry.note && cleanNote(entry.note) && (
                         <div className="qd-muted" style={{ fontSize: 'var(--text-label)', marginTop: 2 }}>
-                          {entry.note}
+                          {cleanNote(entry.note)}
                         </div>
                       )}
                     </div>

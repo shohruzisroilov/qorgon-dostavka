@@ -125,4 +125,5 @@ export {
   entityStatusLabel,
   inviteStatusLabel,
   balanceTxLabel,
+  cleanNote,
 } from './labels';

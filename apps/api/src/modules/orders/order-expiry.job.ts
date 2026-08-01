@@ -3,6 +3,7 @@ import type { Redis } from 'ioredis';
 import type { FastifyBaseLogger } from 'fastify';
 import { OrderStatus } from '@qorgon/types';
 import { RealtimePublisher } from '../websocket/realtime.publisher';
+import { ExpoPushService } from '../../shared/services/expo-push.service';
 import { ORDER_INCLUDE, toOrderSnapshot } from './order.mapper';
 
 /**
@@ -349,23 +350,33 @@ export class OrderExpiryJob {
     target: { storeId: string } | { courierId: string } | { userId: string },
     text: string,
   ): Promise<void> {
-    if (!this.telegramBot) return;
-
     try {
-      const telegramId =
+      const user =
         'userId' in target
-          ? (await this.prisma.user.findUnique({
+          ? await this.prisma.user.findUnique({
               where: { id: target.userId },
-              select: { telegramId: true },
-            }))?.telegramId
-          : (await this.prisma.userRole.findFirst({
-              where: target,
-              select: { user: { select: { telegramId: true } } },
-            }))?.user.telegramId;
+              select: { telegramId: true, expoPushToken: true },
+            })
+          : (
+              await this.prisma.userRole.findFirst({
+                where: target,
+                select: { user: { select: { telegramId: true, expoPushToken: true } } },
+              })
+            )?.user;
 
-      if (!telegramId) return;
-
-      await this.telegramBot.sendMessage(Number(telegramId), text);
+      if (user?.expoPushToken) {
+        void ExpoPushService.sendPushNotifications([
+          {
+            to: user.expoPushToken,
+            title: "Qo'rg'on Dastavka",
+            body: text,
+            sound: 'default',
+            priority: 'high',
+          },
+        ]);
+      } else if (this.telegramBot && user?.telegramId) {
+        await this.telegramBot.sendMessage(Number(user.telegramId), text);
+      }
     } catch {
       // Push muvaffaqiyatsiz bo'lsa ham job to'xtamaydi
     }

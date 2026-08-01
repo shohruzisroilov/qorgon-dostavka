@@ -20,6 +20,7 @@ import { SettingsService } from '../settings/settings.service';
 import { BalanceService } from '../balances/balance.service';
 import { RealtimePublisher } from '../websocket/realtime.publisher';
 import { TelegramBotService } from '../telegram-bot/telegram-bot.service';
+import { ExpoPushService } from '../../shared/services/expo-push.service';
 import {
   ORDER_INCLUDE,
   toOrderDto,
@@ -58,30 +59,35 @@ export class OrderService {
     text: string,
     buttonText?: string,
   ): Promise<void> {
-    if (!this.telegramBot) return;
-
     try {
-      // Mijozning telegramId'si to'g'ridan-to'g'ri `User`da — do'kon
-      // va kuryerdan farqli, u `UserRole.storeId`/`courierId` orqali
-      // emas, `Order.customerId` orqali to'g'ridan-to meg-ri User.id'ga
-      // ishora qiladi.
-      const telegramId =
+      const user =
         'userId' in target
-          ? (await this.prisma.user.findUnique({
+          ? await this.prisma.user.findUnique({
               where: { id: target.userId },
-              select: { telegramId: true },
-            }))?.telegramId
-          : (await this.prisma.userRole.findFirst({
-              where: target,
-              select: { user: { select: { telegramId: true } } },
-            }))?.user.telegramId;
+              select: { telegramId: true, expoPushToken: true },
+            })
+          : (
+              await this.prisma.userRole.findFirst({
+                where: target,
+                select: { user: { select: { telegramId: true, expoPushToken: true } } },
+              })
+            )?.user;
 
-      if (!telegramId) return;
-
-      await this.telegramBot.sendOrderAudioAlert(Number(telegramId), text, buttonText);
+      if (user?.expoPushToken) {
+        void ExpoPushService.sendPushNotifications([
+          {
+            to: user.expoPushToken,
+            title: "Qo'rg'on Dastavka",
+            body: text,
+            sound: 'default',
+            priority: 'high',
+          },
+        ]);
+      } else if (this.telegramBot && user?.telegramId) {
+        await this.telegramBot.sendOrderAudioAlert(Number(user.telegramId), text, buttonText);
+      }
     } catch {
-      // Push muvaffaqiyatsiz bo'lsa ham buyurtma oqimi davom etadi —
-      // real-time WebSocket allaqachon yuborilgan.
+      // Push muvaffaqiyatsiz bo'lsa ham buyurtma oqimi davom etadi
     }
   }
 
@@ -256,7 +262,7 @@ export class OrderService {
               fromStatus: null,
               toStatus: OrderStatus.NEW,
               changedByUserId: params.customerId,
-              note: 'Buyurtma yaratildi (NEW)',
+              note: 'Buyurtma yaratildi',
             },
           });
 
@@ -266,7 +272,7 @@ export class OrderService {
               fromStatus: OrderStatus.NEW,
               toStatus: OrderStatus.WAITING_FOR_STORE,
               changedByUserId: params.customerId,
-              note: 'Do\'kon tasdiqlashi kutilmoqda (WAITING_FOR_STORE)',
+              note: 'Do\'kon tasdiqlashi kutilmoqda',
             },
           });
 

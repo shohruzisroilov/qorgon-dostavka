@@ -180,4 +180,12 @@ export class UserService {
 
     return auth.activeRole.neighborhoodId;
   }
+
+  /** Mobile ilovadagi Expo Push tokenni saqlaydi. */
+  async updateExpoPushToken(userId: string, token: string): Promise<void> {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { expoPushToken: token },
+    });
+  }
 }

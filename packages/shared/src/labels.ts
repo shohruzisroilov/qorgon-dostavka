@@ -127,6 +127,13 @@ export function orderStatusLabel(status: string): string {
   return ORDER_STATUS_LABEL[status as OrderStatus] ?? humanizeKey(status);
 }
 
+/** Tarixdagi izohdan qavs ichidagi xom keylarni (masalan: (NEW), (WAITING_FOR_STORE)) tozalaydi. */
+export function cleanNote(note?: string | null): string | null {
+  if (!note) return null;
+  const cleaned = note.replace(/\s*\([A-Z_]+\)/g, '').trim();
+  return cleaned || null;
+}
+
 /** Rol holati (faol / bloklangan). */
 export function userRoleStatusLabel(status: string): string {
   return USER_ROLE_STATUS_LABEL[status as UserRoleStatus] ?? humanizeKey(status);

@@ -50,12 +50,12 @@ export function statusLabel(status: OrderStatus): string {
 // RELAY STRIP — signature element
 // ═══════════════════════════════════════════════════════════════════
 
-const RELAY_LABELS = ['Mijoz', 'Do\'kon', 'Kuryer', 'Yetdi'] as const;
+const RELAY_LABELS = ['Mijoz', "Do'kon", 'Kuryer', "Yo'lda", 'Yetdi'] as const;
 
 /**
  * Buyurtma qaysi bosqichda ekanini bildiradi.
  *
- * Qaytadigan son — HOZIR KIMNING NAVBATI (0..3), yoki 4 = hammasi
+ * Qaytadigan son — HOZIR KIMNING NAVBATI (0..4), yoki 5 = hammasi
  * tugadi. Undan kichik indekslar "o'tilgan" deb chiziladi.
  */
 function activeSegment(status: OrderStatus): number {
@@ -68,9 +68,9 @@ function activeSegment(status: OrderStatus): number {
     case OrderStatus.COURIER_ASSIGNED:
       return 2; // kuryer kerak / kuryer javob berishi kerak
     case OrderStatus.IN_PROGRESS:
-      return 3; // yetkazilmoqda
+      return 3; // yo'lda
     case OrderStatus.COMPLETED:
-      return 4; // hammasi tugadi
+      return 5; // hammasi tugadi
     case OrderStatus.CANCELLED:
       return -1; // to'xtagan
   }

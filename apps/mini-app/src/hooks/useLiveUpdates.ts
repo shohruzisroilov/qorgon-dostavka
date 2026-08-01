@@ -105,6 +105,17 @@ function playNotificationSound(pattern: 'new-order' | 'info' = 'info') {
 }
 
 /**
+ * Kuryerga ko'rsatiladigan summa — kiritilgan bo'lsa.
+ *
+ * Do'kon summani buyurtmani tayyorlaganda kiritadi, lekin kuryerni
+ * undan OLDIN ham biriktirishi mumkin. O'shanda summa 0 bo'ladi va
+ * uni ko'rsatish kuryerni "tekin ish" degan xulosaga olib kelardi.
+ */
+function amountSuffix(totalAmount: string): string {
+  return Number(totalAmount) > 0 ? ` · ${totalAmount} so'm` : '';
+}
+
+/**
  * Real-time hodisalarni ilova holatiga bog'laydi.
  *
  * ══════════════════════════════════════════════════════════════════════
@@ -180,7 +191,7 @@ export function useLiveUpdates(params: {
           case RealtimeEvent.STORE_ORDER_RECEIVED:
             setLiveNotification({
               message: 'Yangi buyurtma keldi!',
-              sub: `Kod: #${payload.orderCode}. Tasdiqlash muddati ketmoqda.`,
+              sub: `${payload.customerName ?? 'Mijoz'} · tasdiqlash muddati ketmoqda.`,
             });
             playNotificationSound('new-order');
             haptic.success();
@@ -192,7 +203,7 @@ export function useLiveUpdates(params: {
               message: 'Do\'kon buyurtmani qabul qildi!',
               // Narx telefonda kelishiladi — bu yerda summa ko'rsatilsa
               // (u har doim 0) mijozni chalg'itadi.
-              sub: `Kod: #${payload.orderCode}. Do'kon tez orada qo'ng'iroq qiladi.`,
+              sub: `«${payload.storeName}» tez orada qo'ng'iroq qiladi.`,
             });
             playNotificationSound('info');
             haptic.tap();
@@ -202,7 +213,7 @@ export function useLiveUpdates(params: {
           case RealtimeEvent.COURIER_ORDER_ASSIGNED:
             setLiveNotification({
               message: 'Sizga yangi buyurtma biriktirildi!',
-              sub: `Kod: #${payload.orderCode}. Do'kon: ${payload.storeName}`,
+              sub: `Do'kon: ${payload.storeName}${amountSuffix(payload.totalAmount)}`,
             });
             playNotificationSound('new-order');
             haptic.success();
@@ -212,7 +223,7 @@ export function useLiveUpdates(params: {
           case RealtimeEvent.COURIER_ORDER_ACCEPTED:
             setLiveNotification({
               message: 'Kuryer buyurtmani qabul qildi!',
-              sub: `Kuryer: ${payload.courierName}. Kod: #${payload.orderCode}`,
+              sub: `Kuryer: ${payload.courierName}`,
             });
             playNotificationSound('info');
             haptic.tap();
@@ -222,7 +233,7 @@ export function useLiveUpdates(params: {
           case RealtimeEvent.COURIER_ORDER_REJECTED:
             setLiveNotification({
               message: 'Kuryer buyurtmani rad etdi!',
-              sub: `Kod: #${payload.orderCode} yana bo'sh.`,
+              sub: 'Buyurtma yana bo\'sh — yangi kuryer izlanmoqda.',
             });
             playNotificationSound('info');
             haptic.warning();
@@ -241,7 +252,7 @@ export function useLiveUpdates(params: {
           case RealtimeEvent.ORDER_TIMER_EXPIRED:
             setLiveNotification({
               message: 'Buyurtma muddati tugadi!',
-              sub: `Kod: #${payload.orderCode} avtomatik bekor qilindi.`,
+              sub: 'Javob berilmagani uchun avtomatik bekor qilindi.',
             });
             playNotificationSound('info');
             haptic.error();
@@ -277,7 +288,7 @@ export function useLiveUpdates(params: {
               message: 'Buyurtma bekor qilindi',
               sub: payload.reason
                 ? `Sabab: ${payload.reason}`
-                : `Kod: #${payload.orderCode}`,
+                : `«${payload.storeName}» buyurtmani qabul qilmadi.`,
             });
             playNotificationSound('info');
             haptic.warning();

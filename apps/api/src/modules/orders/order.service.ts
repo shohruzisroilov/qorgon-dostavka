@@ -216,8 +216,8 @@ export class OrderService {
     });
     void this.pushNotify(
       { storeId: order.storeId },
-      `🚨 *YANGI BUYURTMA KELDI!*\n\nKod: *#${order.orderCode}*\n\nDo'konchi, zudlik bilan buyurtmani tasdiqlang!`,
-      `⚡️ Buyurtmani qabul qilish (#${order.orderCode})`,
+      `🚨 *YANGI BUYURTMA KELDI!*\n\nMijoz: *${snapshot.customerName ?? 'noma\'lum'}*\n\nDo'konchi, zudlik bilan buyurtmani tasdiqlang!`,
+      '⚡️ Buyurtmani qabul qilish',
       'new-order',
     );
 
@@ -455,7 +455,7 @@ export class OrderService {
     });
     void this.pushNotify(
       { storeId: updated.storeId },
-      `❌ Mijoz buyurtmani (#${updated.orderCode}) bekor qildi.`,
+      '❌ Mijoz buyurtmani bekor qildi.',
     );
 
     return toOrderDto(updated, auth);
@@ -652,7 +652,7 @@ export class OrderService {
     this.realtime.statusChanged({ order: snapshot, fromStatus: current });
     void this.pushNotify(
       { userId: snapshot.customerId },
-      `✅ Do'kon buyurtmangizni (#${snapshot.orderCode}) qabul qildi! Do'kon tayyorlashni boshladi.`,
+      `✅ «${snapshot.storeName}» buyurtmangizni qabul qildi va tayyorlashni boshladi!`,
     );
 
     return toOrderDto(updated, auth);
@@ -763,7 +763,7 @@ export class OrderService {
     this.realtime.statusChanged({ order: snapshot, fromStatus: current });
     void this.pushNotify(
       { userId: snapshot.customerId },
-      `🍳 Buyurtmangiz (#${snapshot.orderCode}) tayyorlandi! Kuryer izlanmoqda.`,
+      `🍳 «${snapshot.storeName}» buyurtmangizni tayyorladi! Kuryer izlanmoqda.`,
     );
 
     // Kuryer qidirish va biriktirish
@@ -960,11 +960,11 @@ export class OrderService {
     this.realtime.statusChanged({ order: snapshot, fromStatus: current });
     void this.pushNotify(
       { storeId: snapshot.storeId },
-      `🚴 Kuryer buyurtmani (#${snapshot.orderCode}) qabul qildi va do'konga yo'l oldi!`,
+      `🚴 Kuryer (${snapshot.courierName ?? 'noma\'lum'}) buyurtmani qabul qildi va do'konga yo'l oldi!`,
     );
     void this.pushNotify(
       { userId: snapshot.customerId },
-      `🚴 Kuryer buyurtmangizni (#${snapshot.orderCode}) do'kondan olib mijozga yetkazish uchun yo'lga chiqdi!`,
+      `🚴 Kuryer (${snapshot.courierName ?? 'noma\'lum'}) buyurtmangizni olish uchun do'konga yo'l oldi!`,
     );
 
     return toOrderDto(updated, auth);
@@ -1016,7 +1016,7 @@ export class OrderService {
     });
     void this.pushNotify(
       { storeId: snapshot.storeId },
-      `⚠️ Kuryer buyurtma (#${snapshot.orderCode}) taklifini rad etdi. Boshqa kuryer biriktiring.`,
+      '⚠️ Kuryer taklifni rad etdi. Boshqa kuryer biriktiring.',
     );
 
     // Rad etilganda mahalladagi keyingi onlayn kuryerga avtomatik taklif yuborish
@@ -1096,11 +1096,11 @@ export class OrderService {
     });
     void this.pushNotify(
       { userId: updated.customerId },
-      `🎉 Buyurtmangiz (#${updated.orderCode}) muvaffaqiyatli yetkazildi! Rahmat!`,
+      '🎉 Buyurtmangiz yetkazildi! Rahmat!',
     );
     void this.pushNotify(
       { storeId: updated.storeId },
-      `✅ Buyurtma (#${updated.orderCode}) mijozga muvaffaqiyatli yetkazildi!`,
+      '✅ Buyurtma mijozga yetkazildi!',
     );
 
     // Komissiya event'lari commit'dan keyin — do'kon va kuryer
@@ -1189,11 +1189,11 @@ export class OrderService {
     });
     void this.pushNotify(
       { userId: snapshot.customerId },
-      `🚚 Kuryer buyurtmangizni (#${snapshot.orderCode}) do'kondan oldi va sizga yo'l oldi!`,
+      '🚚 Kuryer buyurtmangizni do\'kondan oldi va sizga yo\'l oldi!',
     );
     void this.pushNotify(
       { storeId: snapshot.storeId },
-      `🚚 Kuryer buyurtmani (#${snapshot.orderCode}) do'kondan oldi.`,
+      '🚚 Kuryer buyurtmani do\'kondan oldi.',
     );
 
     return toOrderDto(updated, auth);
@@ -1279,7 +1279,7 @@ export class OrderService {
     });
     void this.pushNotify(
       { storeId: snapshot.storeId },
-      `⚠️ Kuryer buyurtmadan (#${snapshot.orderCode}) voz kechdi. Boshqa kuryer izlanmoqda. Sabab: ${reason}`,
+      `⚠️ Kuryer buyurtmadan voz kechdi. Boshqa kuryer izlanmoqda. Sabab: ${reason}`,
     );
 
     // Voz kechilganda mahalladagi boshqa bo'sh kuryerlarga taklif yuborish.
@@ -1331,8 +1331,13 @@ export class OrderService {
 
       void this.pushNotify(
         { courierId: courier.id },
-        `🛵 *YANGI YETKAZISH TAKLIFI!*\n\nDo'kon: *${snapshot.storeName}*\nKod: *#${snapshot.orderCode}*\n\nKuryer, qabul qilish uchun pastdagi tugmani bosing!`,
-        `⚡️ Taklifni qabul qilish (#${snapshot.orderCode})`,
+        // Summa do'kon uni KIRITGANDAN keyin ko'rsatiladi. Bu oqimda u
+        // har doim kiritilgan (`markReadyByStore`), lekin 0 chiqib
+        // qolsa kuryer "tekin ish" degan xulosaga kelardi.
+        `🛵 *YANGI YETKAZISH TAKLIFI!*\n\nDo'kon: *${snapshot.storeName}*` +
+          (Number(snapshot.totalAmount) > 0 ? `\nSumma: *${snapshot.totalAmount} so'm*` : '') +
+          `\n\nKuryer, qabul qilish uchun pastdagi tugmani bosing!`,
+        '⚡️ Taklifni qabul qilish',
         'new-order',
       );
     }

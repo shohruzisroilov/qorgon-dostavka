@@ -231,11 +231,11 @@ export class OrderExpiryJob {
 
         void this.pushNotify(
           { userId: order.customerId },
-          `⏰ Vaqt tugagani sababli buyurtmangiz (#${order.orderCode}) avtomatik bekor qilindi.`,
+          '⏰ Do\'kon javob bermagani uchun buyurtmangiz avtomatik bekor qilindi.',
         );
         void this.pushNotify(
           { storeId: order.storeId },
-          `⏰ Do'kon o'z vaqtida javob bermagani sababli buyurtma (#${order.orderCode}) avtomatik bekor qilindi.`,
+          '⏰ O\'z vaqtida javob berilmagani uchun buyurtma avtomatik bekor qilindi.',
         );
       } catch (error) {
         this.logger.error(
@@ -326,7 +326,7 @@ export class OrderExpiryJob {
 
         void this.pushNotify(
           { storeId: order.storeId },
-          `😔 Hech qanday kuryer javob bermadi (#${order.orderCode}). "Kuryer chaqirish" tugmasini qayta bosib ko'ring.`,
+          '😔 Hech qanday kuryer javob bermadi. "Kuryer chaqirish" tugmasini qayta bosib ko\'ring.',
         );
       } catch (error) {
         this.logger.error(

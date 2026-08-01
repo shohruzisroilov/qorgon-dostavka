@@ -1023,24 +1023,30 @@ export function useAdminData(params: {
         onOk: async () => {
           try {
             await deleteCourierMutation.mutateAsync({ id: courierId, force: false });
-          } catch (err: any) {
-            const msg = err?.message || '';
-            if (msg.includes('buyurtmalar') || msg.includes('tarix') || msg.includes('bog\'langan') || msg.includes('biriktirilgan')) {
-              modal.confirm({
-                title: 'Tarix bilan birga o\'chirish',
-                content: 'Ushbu kuryerda buyurtmalar yoki tarixiy yozuvlar mavjud. Ularni ham birga majburan (force) o\'chirib tashlamoqchimisiz?',
-                okText: 'Ha, majburan o\'chirish',
-                cancelText: 'Bekor qilish',
-                okButtonProps: { danger: true },
-                onOk: async () => {
-                  try {
-                    await deleteCourierMutation.mutateAsync({ id: courierId, force: true });
-                  } catch {
-                    // Xato
-                  }
+          } catch (err) {
+            // 409 — kuryerda tarix bor. Server xabarida nima
+            // bo'lishi aynan yozilgan (nechta buyurtma, qanchasi
+            // yakunlanmagan) — uni o'zgartirmasdan ko'rsatamiz.
+            //
+            // Ilgari bu yerda xato MATNI kalit so'zlar bo'yicha
+            // qidirilardi. Server so'zlashini biroz o'zgartirsa,
+            // ikkinchi oyna umuman ochilmasdi va o'chirish sababsiz
+            // to'xtab qolardi.
+            if (!isConflictError(err)) return;
+            modal.confirm({
+              title: 'Tarix bilan birga o\'chirish',
+              content: `${err.message} Shunga qaramay majburan o'chirilsinmi?`,
+              okText: 'Ha, majburan o\'chirish',
+              cancelText: 'Bekor qilish',
+              okButtonProps: { danger: true },
+              onOk: async () => {
+                try {
+                  await deleteCourierMutation.mutateAsync({ id: courierId, force: true });
+                } catch {
+                  // Xato banner orqali ko'rinadi.
                 }
-              });
-            }
+              },
+            });
           }
         },
       });

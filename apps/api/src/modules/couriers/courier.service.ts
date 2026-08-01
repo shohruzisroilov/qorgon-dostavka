@@ -4,6 +4,7 @@ import {
   MAX_CONCURRENT_ORDERS,
   OrderStatus,
   RoleName,
+  UserRoleStatus,
   type AuthContext,
   type PaginatedResult,
 } from '@qorgon/types';
@@ -490,6 +491,26 @@ export class CourierService {
     return updated;
   }
 
+  /**
+   * Kuryerni bazadan o'chiradi.
+   *
+   * ══════════════════════════════════════════════════════════════════════
+   *  `force` — HAQIQATAN majburiy.
+   *
+   *  Ilgari buyurtma soni 0 dan katta bo'lsa o'chirish `force` ga
+   *  QARAMASDAN bloklanardi. Amalda esa ishlagan har qanday kuryerda
+   *  buyurtma bo'ladi, ya'ni ularni umuman o'chirib bo'lmasdi:
+   *  admin panelidagi "majburan o'chirish" tugmasi bosilardi va
+   *  aynan o'sha xato qaytardi.
+   *
+   *  Endi to'siqlar BITTA xabarda yig'iladi (do'kon o'chirish bilan
+   *  bir xil naqsh) va `force` ularning hammasini o'tadi.
+   * ══════════════════════════════════════════════════════════════════════
+   *
+   * Buyurtmalar O'CHIRILMAYDI: ular mijoz va do'konga ham tegishli va
+   * ularning tarixidan yo'qolishi kerak emas. `Order.courierId` FK'da
+   * `SetNull` — kuryer o'chganda yozuv qoladi, faqat kuryeri bo'shaydi.
+   */
   async remove(auth: AuthContext, id: string, force = false): Promise<{ id: string }> {
     if (auth.activeRole.role !== RoleName.SUPER_ADMIN && auth.activeRole.role !== RoleName.ADMIN) {
       throw AppError.forbidden(ErrorCode.FORBIDDEN, 'Ushbu amalni bajarish ruxsati yo\'q');
@@ -499,6 +520,7 @@ export class CourierService {
       where: { id },
       select: {
         id: true,
+        fullName: true,
         neighborhoodId: true,
         balance: { select: { id: true, amount: true } },
       },
@@ -511,44 +533,123 @@ export class CourierService {
       }
     }
 
-    // Buyurtma bo'lsa — har doim bloklanadi.
-    const orderCount = await this.prisma.order.count({ where: { courierId: id } });
-    if (orderCount > 0) {
-      throw AppError.conflict(
-        'Bu kuryerda buyurtmalar bor — o\'chirib bo\'lmaydi. Buning o\'rniga bloklang.',
-      );
-    }
+    const [orderCount, activeOrders, txCount] = await Promise.all([
+      this.prisma.order.count({ where: { courierId: id } }),
+      this.prisma.order.findMany({
+        where: { courierId: id, status: { in: ACTIVE_ORDER_STATUSES as OrderStatus[] } },
+        select: { id: true, status: true },
+      }),
+      courier.balance
+        ? this.prisma.balanceTransaction.count({ where: { balanceId: courier.balance.id } })
+        : Promise.resolve(0),
+    ]);
 
-    if (courier.balance) {
-      // Balans musbat bo'lsa o'chirib bo'lmaydi — pul yo'qoladi.
-      const amount = new Prisma.Decimal(courier.balance.amount);
-      if (amount.greaterThan(0)) {
-        throw AppError.conflict(
-          `Bu kuryerning balansi ${amount.toString()} so'm — avval balansni nolga tushiring.`,
+    const balanceAmount = courier.balance ? new Prisma.Decimal(courier.balance.amount) : null;
+
+    if (!force) {
+      // To'sqinliklarni BITTA xabarda yig'ib qaytaramiz: admin bir
+      // marta tasdiqlaydi, har bir sabab uchun alohida emas.
+      const blockers: string[] = [];
+      if (orderCount > 0) {
+        blockers.push(
+          activeOrders.length > 0
+            ? `${orderCount} ta buyurtma (${activeOrders.length} tasi hali yakunlanmagan)`
+            : `${orderCount} ta buyurtma`,
         );
       }
+      if (balanceAmount && !balanceAmount.isZero()) {
+        blockers.push(`${balanceAmount.toString()} so'mlik balans`);
+      }
+      if (txCount > 0) {
+        blockers.push(`${txCount} ta balans harakati`);
+      }
 
-      const txCount = await this.prisma.balanceTransaction.count({
-        where: { balanceId: courier.balance.id },
-      });
-
-      // Balans 0, lekin tranzaksiya tarixi bor va admin hali
-      // tasdiqlagan emas — ogohlantirishga qaytamiz.
-      if (txCount > 0 && !force) {
+      if (blockers.length > 0) {
         throw AppError.conflict(
-          'Bu kuryerda balans harakatlari bor — o\'chirib bo\'lmaydi. Buning o\'rniga bloklang.',
+          `Bu kuryerda ${blockers.join(', ')} bor. Davom etilsa buyurtmalar kuryersiz qoladi` +
+            (activeOrders.length > 0 ? ', yakunlanmaganlari do\'konga qaytariladi' : '') +
+            ', balans tarixi esa o\'chib ketadi va tiklab bo\'lmaydi.',
         );
       }
     }
 
     await this.prisma.$transaction(async (tx) => {
+      // Yakunlanmagan buyurtmalar do'konga QAYTARILADI. Kuryeri
+      // o'chirilgan buyurtma `IN_PROGRESS` holatida qolsa, uni hech kim
+      // yakunlay olmasdi: mijoz "Yo'lda" yozuvini abadiy ko'rib turardi.
+      // `STORE_ACCEPTED` — do'kon "Kuryer chaqirish" tugmasini qayta
+      // bosishi mumkin bo'lgan holat (muddat tugaganda fon vazifasi ham
+      // buyurtmalarni aynan shu holatga qaytaradi).
+      for (const order of activeOrders) {
+        await tx.order.update({
+          where: { id: order.id },
+          data: {
+            status: OrderStatus.STORE_ACCEPTED,
+            courierId: null,
+            expiresAt: null,
+            courierSearchFailedAt: null,
+          },
+        });
+
+        await tx.orderStatusHistory.create({
+          data: {
+            orderId: order.id,
+            fromStatus: order.status,
+            toStatus: OrderStatus.STORE_ACCEPTED,
+            changedByUserId: auth.userId,
+            note: `Kuryer (${courier.fullName}) tizimdan o'chirildi — buyurtma do'konga qaytarildi.`,
+          },
+        });
+      }
+
+      // Roli MIJOZGA qaytadi. `UserRole.courierId` FK'da SetNull:
+      // yozuvning o'zi qoladi, ya'ni kuryersiz COURIER paydo bo'lardi —
+      // bunday odam ilovaga kirsa `/couriers/me` dan xato olardi.
+      const customerRole = await tx.role.findUnique({
+        where: { name: RoleName.CUSTOMER },
+        select: { id: true },
+      });
+      if (customerRole) {
+        await tx.userRole.updateMany({
+          where: { courierId: id },
+          data: {
+            roleId: customerRole.id,
+            courierId: null,
+            status: UserRoleStatus.ACTIVE,
+            suspendedAt: null,
+          },
+        });
+      }
+
       if (courier.balance) {
-        // `force=true` da avval tranzaksiyalarni o'chiramiz,
-        // keyin balansni, oxirida kuryerni.
+        // Avval tranzaksiyalar (`balanceId` Restrict), keyin balans,
+        // oxirida kuryer.
         await tx.balanceTransaction.deleteMany({ where: { balanceId: courier.balance.id } });
         await tx.balance.delete({ where: { id: courier.balance.id } });
       }
+
       await tx.courier.delete({ where: { id } });
+
+      // Majburiy o'chirish moliyaviy tarixni yo'q qiladi — kim, qachon
+      // va nimani o'chirgani hech bo'lmasa audit jurnalida qolsin.
+      if (force) {
+        await tx.auditLog.create({
+          data: {
+            actorUserId: auth.userId,
+            action: 'COURIER_FORCE_DELETED',
+            entityType: 'Courier',
+            entityId: id,
+            neighborhoodId: courier.neighborhoodId,
+            metadata: {
+              fullName: courier.fullName,
+              orderCount,
+              activeOrderCount: activeOrders.length,
+              balanceTransactionCount: txCount,
+              balanceAmount: balanceAmount?.toString() ?? null,
+            },
+          },
+        });
+      }
     });
 
     return { id };

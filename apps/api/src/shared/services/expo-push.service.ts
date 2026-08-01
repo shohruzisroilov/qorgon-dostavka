@@ -6,6 +6,8 @@ export interface ExpoPushMessage {
   sound?: string;
   priority?: 'default' | 'normal' | 'high';
   badge?: number;
+  channelId?: string;
+  categoryId?: string;
 }
 
 /**
@@ -41,6 +43,7 @@ export class ExpoPushService {
             body: m.body,
             data: m.data,
             priority: m.priority ?? 'high',
+            channelId: m.channelId ?? 'orders',
             _displayInForeground: true,
           })),
         ),

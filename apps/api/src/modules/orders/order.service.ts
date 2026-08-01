@@ -79,8 +79,9 @@ export class OrderService {
             to: user.expoPushToken,
             title: "Qo'rg'on Dastavka",
             body: text,
-            sound: 'default',
+            sound: 'order_alert.mp3',
             priority: 'high',
+            channelId: 'orders',
           },
         ]);
       } else if (this.telegramBot && user?.telegramId) {

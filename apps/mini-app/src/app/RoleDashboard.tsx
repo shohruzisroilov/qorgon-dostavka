@@ -87,6 +87,9 @@ export function RoleDashboard({
       neighborhoodName={neighborhoodName}
       orders={orders}
       stores={app.stores ?? []}
+      hasMoreStores={app.hasMoreStores}
+      loadingMoreStores={app.loadingMoreStores}
+      onLoadMoreStores={app.loadMoreStores}
       loading={app.initialLoading}
       error={app.loadError}
       actionError={app.actionError}

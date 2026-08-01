@@ -6,11 +6,13 @@ import {
   Button,
   EmptyState,
   ErrorState,
+  ListSkeleton,
   LoadingState,
   Screen,
   Section,
 } from '@qorgon/design';
 import { ActionErrorBanner, AppTop, ConnectionStrip, Glyph, OrderCard, type OrderView } from './shared';
+import { useInfiniteScroll } from '../hooks/useInfiniteScroll';
 import type { RealtimeStatus } from '../hooks/useRealtime';
 import { resolveImageUrl } from '../utils/image-url';
 import { CustomerCancelSheet } from './CustomerCancelSheet';
@@ -35,7 +37,11 @@ export interface CustomerDashboardProps {
   firstName: string;
   neighborhoodName?: string | null;
   orders: OrderView[];
+  /** Hozirgacha yuklangan do'konlar — skroll pastga tushgani sari o'sadi. */
   stores: StoreTile[];
+  hasMoreStores?: boolean;
+  loadingMoreStores?: boolean;
+  onLoadMoreStores?: () => void;
   loading: boolean;
   error: string | null;
   /** Bitta amal (masalan buyurtma bekor qilish) muvaffaqiyatsiz bo'lsa — butun ekran emas, banner. */
@@ -61,6 +67,9 @@ export function CustomerDashboard({
   neighborhoodName,
   orders,
   stores,
+  hasMoreStores = false,
+  loadingMoreStores = false,
+  onLoadMoreStores,
   loading,
   error,
   actionError,
@@ -73,6 +82,12 @@ export function CustomerDashboard({
   actionLoading,
 }: CustomerDashboardProps) {
   const [cancellingOrder, setCancellingOrder] = useState<OrderView | null>(null);
+
+  const storesSentinelRef = useInfiniteScroll({
+    hasMore: hasMoreStores && Boolean(onLoadMoreStores),
+    loading: loadingMoreStores,
+    onLoadMore: () => onLoadMoreStores?.(),
+  });
 
   const activeOrder = orders.find((o) =>
     (ACTIVE_ORDER_STATUSES as readonly OrderStatus[]).includes(o.status),
@@ -219,6 +234,16 @@ export function CustomerDashboard({
                     </div>
                   );
                 })}
+
+                {/*
+                  Kuzatuv nuqtasi: ko'ringan zahoti keyingi 10 ta
+                  do'kon so'raladi. Tugma emas — mijozdan har 10
+                  do'kondan keyin bosishni talab qilish ro'yxatni
+                  tugagandek ko'rsatardi.
+                */}
+                <div ref={storesSentinelRef} aria-hidden />
+
+                {loadingMoreStores && <ListSkeleton rows={2} />}
               </div>
             )}
           </Section>

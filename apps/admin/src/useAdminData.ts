@@ -575,7 +575,9 @@ export function useAdminData(params: {
           // tanlanmaydi (ORDER_FEE/COMMISSION kabi turlar faqat tizimniki).
           type: 'ADMIN_ADJUSTMENT',
           direction: adminBalanceForm.direction,
-          note: adminBalanceForm.note || 'Admin adjustment',
+          // Izoh bo'sh bo'lsa — hech narsa yubormaymiz. Zaxira matn
+          // ilovada tranzaksiya sarlavhasi ostida takror bo'lib chiqardi.
+          note: adminBalanceForm.note || undefined,
         }),
       });
     },

@@ -169,11 +169,12 @@ export function BalanceScreen({
                   >
                     <span className="qd-stack" style={{ gap: 3, alignItems: 'flex-start' }}>
                       <span style={{ fontWeight: 600, fontSize: 'var(--text-label)' }}>
-                        {txLabel(tx.type)}
+                        {txLabel(tx.type, tx.direction === 'CREDIT')}
                       </span>
                       <span className="qd-muted" style={{ fontSize: 'var(--text-caption)' }}>
                         {formatDateTime(tx.createdAt)}
-                        {tx.note ? ` · ${tx.note}` : ''}
+                        {/* Eski yozuvlardagi xom inglizcha zaxira izoh — sarlavha takrori. */}
+                        {tx.note && tx.note !== 'Admin adjustment' ? ` · ${tx.note}` : ''}
                       </span>
                     </span>
 
@@ -239,14 +240,15 @@ function ThresholdBar({ amount, threshold }: { amount: string; threshold: string
   );
 }
 
-function txLabel(type: string): string {
+function txLabel(type: string, incoming: boolean): string {
   switch (type) {
     case 'TOPUP':
       return 'To\'ldirish';
     case 'ORDER_FEE':
       return 'Buyurtma komissiyasi';
     case 'ADMIN_ADJUSTMENT':
-      return 'Administrator tuzatishi';
+      // "Tuzatish" pul qo'shilganini ham, yechilganini ham anglatardi.
+      return incoming ? 'Administrator to\'ldirdi' : 'Administrator yechdi';
     default:
       return type;
   }

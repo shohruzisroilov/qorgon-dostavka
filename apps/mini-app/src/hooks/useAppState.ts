@@ -60,13 +60,9 @@ const useAppState = () => {
     enabled: Boolean(session) && !isAdmin && !isSuperAdmin,
     queryFn: async () => {
       if (isCustomer) {
-        const stores = await fetchApi('/stores');
-        return {
-          stores: (stores.data ?? []) as StoreTileLike[],
-          storeData: null,
-          courierData: null,
-          balance: null,
-        };
+        // Do'konlar bu yerda EMAS — ular sahifalab yuklanadi
+        // (`storesInfiniteQuery`).
+        return { storeData: null, courierData: null, balance: null };
       }
 
       const storeData = isStoreOwner ? (await fetchApi('/stores/me')).data : null;
@@ -75,13 +71,38 @@ const useAppState = () => {
       const balance = await fetchApi('/balances/me');
 
       return {
-        stores: [] as StoreTileLike[],
         storeData,
         courierData,
         balance: balance.data ?? null,
       };
     },
   });
+
+  /**
+   * Mahalladagi do'konlar — pagination bilan (10 tadan).
+   *
+   * Faqat mijozda: do'konchi va kuryer bu ro'yxatni ko'rmaydi. Skroll
+   * pastga tushgani sari keyingi sahifa yuklanadi — usiz server
+   * sukutiga (20 ta) tushib qolinardi va 21-do'kon ko'rinmasdi.
+   */
+  const storesInfiniteQuery = useInfiniteQuery({
+    queryKey: ['app', 'stores'],
+    enabled: Boolean(session) && isCustomer,
+    initialPageParam: 1,
+    queryFn: async ({ pageParam = 1 }) => {
+      const res = await fetchApi(`/stores?page=${pageParam}&limit=10`);
+      return {
+        data: (res.data ?? []) as StoreTileLike[],
+        meta: res.meta as PaginationMeta | undefined,
+      };
+    },
+    getNextPageParam: (lastPage) => {
+      if (!lastPage.meta) return undefined;
+      return lastPage.meta.page < lastPage.meta.totalPages ? lastPage.meta.page + 1 : undefined;
+    },
+  });
+
+  const stores = storesInfiniteQuery.data?.pages.flatMap((p) => p.data) ?? [];
 
   /**
    * Buyurtmalar ro'yxati va tarixi — pagination bilan (oxirgi 10 ta).
@@ -263,6 +284,7 @@ const useAppState = () => {
    */
   const queryError =
     dashboardQuery.error ??
+    storesInfiniteQuery.error ??
     ordersInfiniteQuery.error ??
     historyQuery.error ??
     couriersQuery.error;
@@ -274,8 +296,12 @@ const useAppState = () => {
     role, isStoreOwner, isCourier, isSuperAdmin, isAdmin, isCustomer,
 
     // ma'lumot
-    initialLoading: dashboardQuery.isLoading,
-    stores: data?.stores ?? [],
+    initialLoading: dashboardQuery.isLoading || storesInfiniteQuery.isLoading,
+    stores,
+    hasMoreStores: Boolean(storesInfiniteQuery.hasNextPage),
+    loadingMoreStores: storesInfiniteQuery.isFetchingNextPage,
+    loadMoreStores: () => void storesInfiniteQuery.fetchNextPage(),
+
     orders,
     hasMoreOrders: Boolean(ordersInfiniteQuery.hasNextPage),
     loadingMoreOrders: ordersInfiniteQuery.isFetchingNextPage,

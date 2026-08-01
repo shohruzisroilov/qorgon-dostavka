@@ -9,7 +9,7 @@
     "declaration": false,
     // `labels.test.ts` schema.prisma ni o'qib yorliqlar bilan solishtiradi.
     "types": ["node"],
-    "baseUrl": ".",
+    // `baseUrl` ATAYLAB yo'q — sabab `apps/api/tsconfig.json` da.
     "paths": { "@qorgon/types": ["../types/src/index.ts"] }
   },
   "include": ["src/**/*.ts"]

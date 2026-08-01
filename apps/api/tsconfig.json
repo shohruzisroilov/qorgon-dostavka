@@ -7,7 +7,10 @@
     "noEmit": true,
     "declaration": false,
     "types": ["node"],
-    "baseUrl": ".",
+    // `baseUrl` ATAYLAB yo'q: TypeScript 6 uni eskirgan deb belgilaydi,
+    // 7 esa butunlay olib tashlaydi. TS 5.0 dan beri `paths` usiz ham
+    // ishlaydi — yo'llar SHU fayl turgan papkaga nisbatan hisoblanadi,
+    // ya'ni ilgarigi `baseUrl: "."` bilan bir xil natija.
     "paths": {
       "@qorgon/types": ["../../packages/types/src/index.ts"],
       "@qorgon/shared": ["../../packages/shared/src/index.ts"],

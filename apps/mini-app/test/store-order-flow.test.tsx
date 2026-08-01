@@ -16,14 +16,16 @@ import { StoreDashboard, type StoreDashboardProps } from '../src/screens/store/S
  * ══════════════════════════════════════════════════════════════════════
  *  Nega bu test bor
  *
- *  Oqim ataylab soddalashtirildi: qishloq foydalanuvchisi narx yoki
- *  yetkazish haqini kiritmaydi — hammasi telefonda kelishiladi. Ilgari
- *  "Qabul qilish" `PricingSheet` ni ochardi va u olib tashlandi.
+ *  Oqim ataylab soddalashtirildi: qishloq foydalanuvchisi qabul qilish
+ *  paytida hech qanday summa kiritmaydi. Ilgari "Qabul qilish"
+ *  `PricingSheet` ni ochardi, keyin esa 0/0 summa bilan yuborardi —
+ *  ikkalasi ham olib tashlandi. Summa endi keyinroq, "Jarayonda"
+ *  bo'limida kuryer chaqirishda so'raladi.
  *
  *  Bu test ikkita jimgina buziladigan narsani mahkamlaydi:
- *    1. Qabul qilish HECH QANDAY oraliq forma ochmaydi va darhol
- *       0/0 summa bilan yuboriladi. Kimdir narx formasini qaytarsa,
- *       test yiqiladi.
+ *    1. Qabul qilish HECH QANDAY oraliq forma ochmaydi va faqat
+ *       buyurtma id'sini yuboradi. Kimdir narx formasini yoki soxta
+ *       0/0 summani qaytarsa, test yiqiladi.
  *    2. Qabul qilingandan keyin mijozning ismi va telefoni EKRANDA
  *       bo'ladi — butun oqim shu qo'ng'iroqqa tayanadi, shuning uchun
  *       telefon yo'qolsa oqim ishlamay qoladi.
@@ -65,7 +67,7 @@ function setup(overrides: Partial<StoreDashboardProps> = {}) {
 }
 
 describe('StoreDashboard — soddalashtirilgan qabul qilish', () => {
-  it('narx so\'ramasdan, bitta bosishda 0/0 bilan tasdiqlaydi', async () => {
+  it('narx so\'ramasdan, bitta bosishda faqat id bilan tasdiqlaydi', async () => {
     const user = userEvent.setup();
     const props = setup({
       orders: [
@@ -75,8 +77,10 @@ describe('StoreDashboard — soddalashtirilgan qabul qilish', () => {
 
     await user.click(screen.getByRole('button', { name: /Qabul qilish/i }));
 
-    // Summa telefonda kelishiladi — UI hech narsa so'ramaydi.
-    expect(props.onConfirmOrder).toHaveBeenCalledWith('o1', '0', '0');
+    // Summa bu bosqichda UMUMAN yuborilmaydi — u keyin, kuryer
+    // chaqirishda kiritiladi. Qo'shimcha argument paydo bo'lsa,
+    // demak narx yana qabul qilish bosqichiga qaytarilgan.
+    expect(props.onConfirmOrder).toHaveBeenCalledWith('o1');
   });
 
   it('qabul qilingan buyurtmada mijoz ismi va telefoni ko\'rinadi', () => {
@@ -137,11 +141,14 @@ describe('StoreDashboard — jarayondagi buyurtmani bekor qilish', () => {
     const user = userEvent.setup();
     const props = setup({ orders: [activeOrder] as never });
 
+    // Tayyor sabab matni `RejectSheet` dagi `presets` bilan AYNAN mos
+    // bo'lishi kerak — u yerda matn o'zgarsa bu test yiqilib, sabab
+    // mijozga qanday ko'rinishini qayta ko'rib chiqishga majbur qiladi.
     await user.click(screen.getByRole('button', { name: /Bekor qilish/i }));
-    await user.click(screen.getByRole('button', { name: /Kuryer topilmadi/i }));
+    await user.click(screen.getByRole('button', { name: /Kuryer uzoq vaqt topilmadi/i }));
     await user.click(screen.getAllByRole('button', { name: /^Bekor qilish$/i }).at(-1)!);
 
-    expect(props.onRejectOrder).toHaveBeenCalledWith('o9', 'Kuryer topilmadi');
+    expect(props.onRejectOrder).toHaveBeenCalledWith('o9', 'Kuryer uzoq vaqt topilmadi');
   });
 
   it('sababsiz bekor qilishga YO\'L QO\'YMAYDI', async () => {

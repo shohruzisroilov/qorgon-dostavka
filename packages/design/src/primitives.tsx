@@ -157,7 +157,7 @@ export function Field({
   const handleFocus = (e: any) => {
     try {
       e.target?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
-    } catch (_) {}
+    } catch {}
     if (onFocus) onFocus(e);
   };
 

@@ -20,6 +20,13 @@ import { OrderService } from '../src/modules/orders/order.service';
  *  tashlamasligi) ham shu yerda mahkamlangan, aks holda mavjud
  *  testlarning barchasi buzilardi.
  * ══════════════════════════════════════════════════════════════════════
+ *
+ * DIQQAT: soxta bot AYNAN `pushNotify` chaqiradigan metodni taqlid
+ * qilishi shart. Ilgari bu yerda `sendMessage` edi va servis
+ * `sendOrderAudioAlert` ga o'tganda testlar jimgina noto'g'ri holatga
+ * tushdi: bir qismi yiqildi, "chaqirilmadi" deb tekshiradiganlari esa
+ * O'TAVERDI — chunki `sendMessage` haqiqatan hech qachon
+ * chaqirilmasdi. Shu sababli nom bitta joyda, `mockTelegramBot` da.
  */
 
 function mockAuth(role: RoleName, storeId: string | null = null): any {
@@ -43,6 +50,29 @@ const noopRealtime: any = {
   timerExpired: vi.fn(),
   balanceChanged: vi.fn(),
 };
+
+/**
+ * Soxta bot — `pushNotify` ishlatadigan yagona metod bilan.
+ *
+ * `pushNotify` uni `(chatId, text, buttonText?)` bilan chaqiradi.
+ * Argumentlar `toHaveBeenCalledWith` bilan emas, yozib olingan
+ * chaqiruvdan o'qib tekshiriladi: aks holda kelajakda ixtiyoriy
+ * to'rtinchi argument qo'shilsa, mazmunan to'g'ri testlar yiqilardi.
+ */
+function mockTelegramBot(behaviour?: { fails?: boolean }): any {
+  return {
+    sendOrderAudioAlert: behaviour?.fails
+      ? vi.fn().mockRejectedValue(new Error('network'))
+      : vi.fn().mockResolvedValue(true),
+  };
+}
+
+/** Yozib olingan chaqiruvdan chat id va matnni oladi. */
+function firstAlert(bot: any): { chatId: number; text: string } {
+  const call = bot.sendOrderAudioAlert.mock.calls[0];
+  if (!call) throw new Error('sendOrderAudioAlert umuman chaqirilmadi');
+  return { chatId: call[0], text: call[1] };
+}
 
 function buildAssignCourierService(telegramBot?: any) {
   const orderId = 'order-1';
@@ -165,7 +195,7 @@ function buildRejectByStoreService(telegramBot?: any) {
 
 describe('OrderService — Telegram push bildirishnomasi', () => {
   it('do\'kon rad etganda mijozga SABAB bilan push yuboriladi', async () => {
-    const telegramBot: any = { sendMessage: vi.fn().mockResolvedValue(true) };
+    const telegramBot = mockTelegramBot();
     const { service, prisma, auth, orderId, customerId } = buildRejectByStoreService(telegramBot);
 
     await service.rejectByStore(auth, orderId, 'Mahsulot tugagan');
@@ -175,15 +205,15 @@ describe('OrderService — Telegram push bildirishnomasi', () => {
       where: { id: customerId },
       select: { telegramId: true },
     });
-    expect(telegramBot.sendMessage).toHaveBeenCalledWith(
-      999,
-      expect.stringContaining('Mahsulot tugagan'),
-    );
+
+    const { chatId, text } = firstAlert(telegramBot);
+    expect(chatId).toBe(999);
+    expect(text).toContain('Mahsulot tugagan');
   });
 
 
   it('kuryer biriktirilganda uning telegramId siga xabar yuboriladi', async () => {
-    const telegramBot: any = { sendMessage: vi.fn().mockResolvedValue(true) };
+    const telegramBot = mockTelegramBot();
     const { service, prisma, auth, orderId, courierId, assertCourierAssignable } =
       buildAssignCourierService(telegramBot);
 
@@ -196,7 +226,10 @@ describe('OrderService — Telegram push bildirishnomasi', () => {
       where: { courierId },
       select: { user: { select: { telegramId: true } } },
     });
-    expect(telegramBot.sendMessage).toHaveBeenCalledWith(555, expect.stringContaining('Test Store'));
+
+    const { chatId, text } = firstAlert(telegramBot);
+    expect(chatId).toBe(555);
+    expect(text).toContain('Test Store');
   });
 
   it('telegramBot berilmagan bo\'lsa (testlardagi odatiy holat) xato tashlamaydi', async () => {
@@ -214,7 +247,7 @@ describe('OrderService — Telegram push bildirishnomasi', () => {
   });
 
   it('foydalanuvchida telegramId bo\'lmasa jimgina o\'tkazib yuboradi', async () => {
-    const telegramBot: any = { sendMessage: vi.fn().mockResolvedValue(true) };
+    const telegramBot = mockTelegramBot();
     const { service, prisma, auth, orderId, courierId, assertCourierAssignable } =
       buildAssignCourierService(telegramBot);
     prisma.userRole.findFirst.mockResolvedValue({ user: { telegramId: null } });
@@ -222,11 +255,11 @@ describe('OrderService — Telegram push bildirishnomasi', () => {
     await service.assignCourier(auth, orderId, courierId, assertCourierAssignable);
     await new Promise((resolve) => setImmediate(resolve));
 
-    expect(telegramBot.sendMessage).not.toHaveBeenCalled();
+    expect(telegramBot.sendOrderAudioAlert).not.toHaveBeenCalled();
   });
 
   it('Telegram API xato bersa ham buyurtma oqimi buzilmaydi', async () => {
-    const telegramBot: any = { sendMessage: vi.fn().mockRejectedValue(new Error('network')) };
+    const telegramBot = mockTelegramBot({ fails: true });
     const { service, auth, orderId, courierId, assertCourierAssignable } =
       buildAssignCourierService(telegramBot);
 

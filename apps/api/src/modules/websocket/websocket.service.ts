@@ -169,6 +169,11 @@ export class WebSocketService {
   private sweep(): void {
     const now = Date.now();
 
+    // Nusxa ATAYLAB: sikl ichida `this.connections` dan o'chiriladi.
+    // To'plamni iteratsiya paytida o'zgartirish JS'da ruxsat etilgan,
+    // lekin kelajakda joriy elementdan boshqasi o'chirilsa, iteratsiya
+    // elementlarni sakrab o'tib ketardi va bu jimgina yuz berardi.
+    // eslint-disable-next-line unicorn/no-useless-spread
     for (const conn of [...this.connections]) {
       if (conn.socket.readyState !== WS_OPEN) {
         this.connections.delete(conn);

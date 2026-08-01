@@ -43,10 +43,22 @@ function buildJob(overrides: { redisIncr?: (key: string) => Promise<number> } = 
   };
 
   const logger: any = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-  const telegramBot: any = { sendMessage: vi.fn().mockResolvedValue(true) };
+
+  // Metod nomi `notify` chaqiradigani bilan AYNAN mos bo'lishi shart.
+  // Ilgari bu yerda `sendMessage` edi; job `sendOrderAudioAlert` ga
+  // o'tganda "chaqirilmadi" deb tekshiradigan testlar jimgina
+  // o'taverdi, chunki `sendMessage` haqiqatan chaqirilmasdi.
+  const telegramBot: any = { sendOrderAudioAlert: vi.fn().mockResolvedValue(true) };
 
   const job = new OrderReminderJob(prisma, redis, logger, telegramBot);
   return { job, prisma, redis, telegramBot };
+}
+
+/** Yozib olingan chaqiruvdan chat id va matnni oladi. */
+function alertAt(bot: any, index = 0): { chatId: number; text: string } {
+  const call = bot.sendOrderAudioAlert.mock.calls[index];
+  if (!call) throw new Error(`sendOrderAudioAlert #${index} chaqirilmadi`);
+  return { chatId: call[0], text: call[1] };
 }
 
 describe('OrderReminderJob', () => {
@@ -63,7 +75,9 @@ describe('OrderReminderJob', () => {
       where: { storeId: 'store-1' },
       select: { user: { select: { telegramId: true } } },
     });
-    expect(telegramBot.sendMessage).toHaveBeenCalledWith(777, expect.stringContaining('111'));
+    const { chatId, text } = alertAt(telegramBot);
+    expect(chatId).toBe(777);
+    expect(text).toContain('111');
   });
 
   it('javob kutayotgan kuryer taklifiga eslatma yuboradi', async () => {
@@ -81,10 +95,9 @@ describe('OrderReminderJob', () => {
       where: { courierId: 'courier-1' },
       select: { user: { select: { telegramId: true } } },
     });
-    expect(telegramBot.sendMessage).toHaveBeenCalledWith(
-      777,
-      expect.stringContaining('Oybek market'),
-    );
+    const { chatId, text } = alertAt(telegramBot);
+    expect(chatId).toBe(777);
+    expect(text).toContain('Oybek market');
   });
 
   it('kuryer taklifi 5-eslatmadan keyin TO\'XTAYDI (spam emas)', async () => {
@@ -97,7 +110,7 @@ describe('OrderReminderJob', () => {
     }
 
     // 5 marta ruxsat, 6- va 7-chi to'xtatiladi.
-    expect(telegramBot.sendMessage).toHaveBeenCalledTimes(5);
+    expect(telegramBot.sendOrderAudioAlert).toHaveBeenCalledTimes(5);
   });
 
   it('boshqa instance qulfni ushlagan bo\'lsa — HECH NARSA qilmaydi', async () => {
@@ -108,7 +121,7 @@ describe('OrderReminderJob', () => {
 
     expect(sent).toBe(0);
     expect(prisma.order.findMany).not.toHaveBeenCalled();
-    expect(telegramBot.sendMessage).not.toHaveBeenCalled();
+    expect(telegramBot.sendOrderAudioAlert).not.toHaveBeenCalled();
   });
 
   it('Redis butunlay ishlamasa ham (throw) tick yiqilmaydi', async () => {
@@ -129,6 +142,6 @@ describe('OrderReminderJob', () => {
     const sent = await job.tick();
 
     expect(sent).toBe(0);
-    expect(telegramBot.sendMessage).not.toHaveBeenCalled();
+    expect(telegramBot.sendOrderAudioAlert).not.toHaveBeenCalled();
   });
 });

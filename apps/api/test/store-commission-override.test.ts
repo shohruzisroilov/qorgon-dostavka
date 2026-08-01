@@ -38,13 +38,22 @@ function mockSettings() {
   } as any;
 }
 
+interface MockBalance {
+  id: string;
+  amount: Prisma.Decimal;
+  currency: string;
+}
+
 /**
  * `deductCommissions` uchun minimal tranzaksiya mijozi.
  *
  * @param storeCommission do'konning alohida tarifi (`null` — yo'q)
  */
 function mockTx(storeCommission: string | null) {
-  const balances = {
+  // `Record<string, …>` ATAYLAB: quyida `where.storeId ?? where.courierId`
+  // bilan indekslanadi va u `any`. Obyekt literal tipi bo'lsa,
+  // `any` bilan indekslash implicit-any xatosini beradi.
+  const balances: Record<string, MockBalance> = {
     [STORE_ID]: {
       id: 'balance-store',
       amount: new Prisma.Decimal('100000'),
@@ -91,12 +100,30 @@ async function deduct(tx: any, settingsService: any) {
   });
 }
 
+/**
+ * Natijadagi yozuvni oladi.
+ *
+ * `deductCommissions` massiv qaytaradi, `noUncheckedIndexedAccess` esa
+ * uning elementini `T | undefined` deb biladi. Destrukturizatsiya
+ * qilib `store.delta` yozish typecheck'da yiqilardi.
+ *
+ * Bu yerda `!` ishlatilmaydi: yozuv umuman qaytmasligi ham XATO va u
+ * "undefined ustida o'qish" emas, aniq xabar bilan ko'rinishi kerak.
+ */
+function entry<T>(result: T[], index: number): T {
+  const value = result[index];
+  if (value === undefined) {
+    throw new Error(`deductCommissions natijasida ${index}-yozuv yo'q`);
+  }
+  return value;
+}
+
 describe('deductCommissions — do\'konga xos komissiya', () => {
   it('do\'kon tarifi bo\'lsa mahalla tarifi O\'RNIGA ishlatiladi', async () => {
     const tx = mockTx('7500');
     const settings = mockSettings();
 
-    const [store] = await deduct(tx, settings);
+    const store = entry(await deduct(tx, settings), 0);
 
     // Mahalla tarifi 3000 edi — do'kon kelishuvi uni bosib o'tishi kerak.
     expect(store.delta.toString()).toBe('-7500');
@@ -121,7 +148,7 @@ describe('deductCommissions — do\'konga xos komissiya', () => {
     const tx = mockTx(null);
     const settings = mockSettings();
 
-    const [store] = await deduct(tx, settings);
+    const store = entry(await deduct(tx, settings), 0);
 
     expect(store.delta.toString()).toBe('-3000');
     expect(store.amount.toString()).toBe('97000');
@@ -131,7 +158,7 @@ describe('deductCommissions — do\'konga xos komissiya', () => {
     const tx = mockTx('7500');
     const settings = mockSettings();
 
-    const [, courier] = await deduct(tx, settings);
+    const courier = entry(await deduct(tx, settings), 1);
 
     expect(courier.delta.toString()).toBe('-2000');
     expect(courier.amount.toString()).toBe('98000');
@@ -144,7 +171,7 @@ describe('deductCommissions — do\'konga xos komissiya', () => {
     const tx = mockTx('0');
     const settings = mockSettings();
 
-    const [store] = await deduct(tx, settings);
+    const store = entry(await deduct(tx, settings), 0);
 
     expect(store.delta.toString()).toBe('0');
     expect(store.amount.toString()).toBe('100000');

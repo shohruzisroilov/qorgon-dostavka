@@ -14,7 +14,7 @@
   "devDependencies": {
     "@types/node": "^22.7.5",
     "oxlint": "^1.71.0",
-    "typescript": "^5.6.3"
+    "typescript": "~6.0.3"
   },
   "dependencies": {
     "@node-rs/argon2": "2.0.2"

@@ -63,7 +63,10 @@ async function call(method, path, { body, token, activeRole } = {}) {
   const res = await fetch(BASE + path, {
     method,
     headers,
-    body: body ? JSON.stringify(body) : undefined,
+    // `body` kaliti butunlay TUSHIRILADI (undefined qilib qo'yilmaydi):
+    // GET so'rovida tana bo'lishi mumkin emas va linter uni to'g'ri
+    // belgilaydi. Natija bir xil, niyat esa ochiq ko'rinadi.
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   const text = await res.text();
   let json;

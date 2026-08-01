@@ -2,7 +2,6 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { RoleName } from '@qorgon/types';
 import { getAuth } from '../../plugins/auth.plugin';
-import { AppError, ErrorCode } from '../../shared/errors/app-error';
 
 const broadcastSchema = z.object({
   targetRole: z.enum(['ALL', 'STORE_OWNER', 'COURIER', 'CUSTOMER']),
@@ -35,7 +34,7 @@ export async function adminAnalyticsRoutes(fastify: FastifyInstance): Promise<vo
         select: { createdAt: true },
       });
 
-      const hourlyMap = new Array(24).fill(0);
+      const hourlyMap = Array.from({ length: 24 }, () => 0);
       for (const order of last24hOrders) {
         // Tashkent local hour (UTC+5)
         const tashkentHour = new Date(order.createdAt.getTime() + 5 * 60 * 60 * 1000).getUTCHours();

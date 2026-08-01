@@ -97,7 +97,7 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
   }, [fetchApi]);
 
   const normalizedPhone = useMemo(() => {
-    const digits = phone.replace(/[\s()\-]/g, '');
+    const digits = phone.replace(/[\s()-]/g, '');
     return digits.startsWith('+') ? digits : `+${digits}`;
   }, [phone]);
 

@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { Prisma } from '@prisma/client';
-import { RoleName, UserRoleStatus, StoreStatus } from '@qorgon/types';
+import { RoleName, UserRoleStatus } from '@qorgon/types';
 import { StoreService } from '../src/modules/stores/store.service';
 import { CourierService } from '../src/modules/couriers/courier.service';
 import { AppError } from '../src/shared/errors/app-error';

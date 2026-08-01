@@ -18,7 +18,7 @@ export const phoneNumberSchema = z
   .string()
   .trim()
   .transform((v) => {
-    const digits = v.replace(/[\s()\-]/g, '');
+    const digits = v.replace(/[\s()-]/g, '');
     // Telegram ba'zan "+" siz qaytaradi.
     return digits.startsWith('+') ? digits : `+${digits}`;
   })

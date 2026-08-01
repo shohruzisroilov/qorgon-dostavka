@@ -115,7 +115,7 @@ export function EditProfileScreen({
   }, [fetchApi, isCustomer]);
 
   const normalizedPhone = useMemo(() => {
-    const digits = phone.replace(/[\s()\-]/g, '');
+    const digits = phone.replace(/[\s()-]/g, '');
     return digits.startsWith('+') ? digits : `+${digits}`;
   }, [phone]);
 

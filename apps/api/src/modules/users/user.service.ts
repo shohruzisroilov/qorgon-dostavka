@@ -1,5 +1,5 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
-import { RoleName, UserRoleStatus, type AuthContext, type MyProfileDto } from '@qorgon/types';
+import { RoleName, type AuthContext, type MyProfileDto } from '@qorgon/types';
 import type { UpdateMyProfileInput } from '@qorgon/shared';
 import { AppError, ErrorCode } from '../../shared/errors/app-error';
 import { IdentityService } from '../auth/identity.service';

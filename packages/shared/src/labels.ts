@@ -27,10 +27,10 @@ import { OrderStatus } from '@qorgon/types';
 /** Buyurtma bosqichi. */
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   [OrderStatus.NEW]: 'Yangi',
-  [OrderStatus.WAITING_FOR_STORE]: "Do'kon javobi kutilmoqda",
-  [OrderStatus.STORE_ACCEPTED]: "Do'kon qabul qildi",
+  [OrderStatus.WAITING_FOR_STORE]: 'Javob kutilmoqda',
+  [OrderStatus.STORE_ACCEPTED]: 'Qabul qilindi',
   [OrderStatus.COURIER_SEARCHING]: 'Kuryer qidirilmoqda',
-  [OrderStatus.COURIER_ASSIGNED]: 'Kuryer javobi kutilmoqda',
+  [OrderStatus.COURIER_ASSIGNED]: 'Kuryer kutilmoqda',
   [OrderStatus.IN_PROGRESS]: "Yo'lda",
   [OrderStatus.COMPLETED]: 'Yetkazildi',
   [OrderStatus.CANCELLED]: 'Bekor qilindi',

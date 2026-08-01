@@ -219,9 +219,9 @@ export function CourierDashboard(props: CourierDashboardProps) {
             </Section>
           )}
 
-          <Section title="Faol yetkazish" count={active.length}>
+          <Section title="Jarayonda" count={active.length}>
             {active.length === 0 ? (
-              <EmptyState icon={<Glyph.Clock />} title="Faol yetkazish yo'q" />
+              <EmptyState icon={<Glyph.Clock />} title="Jarayonda buyurtma yo'q" />
             ) : (
               active.map((order) => (
                 <OrderCard key={order.id} order={order} onOpen={() => onOpenOrder(order.id)}>

@@ -50,7 +50,7 @@ export function statusLabel(status: OrderStatus): string {
 // RELAY STRIP — signature element
 // ═══════════════════════════════════════════════════════════════════
 
-const RELAY_LABELS = ['Mijoz', "Do'kon", 'Kuryer', "Yo'lda", 'Yetdi'] as const;
+const RELAY_LABELS = ['Mijoz', "Do'kon", 'Kuryer', "Yo'lda", 'Yetkazildi'] as const;
 
 /**
  * Buyurtma qaysi bosqichda ekanini bildiradi.

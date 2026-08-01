@@ -52,13 +52,38 @@ export class AuthService {
     initData: string,
     metadata: SessionMetadata = {},
   ): Promise<AuthSessionDto> {
-    // 1. Kriptografik tekshiruv. Bundan keyingina `user` ma'lumotiga ishonamiz.
+    // Kriptografik tekshiruv. Bundan keyingina `user` ma'lumotiga ishonamiz.
     const verified = this.telegramVerify.verify(initData);
 
-    // 2. User'ni topamiz yoki yaratamiz (CUSTOMER roli bilan).
-    const userId = await this.findOrCreateUser(verified.user);
+    return this.loginWithTelegramUser(verified.user, metadata);
+  }
 
-    // 3. Kontekstni yuklaymiz (yangi yaratilgan bo'lsa cache bo'sh — DB'dan keladi).
+  /**
+   * Tasdiqlangan Telegram foydalanuvchisi uchun sessiya ochadi.
+   *
+   * ══════════════════════════════════════════════════════════════════
+   *  DIQQAT: bu metod `tgUser` ni TEKSHIRMAYDI — u allaqachon
+   *  tasdiqlangan deb hisoblaydi. Chaqiruvchi ishonchni O'ZI
+   *  isbotlashi shart. Hozircha ikki manba bor va ikkalasi ham
+   *  kriptografik:
+   *
+   *    • Mini App  → `initData` HMAC imzosi (`telegramVerify.verify`)
+   *    • Native    → bot webhook'i, `secret_token` bilan himoyalangan
+   *                  (`device-auth.service.ts`)
+   *
+   *  Uchinchi chaqiruvchi qo'shilsa, u ham shu darajadagi isbotni
+   *  keltirishi kerak. Client'dan kelgan `telegramId` ga ishonib bu
+   *  metodni chaqirish — butun autentifikatsiyani ochib yuboradi.
+   * ══════════════════════════════════════════════════════════════════
+   */
+  async loginWithTelegramUser(
+    tgUser: TelegramUser,
+    metadata: SessionMetadata = {},
+  ): Promise<AuthSessionDto> {
+    // 1. User'ni topamiz yoki yaratamiz (CUSTOMER roli bilan).
+    const userId = await this.findOrCreateUser(tgUser);
+
+    // 2. Kontekstni yuklaymiz (yangi yaratilgan bo'lsa cache bo'sh — DB'dan keladi).
     const identity = await this.identityService.loadIdentity(userId);
 
     if (identity.isBlocked) {

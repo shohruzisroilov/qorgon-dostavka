@@ -13,6 +13,33 @@ export const telegramLoginSchema = z.object({
 
 export type TelegramLoginInput = z.infer<typeof telegramLoginSchema>;
 
+/**
+ * Qurilma logini sirlari — 32 baytlik qiymatning base64url shakli
+ * (43 belgi). Alifbo Telegram'ning `/start` parametri uchun ruxsat
+ * etgan to'plami bilan bir xil: `A-Za-z0-9_-`.
+ *
+ * Yuqori chegara token uzunligi kelajakda oshsa ham joy qoldiradi,
+ * lekin cheksiz emas — bu ham DoS himoyasi.
+ */
+const deviceAuthTokenSchema = z
+  .string()
+  .min(43, 'Kod juda qisqa')
+  .max(128, 'Kod juda uzun')
+  .regex(/^[A-Za-z0-9_-]+$/, 'Kod formati noto\'g\'ri');
+
+/**
+ * Native ilova sessiyani so'raydi.
+ *
+ * `nonce` deep-link orqali oshkora ketadi, `pollSecret` esa faqat
+ * qurilmada qoladi — sababi `device-auth.service.ts` izohida.
+ */
+export const deviceAuthPollSchema = z.object({
+  nonce: deviceAuthTokenSchema,
+  pollSecret: deviceAuthTokenSchema,
+});
+
+export type DeviceAuthPollInput = z.infer<typeof deviceAuthPollSchema>;
+
 /** Login uchun ruxsat etilgan belgilar — harf, raqam, nuqta, tire, pastki chiziq. */
 const USERNAME_PATTERN = /^[a-z0-9._-]+$/;
 

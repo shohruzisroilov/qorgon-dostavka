@@ -6,6 +6,7 @@ import Redis from 'ioredis';
 import { loadEnv } from '../config/env';
 import { AuthService } from '../modules/auth/auth.service';
 import { IdentityService } from '../modules/auth/identity.service';
+import { DeviceAuthService } from '../modules/auth/device-auth.service';
 import { TelegramVerifyService } from '../modules/auth/telegram-verify.service';
 import { TokenService } from '../modules/auth/token.service';
 import { BalanceService } from '../modules/balances/balance.service';
@@ -34,6 +35,7 @@ declare module 'fastify' {
     tokenService: TokenService;
     identityService: IdentityService;
     authService: AuthService;
+    deviceAuthService: DeviceAuthService;
     passwordService: PasswordService;
     roleClaimService: RoleClaimService;
     auditService: AuditService;
@@ -106,6 +108,16 @@ async function servicesPlugin(fastify: FastifyInstance): Promise<void> {
     new AuthService(prisma, telegramVerify, tokenService, identityService, passwordService),
   );
   fastify.decorate('passwordService', passwordService);
+
+  // Qurilma logini (native ilova) — Redis'da qisqa umrli so'rovlar,
+  // DB'ga tegmaydi.
+  fastify.decorate(
+    'deviceAuthService',
+    new DeviceAuthService(redis, {
+      botUsername: env.TELEGRAM_BOT_USERNAME,
+      ttlSeconds: env.DEVICE_AUTH_TTL_SECONDS,
+    }),
+  );
 
   const telegramBotService = new TelegramBotService({
     botToken: env.TELEGRAM_BOT_TOKEN,

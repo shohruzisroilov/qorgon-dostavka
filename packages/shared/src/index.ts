@@ -14,6 +14,7 @@ export {
 // ── Zod schema'lari ─────────────────────────────────────────────────
 export {
   telegramLoginSchema,
+  deviceAuthPollSchema,
   passwordLoginSchema,
   newPasswordSchema,
   changePasswordSchema,
@@ -23,6 +24,7 @@ export {
 
 export type {
   TelegramLoginInput,
+  DeviceAuthPollInput,
   PasswordLoginInput,
   ChangePasswordInput,
   RefreshTokenInput,

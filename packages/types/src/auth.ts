@@ -131,3 +131,64 @@ export interface AuthSessionDto {
   role: RoleAssignmentDto;
   permissions: string[];
 }
+
+// ─────────────────────────────────────────────────────────────────────
+// Qurilma logini (native ilova) — Telegram deep-link orqali
+// ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Deep-link login so'rovining holati.
+ *
+ * ══════════════════════════════════════════════════════════════════════
+ *  Nega Mini App'dagi kabi bitta so'rov bilan bo'lmaydi
+ *
+ *  Mini App ichida Telegram `initData` beradi — imzolangan, tayyor
+ *  identity. Native ilovada u YO'Q, chunki ilova Telegram webview'i
+ *  emas. Shuning uchun identity Telegramning O'ZIDAN olinadi:
+ *  foydalanuvchi botga o'tadi, bot webhook'i esa serverga uning
+ *  haqiqiy `telegramId` sini keltiradi (u Telegram serveridan
+ *  keladi, clientdan emas — ya'ni qalbakilashtirib bo'lmaydi).
+ *
+ *  Bu oqim vaqt bo'yicha cho'ziladi: ilova so'rov ochadi, foydalanuvchi
+ *  boshqa dasturga o'tadi, keyin qaytadi. Holat shu oraliqda serverda
+ *  yashaydi va ilova uni so'rab turadi.
+ * ══════════════════════════════════════════════════════════════════════
+ */
+export const DeviceAuthStatus = {
+  /** So'rov ochildi; foydalanuvchi hali botga o'tmagan. */
+  PENDING: 'PENDING',
+  /** Botga `/start` yubordi — endi xabardagi tugmani bosishi kerak. */
+  AWAITING_CONFIRMATION: 'AWAITING_CONFIRMATION',
+  /** Tasdiqladi — keyingi so'rov sessiya qaytaradi. */
+  CONFIRMED: 'CONFIRMED',
+  /** "Bu men emas" bosildi — sessiya berilmaydi. */
+  REJECTED: 'REJECTED',
+} as const;
+
+export type DeviceAuthStatus = (typeof DeviceAuthStatus)[keyof typeof DeviceAuthStatus];
+
+export interface DeviceAuthStartDto {
+  /**
+   * Deep-link ichida ketadi va shu sababli OSHKOR: uni Telegram
+   * chatida ko'rgan har kim o'qiy oladi. Sessiyani ochish uchun
+   * yolg'iz o'zi YETARLI EMAS.
+   */
+  nonce: string;
+  /**
+   * Qurilmadan CHIQMAYDIGAN sir. Faqat shuni bilgan qurilma tayyor
+   * sessiyani ola oladi — deep-link'ni ko'rgan begona odam emas.
+   */
+  pollSecret: string;
+  /** Ilova shu manzilni ochadi: `https://t.me/<bot>?start=auth_<nonce>`. */
+  deepLink: string;
+  /** So'rov necha soniyadan keyin kuchini yo'qotadi. */
+  expiresIn: number;
+  /** Ilova qanchadan keyin qayta so'rashi kerak (server tavsiyasi). */
+  pollIntervalSeconds: number;
+}
+
+export interface DeviceAuthPollDto {
+  status: DeviceAuthStatus;
+  /** Faqat `CONFIRMED` da to'ldiriladi, qolgan holatlarda `null`. */
+  session: AuthSessionDto | null;
+}

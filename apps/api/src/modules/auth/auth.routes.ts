@@ -1,12 +1,15 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
   telegramLoginSchema,
+  deviceAuthPollSchema,
   passwordLoginSchema,
   refreshTokenSchema,
   logoutSchema,
   changePasswordSchema,
 } from '@qorgon/shared';
+import { DeviceAuthStatus, type DeviceAuthPollDto } from '@qorgon/types';
 import { getAuth } from '../../plugins/auth.plugin';
+import { AppError, ErrorCode } from '../../shared/errors/app-error';
 import type { SessionMetadata } from './token.service';
 
 function sessionMetadata(request: FastifyRequest): SessionMetadata {
@@ -35,6 +38,78 @@ export async function authRoutes(fastify: FastifyInstance): Promise<void> {
         sessionMetadata(request),
       );
       return reply.code(200).send({ data: session });
+    },
+  );
+
+  // ── POST /auth/device/start — Native ilova logini boshlash ────────
+  //
+  // Native ilovada `initData` YO'Q — u faqat Telegram WebView ichida
+  // mavjud. Shuning uchun ishonch Telegram botining o'zidan olinadi:
+  // to'liq oqim `device-auth.service.ts` izohida.
+  fastify.post(
+    '/device/start',
+    {
+      config: {
+        // Har chaqiruv Redis'da yozuv yaratadi. Cheklovsiz bo'lsa, bu
+        // arzon xotira to'ldirish kanali bo'lardi.
+        rateLimit: { max: 10, timeWindow: '1 minute' },
+      },
+    },
+    async (_request, reply) => {
+      const start = await fastify.deviceAuthService.start();
+      return reply.code(201).send({ data: start });
+    },
+  );
+
+  // ── POST /auth/device/poll — so'rov holatini so'rash ──────────────
+  fastify.post(
+    '/device/poll',
+    {
+      config: {
+        // Ilova ~2 soniyada bir so'raydi (daqiqasiga ~30). 60 — ikki
+        // barobar zaxira, lekin cheksiz emas: `pollSecret` ni taxmin
+        // qilishga urinish amaliy bo'lmasin.
+        rateLimit: { max: 60, timeWindow: '1 minute' },
+      },
+    },
+    async (request, reply) => {
+      const { nonce, pollSecret } = deviceAuthPollSchema.parse(request.body);
+      const result = await fastify.deviceAuthService.poll(nonce, pollSecret);
+
+      // 410 Gone — so'rov yo'q, eskirgan, allaqachon ishlatilgan yoki
+      // `pollSecret` mos kelmadi. To'rtalasi bir xil javob beradi
+      // (sabab servis izohida) va ilova uchun yagona to'g'ri harakat
+      // bir xil: qaytadan boshlash.
+      if (!result) {
+        throw new AppError({
+          statusCode: 410,
+          code: ErrorCode.NOT_FOUND,
+          message: 'Kirish so\'rovi eskirgan — qaytadan boshlang',
+          internalDetail: 'device-auth: yozuv topilmadi yoki pollSecret mos kelmadi',
+        });
+      }
+
+      if (result.status !== DeviceAuthStatus.CONFIRMED) {
+        return reply.send({
+          data: { status: result.status, session: null } satisfies DeviceAuthPollDto,
+        });
+      }
+
+      // DIQQAT: `poll` yozuvni ALLAQACHON o'chirdi. Ya'ni quyidagi
+      // chaqiruv xato bersa (masalan hisob bloklangan), so'rov
+      // qaytmaydi va foydalanuvchi qaytadan boshlaydi.
+      //
+      // Bu ataylab: yozuvni sessiya muvaffaqiyatli ochilgandan KEYIN
+      // o'chirish, xato holatlarda uni tirik qoldirardi va bir
+      // martalik kafolat yo'qolardi.
+      const session = await fastify.authService.loginWithTelegramUser(
+        result.user,
+        sessionMetadata(request),
+      );
+
+      return reply.send({
+        data: { status: DeviceAuthStatus.CONFIRMED, session } satisfies DeviceAuthPollDto,
+      });
     },
   );
 

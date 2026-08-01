@@ -12,6 +12,8 @@
 interface InlineKeyboardButton {
   text: string;
   web_app?: { url: string };
+  /** Telegram chegarasi — 64 bayt. */
+  callback_data?: string;
 }
 
 interface TelegramBotDeps {
@@ -82,6 +84,99 @@ export class TelegramBotService {
    */
   async sendMessage(chatId: number, text: string): Promise<boolean> {
     return this.call('sendMessage', { chat_id: chatId, text });
+  }
+
+  // ═════════════════════════════════════════════════════════════════
+  // Qurilma logini (`device-auth.service.ts`)
+  //
+  // Quyidagi xabarlarda `parse_mode` ATAYLAB berilmagan: Telegram
+  // ismida `_` yoki `*` bo'lishi mumkin va Markdown rejimida bunday
+  // xabar umuman yuborilmasdi ("can't parse entities"). Ya'ni ism
+  // qanday bo'lishiga qarab login goh ishlab, goh ishlamay qolardi —
+  // takrorlanishi qiyin xato.
+  // ═════════════════════════════════════════════════════════════════
+
+  /**
+   * Kirish so'rovini TASDIQLASH savoli.
+   *
+   * Matn ataylab ogohlantiruvchi: foydalanuvchi "bonus" yoki boshqa
+   * bahona bilan yuborilgan havolani bosgan bo'lsa, aynan shu yerda
+   * to'xtashi kerak. Shuning uchun "nima bo'layotgani" birinchi
+   * qatorda va rad etish varianti tasdiqlash bilan teng ko'rinadi.
+   */
+  async sendDeviceAuthPrompt(
+    chatId: number,
+    nonce: string,
+    confirmPrefix: string,
+    rejectPrefix: string,
+  ): Promise<boolean> {
+    const text =
+      '🔐 Kirish so\'rovi\n\n' +
+      'Qandaydir qurilma Qo\'rg\'on Dostavka ilovasiga SIZNING hisobingiz ' +
+      'bilan kirmoqchi.\n\n' +
+      '• Ilovani hozir o\'zingiz ochgan bo\'lsangiz — "Ha, bu men".\n' +
+      '• Ochmagan bo\'lsangiz — "Bu men emas". Havolani kimdir sizga ' +
+      'yuborgan bo\'lishi mumkin.';
+
+    return this.call('sendMessage', {
+      chat_id: chatId,
+      text,
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: '✅ Ha, bu men', callback_data: `${confirmPrefix}${nonce}` }],
+          [{ text: '❌ Bu men emas', callback_data: `${rejectPrefix}${nonce}` }],
+        ] satisfies InlineKeyboardButton[][],
+      },
+    });
+  }
+
+  /** So'rov eskirgan yoki allaqachon javob berilgan. */
+  async sendDeviceAuthExpired(chatId: number): Promise<boolean> {
+    return this.call('sendMessage', {
+      chat_id: chatId,
+      text:
+        'Kirish so\'rovi eskirgan yoki allaqachon ishlatilgan ⌛\n\n' +
+        'Ilovada "Telegram orqali kirish" tugmasini qaytadan bosing.',
+    });
+  }
+
+  /**
+   * Tugma bosilgach savol matnini natija bilan almashtiradi.
+   *
+   * Bu shunchaki chiroyli emas — tugmalarni OLIB TASHLAYDI. Aks holda
+   * xabar chatda tugmalari bilan qolib, foydalanuvchi keyinroq yana
+   * bosib, "nega ishlamayapti" degan savolga tushardi.
+   */
+  async finishDeviceAuthPrompt(
+    chatId: number,
+    messageId: number,
+    outcome: 'confirmed' | 'rejected',
+  ): Promise<boolean> {
+    const text =
+      outcome === 'confirmed'
+        ? '✅ Kirish tasdiqlandi\n\nIlovaga qayting — u o\'zi davom etadi.'
+        : '❌ Kirish rad etildi\n\nHech qanday sessiya berilmadi. Bu havolani ' +
+          'siz so\'ramagan bo\'lsangiz, uni yuborgan odamga ishonmang.';
+
+    return this.call('editMessageText', {
+      chat_id: chatId,
+      message_id: messageId,
+      text,
+      reply_markup: { inline_keyboard: [] },
+    });
+  }
+
+  /**
+   * Tugma bosilganini Telegram'ga bildiradi.
+   *
+   * Chaqirilmasa, tugmada aylanuvchi indikator ~30 soniya osilib
+   * qoladi va foydalanuvchi bosish o'tmadi deb o'ylaydi.
+   */
+  async answerCallback(callbackQueryId: string, text?: string): Promise<boolean> {
+    return this.call('answerCallbackQuery', {
+      callback_query_id: callbackQueryId,
+      text,
+    });
   }
 
   /**

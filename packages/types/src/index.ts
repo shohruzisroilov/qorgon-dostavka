@@ -24,7 +24,7 @@ export {
   NEIGHBORHOOD_SCOPED_ROLES,
 } from './enums';
 
-export { TokenType } from './auth';
+export { TokenType, DeviceAuthStatus } from './auth';
 
 export { InviteCodeType, InviteCodeStatus } from './invite-code';
 
@@ -55,6 +55,8 @@ export type {
   AuthenticatedUserDto,
   RoleAssignmentDto,
   AuthSessionDto,
+  DeviceAuthStartDto,
+  DeviceAuthPollDto,
 } from './auth';
 
 export type {

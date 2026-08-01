@@ -33,6 +33,14 @@ const envSchema = z.object({
   /** initData qancha vaqt "yangi" hisoblanadi (replay attack oynasi). */
   TELEGRAM_INITDATA_MAX_AGE_SECONDS: z.coerce.number().int().positive().default(3600),
   /**
+   * Qurilma logini so'rovi qancha yashaydi (native ilova).
+   *
+   * 3 daqiqa — Telegram'ni ochib, "Start" bosib, tasdiqlashga yetadi,
+   * lekin o'g'irlangan deep-link uchun oyna tor qoladi. Uzaytirish
+   * xavfsizlikni to'g'ridan-to'g'ri pasaytiradi.
+   */
+  DEVICE_AUTH_TTL_SECONDS: z.coerce.number().int().positive().max(900).default(180),
+  /**
    * `/start` javobidagi "Dostavka qilish" tugmasi ochadigan Mini App
    * manzili. Telegram web_app tugmasi faqat HTTPS qabul qiladi.
    */

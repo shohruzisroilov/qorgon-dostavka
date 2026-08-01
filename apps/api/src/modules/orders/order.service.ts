@@ -20,7 +20,11 @@ import { SettingsService } from '../settings/settings.service';
 import { BalanceService } from '../balances/balance.service';
 import { RealtimePublisher } from '../websocket/realtime.publisher';
 import { TelegramBotService } from '../telegram-bot/telegram-bot.service';
-import { ExpoPushService } from '../../shared/services/expo-push.service';
+import {
+  ExpoPushService,
+  pushChannel,
+  type PushKind,
+} from '../../shared/services/expo-push.service';
 import {
   ORDER_INCLUDE,
   toOrderDto,
@@ -45,7 +49,7 @@ export class OrderService {
   ) {}
 
   /**
-   * Do'kon egasiga yoki kuryerga Telegram orqali push yuboradi.
+   * Do'kon egasiga yoki kuryerga push yuboradi.
    *
    * Mini App yopiq bo'lsa WebSocket va undagi ovoz umuman ishlamaydi —
    * shu yerdan yuborilgan xabar Telegram'ning o'z push+ovoz tizimi
@@ -53,11 +57,17 @@ export class OrderService {
    * buyurtma oqimini TO'XTATMASLIGI kerak, shuning uchun jimgina
    * yutiladi — buyurtma bari bir yaratiladi/biriktiriladi, faqat
    * bildirishnoma yetib bormay qolishi mumkin.
+   *
+   * `kind` sukut bo'yicha `'info'`, ya'ni JIM. Ovoz ataylab so'ralishi
+   * kerak: yangi chaqiruv qo'shgan odam uni o'ylab qo'yadi, e'tibordan
+   * chetda qolgan holat esa jim bo'ladi — teskarisi bo'lsa, har yangi
+   * xabar ovoz chalib, buyurtma signalini ma'nosizlantirardi.
    */
   private async pushNotify(
     target: { storeId: string } | { courierId: string } | { userId: string },
     text: string,
     buttonText?: string,
+    kind: PushKind = 'info',
   ): Promise<void> {
     try {
       const user =
@@ -79,13 +89,16 @@ export class OrderService {
             to: user.expoPushToken,
             title: "Qo'rg'on Dastavka",
             body: text,
-            sound: 'order_alert.mp3',
-            priority: 'high',
-            channelId: 'orders',
+            ...pushChannel(kind),
           },
         ]);
       } else if (this.telegramBot && user?.telegramId) {
-        await this.telegramBot.sendOrderAudioAlert(Number(user.telegramId), text, buttonText);
+        await this.telegramBot.sendOrderAudioAlert(
+          Number(user.telegramId),
+          text,
+          buttonText,
+          kind !== 'new-order',
+        );
       }
     } catch {
       // Push muvaffaqiyatsiz bo'lsa ham buyurtma oqimi davom etadi
@@ -205,6 +218,7 @@ export class OrderService {
       { storeId: order.storeId },
       `🚨 *YANGI BUYURTMA KELDI!*\n\nKod: *#${order.orderCode}*\n\nDo'konchi, zudlik bilan buyurtmani tasdiqlang!`,
       `⚡️ Buyurtmani qabul qilish (#${order.orderCode})`,
+      'new-order',
     );
 
     return toOrderDto(order, auth);
@@ -867,6 +881,8 @@ export class OrderService {
     void this.pushNotify(
       { courierId },
       `🚴 Sizga yangi taklif! Do'kon: ${snapshot.storeName}. Qabul qilish uchun botni oching.`,
+      undefined,
+      'new-order',
     );
 
     return toOrderDto(updated, auth);
@@ -1317,6 +1333,7 @@ export class OrderService {
         { courierId: courier.id },
         `🛵 *YANGI YETKAZISH TAKLIFI!*\n\nDo'kon: *${snapshot.storeName}*\nKod: *#${snapshot.orderCode}*\n\nKuryer, qabul qilish uchun pastdagi tugmani bosing!`,
         `⚡️ Taklifni qabul qilish (#${snapshot.orderCode})`,
+        'new-order',
       );
     }
 

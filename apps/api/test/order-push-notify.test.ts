@@ -203,7 +203,7 @@ describe('OrderService — Telegram push bildirishnomasi', () => {
 
     expect(prisma.user.findUnique).toHaveBeenCalledWith({
       where: { id: customerId },
-      select: { telegramId: true },
+      select: { telegramId: true, expoPushToken: true },
     });
 
     const { chatId, text } = firstAlert(telegramBot);
@@ -224,7 +224,7 @@ describe('OrderService — Telegram push bildirishnomasi', () => {
 
     expect(prisma.userRole.findFirst).toHaveBeenCalledWith({
       where: { courierId },
-      select: { user: { select: { telegramId: true } } },
+      select: { user: { select: { telegramId: true, expoPushToken: true } } },
     });
 
     const { chatId, text } = firstAlert(telegramBot);
@@ -241,9 +241,13 @@ describe('OrderService — Telegram push bildirishnomasi', () => {
     ).resolves.toBeDefined();
     await new Promise((resolve) => setImmediate(resolve));
 
-    // `telegramBot` yo'q bo'lsa, DB'ga qo'shimcha so'rov ham
-    // yuborilmasligi kerak — ortiqcha ish yo'q.
-    expect(prisma.userRole.findFirst).not.toHaveBeenCalled();
+    // So'rov BARIBIR ketadi: Telegram yagona yo'l emas — mobil ilova
+    // uchun Expo push tokeni ham shu qatordan olinadi. Muhimi, Telegram
+    // yo'qligi buyurtma oqimini to'xtatmasligi.
+    expect(prisma.userRole.findFirst).toHaveBeenCalledWith({
+      where: { courierId },
+      select: { user: { select: { telegramId: true, expoPushToken: true } } },
+    });
   });
 
   it('foydalanuvchida telegramId bo\'lmasa jimgina o\'tkazib yuboradi', async () => {

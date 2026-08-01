@@ -181,11 +181,56 @@ export class UserService {
     return auth.activeRole.neighborhoodId;
   }
 
-  /** Mobile ilovadagi Expo Push tokenni saqlaydi. */
+  /**
+   * Mobile ilovadagi Expo Push tokenni saqlaydi.
+   *
+   * ══════════════════════════════════════════════════════════════════════
+   *  TOKEN QURILMANIKI, ODAMNIKI EMAS.
+   *
+   *  Expo tokeni telefonni belgilaydi. Bitta telefonda avval do'konchi,
+   *  keyin kuryer kirsa, token ikkala foydalanuvchi qatorida ham qolib
+   *  ketardi — natijada mijoz buyurtma berganda do'konchiga atalgan
+   *  "YANGI BUYURTMA KELDI!" xabari kuryerning telefonida chiqib,
+   *  ovoz chalardi.
+   *
+   *  Shuning uchun tokenni yozishdan OLDIN uni boshqa hammadan uzamiz:
+   *  bitta token — bitta egasi.
+   * ══════════════════════════════════════════════════════════════════════
+   */
   async updateExpoPushToken(userId: string, token: string): Promise<void> {
-    await this.prisma.user.update({
+    await this.prisma.$transaction([
+      this.prisma.user.updateMany({
+        where: { expoPushToken: token, NOT: { id: userId } },
+        data: { expoPushToken: null },
+      }),
+      this.prisma.user.update({
+        where: { id: userId },
+        data: { expoPushToken: token },
+      }),
+    ]);
+  }
+
+  /** Foydalanuvchining hozirgi qurilma tokeni (bo'lmasa `null`). */
+  async getExpoPushToken(userId: string): Promise<string | null> {
+    const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      data: { expoPushToken: token },
+      select: { expoPushToken: true },
+    });
+
+    return user?.expoPushToken ?? null;
+  }
+
+  /**
+   * Qurilma tokenini uzadi — ilovadan chiqishda.
+   *
+   * `userId` bo'yicha emas, TOKEN bo'yicha tozalanadi: bir odamning
+   * ikkita telefoni bo'lsa, birida chiqish ikkinchisini jim qoldirmasligi
+   * kerak.
+   */
+  async clearExpoPushToken(token: string): Promise<void> {
+    await this.prisma.user.updateMany({
+      where: { expoPushToken: token },
+      data: { expoPushToken: null },
     });
   }
 }

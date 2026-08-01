@@ -78,13 +78,32 @@ export async function customerRoutes(fastify: FastifyInstance): Promise<void> {
     },
   );
 
+  /**
+   * Qurilma push tokenini bog'laydi yoki uzadi.
+   *
+   * `token: null` — ilovadan chiqish. Uzish tokenning O'ZI bo'yicha
+   * bajariladi (`clearExpoPushToken`), chunki chiqayotgan odamning
+   * boshqa telefoni ham bo'lishi mumkin.
+   */
   fastify.patch(
     '/users/me/push-token',
     { preHandler: [fastify.requireAuth] },
     async (request, reply) => {
       const auth = getAuth(request);
-      const { token } = z.object({ token: z.string().min(10) }).parse(request.body);
-      await fastify.userService.updateExpoPushToken(auth.userId, token);
+      const { token } = z
+        .object({ token: z.string().min(10).nullable() })
+        .parse(request.body);
+
+      if (token === null) {
+        // Chiqayotgan odam faqat O'Z tokenini uza oladi: aks holda
+        // begona token yuborib, boshqaning telefonini jim qildirish
+        // mumkin bo'lardi.
+        const me = await fastify.userService.getExpoPushToken(auth.userId);
+        if (me) await fastify.userService.clearExpoPushToken(me);
+      } else {
+        await fastify.userService.updateExpoPushToken(auth.userId, token);
+      }
+
       return reply.send({ success: true });
     },
   );

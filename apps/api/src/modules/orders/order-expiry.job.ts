@@ -3,7 +3,7 @@ import type { Redis } from 'ioredis';
 import type { FastifyBaseLogger } from 'fastify';
 import { OrderStatus } from '@qorgon/types';
 import { RealtimePublisher } from '../websocket/realtime.publisher';
-import { ExpoPushService } from '../../shared/services/expo-push.service';
+import { ExpoPushService, pushChannel } from '../../shared/services/expo-push.service';
 import { ORDER_INCLUDE, toOrderSnapshot } from './order.mapper';
 
 /**
@@ -370,8 +370,10 @@ export class OrderExpiryJob {
             to: user.expoPushToken,
             title: "Qo'rg'on Dastavka",
             body: text,
-            sound: 'default',
-            priority: 'high',
+            // Bu job'dan chiqadigan HAMMA xabar — sodir bo'lib bo'lgan
+            // ish haqida (muddat tugadi, kuryer topilmadi). Hech biri
+            // javob talab qilmaydi, shuning uchun jim.
+            ...pushChannel('info'),
           },
         ]);
       } else if (this.telegramBot && user?.telegramId) {

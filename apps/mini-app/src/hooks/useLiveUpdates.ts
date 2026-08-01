@@ -45,7 +45,20 @@ function unlockAudioContext() {
   }
 }
 
+/**
+ * Ovoz FAQAT yangi buyurtma va yangi yetkazish taklifida chalinadi.
+ *
+ * Bekor qilish, rad etish, muddat tugashi — sodir bo'lib bo'lgan
+ * ishlar: ular javob talab qilmaydi va banner bilan cheklanadi.
+ * Ilgari hammasi chalinardi, natijada do'konchi har signalda
+ * telefonga qarab, haqiqiy buyurtmani ajrata olmay qolardi.
+ *
+ * `info` naqshi ATAYLAB saqlanadi: chaqiruvchilar niyatini
+ * yo'qotmaydi va qaror bitta joyda — shu yerda — turadi.
+ */
 function playNotificationSound(pattern: 'new-order' | 'info' = 'info') {
+  if (pattern !== 'new-order') return;
+
   try {
     if (!globalAudioCtx) {
       initGlobalAudioContext();

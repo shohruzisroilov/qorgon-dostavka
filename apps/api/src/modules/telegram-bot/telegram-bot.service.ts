@@ -188,6 +188,7 @@ export class TelegramBotService {
     chatId: number,
     text: string,
     buttonText = '🚨 Buyurtmani ochish',
+    silent = false,
   ): Promise<boolean> {
     const button: InlineKeyboardButton = {
       text: buttonText,
@@ -199,6 +200,9 @@ export class TelegramBotService {
       text,
       parse_mode: 'Markdown',
       reply_markup: { inline_keyboard: [[button]] },
+      // Jim xabar: chatga tushadi, lekin telefon ovoz chiqarmaydi.
+      // Bekor qilish yoki muddat tugashi javob talab qilmaydi.
+      disable_notification: silent,
     });
   }
 
@@ -210,7 +214,8 @@ export class TelegramBotService {
     chatId: number,
     text: string,
     buttonText = '🚨 BUYURTMANI OCHISH',
+    silent = false,
   ): Promise<boolean> {
-    return this.sendOrderAlert(chatId, text, buttonText);
+    return this.sendOrderAlert(chatId, text, buttonText, silent);
   }
 }

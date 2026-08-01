@@ -3,11 +3,41 @@ export interface ExpoPushMessage {
   title: string;
   body: string;
   data?: Record<string, unknown>;
-  sound?: string;
+  /** `null` — jim xabar (ovozsiz). */
+  sound?: string | null;
   priority?: 'default' | 'normal' | 'high';
   badge?: number;
   channelId?: string;
   categoryId?: string;
+}
+
+/**
+ * Xabar javob talab qiladimi yoki shunchaki ma'lumotmi.
+ *
+ * `new-order` — do'konchiga yangi buyurtma, kuryerga yangi taklif.
+ * Faqat shu ikkisida ovoz chalinadi: muddat ketmoqda va odam ekranga
+ * qaramayotgan bo'lishi mumkin.
+ *
+ * `info` — bekor qilish, rad etish, muddat tugashi, balans. Bular
+ * sodir bo'lib BO'LGAN ishlar; ovoz bilan chaqirish buyurtma
+ * signalining ma'nosini yo'qotardi.
+ */
+export type PushKind = 'new-order' | 'info';
+
+/**
+ * `PushKind` ni Expo maydonlariga aylantiradi.
+ *
+ * Android'da ovoz KANALning xossasi — `sound: null` yolg'iz yetarli
+ * emas, xabar jim kanaldan chiqishi kerak. Kanal nomlari ilovadagi
+ * `initNotifications()` bilan bir xil bo'lishi shart.
+ */
+export function pushChannel(kind: PushKind): Pick<
+  ExpoPushMessage,
+  'sound' | 'priority' | 'channelId'
+> {
+  return kind === 'new-order'
+    ? { sound: 'order_alert.mp3', priority: 'high', channelId: 'orders' }
+    : { sound: null, priority: 'default', channelId: 'updates' };
 }
 
 /**
@@ -38,7 +68,10 @@ export class ExpoPushService {
         body: JSON.stringify(
           validMessages.map((m) => ({
             to: m.to,
-            sound: m.sound ?? 'default',
+            // `undefined` — kalit umuman berilmagan, sukut ishlaydi.
+            // `null` — ATAYLAB jim; uni `'default'` ga aylantirish
+            // jim xabarni ovozli qilib qo'yardi.
+            sound: m.sound === undefined ? 'default' : m.sound,
             title: m.title,
             body: m.body,
             data: m.data,

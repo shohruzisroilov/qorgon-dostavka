@@ -1,4 +1,7 @@
-import { Alert, Card } from 'antd';
+import { useState } from 'react';
+import { Alert, Button, Card } from 'antd';
+import { SlidersHorizontal } from 'lucide-react';
+import { StatsFilters } from '../global/StatsFilters';
 import { StoresTab } from './StoresTab';
 import { CouriersTab } from './CouriersTab';
 import { OrdersTab } from './OrdersTab';
@@ -61,6 +64,7 @@ export function SuperAdminPanel({
 }: Props) {
   const { fetchApi } = useAuth();
   const stats = admin.globalStats;
+  const [showFilters, setShowFilters] = useState(false);
 
   const items = [
     {
@@ -77,6 +81,48 @@ export function SuperAdminPanel({
             </p>
           </Card>
 
+          {/*
+            Davr filtri mahalla adminiga ham kerak: "shu oyda nechta
+            buyurtma bo'ldi" — eng ko'p so'raladigan savol, lekin
+            ilgari bu panelda faqat BUTUN TARIX ko'rinardi.
+
+            Mahalla tanlovi yashirilgan — u server tomonda o'z
+            mahallasiga qulflangan.
+          */}
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
+            <Button
+              type={showFilters ? 'primary' : 'default'}
+              icon={<SlidersHorizontal size={14} strokeWidth={2} />}
+              onClick={() => setShowFilters(!showFilters)}
+            >
+              {showFilters ? 'Filtrlarni yopish' : 'Davr bo\'yicha filtr'}
+            </Button>
+          </div>
+
+          {showFilters && (
+            <StatsFilters
+              hideNeighborhood
+              startDate={admin.filterStartDate}
+              setStartDate={admin.setFilterStartDate}
+              endDate={admin.filterEndDate}
+              setEndDate={admin.setFilterEndDate}
+              neighborhoodId={admin.filterNeighborhoodId}
+              setNeighborhoodId={admin.setFilterNeighborhoodId}
+              storeId={admin.filterStoreId}
+              setStoreId={admin.setFilterStoreId}
+              courierId={admin.filterCourierId}
+              setCourierId={admin.setFilterCourierId}
+              neighborhoods={admin.neighborhoodOptions}
+              stores={stats?.stores ?? []}
+              couriers={stats?.couriers ?? []}
+              loading={loading}
+              onApply={() => {
+                admin.loadAdminData();
+                setShowFilters(false);
+              }}
+            />
+          )}
+
           {/* Statistika server tomonda mahallaga cheklangan holda keladi. */}
           <StatsTab
             overall={stats?.overall ?? EMPTY_OVERALL}
@@ -86,7 +132,11 @@ export function SuperAdminPanel({
           />
 
           <div style={{ marginTop: 24 }}>
-            <AnalyticsDashboard apiFetch={fetchApi} onOpenBroadcast={onOpenBroadcast} />
+            <AnalyticsDashboard
+              apiFetch={fetchApi}
+              filters={admin.appliedStatsFilters}
+              onOpenBroadcast={onOpenBroadcast}
+            />
           </div>
         </div>
       ),

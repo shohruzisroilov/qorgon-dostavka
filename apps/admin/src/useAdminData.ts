@@ -29,7 +29,7 @@ import type {
 type FetchApi = (path: string, init?: RequestInit) => Promise<any>;
 
 /** Statistika filtrlari — qo'llanganda so'rovga qo'shiladi. */
-interface StatsFilters {
+export interface StatsFilters {
   startDate: string;
   endDate: string;
   neighborhoodId: string;
@@ -45,7 +45,15 @@ const EMPTY_FILTERS: StatsFilters = {
   courierId: '',
 };
 
-function buildStatsUrl(f: StatsFilters): string {
+/**
+ * Filtrlardan so'rov satri.
+ *
+ * `/admin/stats` va `/admin/analytics` AYNAN shu satrni oladi. Ikkalasi
+ * bitta ekranda yonma-yon turadi — filtrni faqat bittasiga bersak,
+ * admin bir sahifada ikki xil davrning raqamlarini ko'rardi va buni
+ * sezmasdi ham.
+ */
+export function buildStatsQuery(f: StatsFilters): string {
   const params = new URLSearchParams();
   if (f.startDate) params.set('startDate', new Date(f.startDate).toISOString());
   if (f.endDate) params.set('endDate', new Date(f.endDate).toISOString());
@@ -53,7 +61,11 @@ function buildStatsUrl(f: StatsFilters): string {
   if (f.storeId) params.set('storeId', f.storeId);
   if (f.courierId) params.set('courierId', f.courierId);
 
-  const qs = params.toString();
+  return params.toString();
+}
+
+function buildStatsUrl(f: StatsFilters): string {
+  const qs = buildStatsQuery(f);
   return qs ? `/admin/stats?${qs}` : '/admin/stats';
 }
 
@@ -770,6 +782,14 @@ export function useAdminData(params: {
     setGlobalTab,
 
     // ── Filtrlar ────────────────────────────────────────────────────
+    /**
+     * QO'LLANGAN filtrlar — qoralama emas.
+     *
+     * Analitika bloki shu bilan yuklanadi, ya'ni u `StatsTab` bilan
+     * bir xil davrni ko'rsatadi. Qoralamani bersak, admin sana
+     * terayotganda pastki blok har bosishda qayta yuklanardi.
+     */
+    appliedStatsFilters: appliedFilters,
     filterStartDate: filters.startDate,
     setFilterStartDate: (v: string) => setFilters((f) => ({ ...f, startDate: v })),
     filterEndDate: filters.endDate,

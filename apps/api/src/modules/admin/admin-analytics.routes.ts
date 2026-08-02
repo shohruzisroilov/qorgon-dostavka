@@ -9,6 +9,23 @@ const broadcastSchema = z.object({
   message: z.string().trim().min(3, 'Xabar matni kamida 3 belgi').max(1000),
 });
 
+/**
+ * Analitika filtrlari — `/admin/stats` bilan AYNAN bir xil.
+ *
+ * Ilgari bu endpoint hech qanday parametr olmasdi. Natijada admin
+ * panelda "1–31 yanvar" deb qo'yganda sahifaning tepasi (StatsTab)
+ * o'zgarardi, pastki qismi (analitika) esa BUTUN TARIX bo'yicha
+ * qolaverardi — bitta ekranda ikki xil davr. Buni sezish qiyin, chunki
+ * ikkala blok ham bir xil ko'rinadi.
+ */
+const analyticsQuerySchema = z.object({
+  startDate: z.string().datetime().optional(),
+  endDate: z.string().datetime().optional(),
+  neighborhoodId: z.string().uuid().optional(),
+  storeId: z.string().uuid().optional(),
+  courierId: z.string().uuid().optional(),
+});
+
 export async function adminAnalyticsRoutes(fastify: FastifyInstance): Promise<void> {
   // ── GET /admin/analytics ──────────────────────────────────────────
   fastify.get(
@@ -17,26 +34,91 @@ export async function adminAnalyticsRoutes(fastify: FastifyInstance): Promise<vo
     async (request, reply) => {
       const auth = getAuth(request);
       const isSuperAdmin = auth.activeRole.role === RoleName.SUPER_ADMIN;
-      const neighborhoodId = isSuperAdmin ? auth.activeRole.neighborhoodId ?? undefined : undefined;
+      const query = analyticsQuerySchema.parse(request.query);
+
+      /*
+        Mahalla qamrovi ROLDAN kelib chiqadi, so'rovdan emas.
+
+        SUPER_ADMIN har doim o'z mahallasiga qulflanadi — u `?
+        neighborhoodId=` yuborib boshqa mahallaning raqamlarini
+        ko'ra olmasligi kerak. Global ADMIN esa xohlagan mahallani
+        tanlashi yoki umuman tanlamasligi (butun tizim) mumkin.
+      */
+      const neighborhoodId = isSuperAdmin
+        ? auth.activeRole.neighborhoodId ?? undefined
+        : query.neighborhoodId;
 
       const now = new Date();
-      const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
       const tenMinutesAgo = new Date(now.getTime() - 10 * 60 * 1000);
 
-      const whereBase = neighborhoodId ? { neighborhoodId } : {};
+      const from = query.startDate ? new Date(query.startDate) : undefined;
+      const to = query.endDate ? new Date(query.endDate) : undefined;
 
-      // 1. Soatbay pik statistikasi (oxirgi 24 soat)
-      const last24hOrders = await fastify.prisma.order.findMany({
-        where: {
-          ...whereBase,
-          createdAt: { gte: twentyFourHoursAgo },
-        },
+      /*
+        Qamrov (mahalla/do'kon/kuryer) va DAVR ataylab ajratilgan.
+
+        Qamrov "hozirgi holat" bloklariga ham tegishli: ochiq do'konlar
+        soni mahalla bo'yicha cheklanishi kerak. Davr esa TEGMAYDI —
+        "hozir nechta kuryer onlayn" degan savolga o'tgan oyning
+        sanasi ta'sir qilmaydi.
+      */
+      const scopeWhere = {
+        ...(neighborhoodId ? { neighborhoodId } : {}),
+        ...(query.storeId ? { storeId: query.storeId } : {}),
+        ...(query.courierId ? { courierId: query.courierId } : {}),
+      };
+
+      const periodWhere =
+        from || to
+          ? {
+              createdAt: {
+                ...(from ? { gte: from } : {}),
+                ...(to ? { lte: to } : {}),
+              },
+            }
+          : {};
+
+      /** Davrga bog'liq bloklar uchun (top ro'yxatlar, pik soatlar). */
+      const orderWhere = { ...scopeWhere, ...periodWhere };
+
+      /*
+        Do'kon va kuryer jadvallari uchun qamrov ALOHIDA yoziladi.
+
+        `Order` da bular begona kalit (`storeId`), `Store` da esa
+        birlamchi kalit (`id`) — bir xil obyektni ikkalasiga berib
+        bo'lmaydi.
+      */
+      const storeScope = {
+        ...(neighborhoodId ? { neighborhoodId } : {}),
+        ...(query.storeId ? { id: query.storeId } : {}),
+      };
+      const courierScope = {
+        ...(neighborhoodId ? { neighborhoodId } : {}),
+        ...(query.courierId ? { id: query.courierId } : {}),
+      };
+
+      /*
+        1. PIK SOATLAR — davr ichidagi buyurtmalar sutka soatlari
+        bo'yicha yig'iladi.
+
+        Ilgari bu "oxirgi 24 soat" edi, lekin natija 00:00 dan 23:00
+        gacha tartibda chizilardi — ya'ni kechagi kech bilan bugungi
+        erta yonma-yon tushardi va grafik vaqt o'qi bo'yicha yolg'on
+        gapirardi. Davr bo'yicha yig'ilganda esa 00→23 tartibi AYNAN
+        to'g'ri: bu vaqt o'qi emas, sutka profili.
+
+        Soat JS tomonda hisoblanadi: Prisma `createdAt` ni har doim UTC
+        `Date` qilib beradi, O'zbekiston esa yil bo'yi UTC+5 (yozgi
+        vaqt yo'q). SQL tomonda `AT TIME ZONE` ustun turiga bog'liq
+        bo'lib qolardi.
+      */
+      const periodOrders = await fastify.prisma.order.findMany({
+        where: orderWhere,
         select: { createdAt: true },
       });
 
       const hourlyMap = Array.from({ length: 24 }, () => 0);
-      for (const order of last24hOrders) {
-        // Tashkent local hour (UTC+5)
+      for (const order of periodOrders) {
         const tashkentHour = new Date(order.createdAt.getTime() + 5 * 60 * 60 * 1000).getUTCHours();
         hourlyMap[tashkentHour] = (hourlyMap[tashkentHour] || 0) + 1;
       }
@@ -50,7 +132,7 @@ export async function adminAnalyticsRoutes(fastify: FastifyInstance): Promise<vo
       const topStoresRaw = await fastify.prisma.order.groupBy({
         by: ['storeId'],
         where: {
-          ...whereBase,
+          ...orderWhere,
           status: 'COMPLETED',
         },
         _count: { _all: true },
@@ -79,7 +161,7 @@ export async function adminAnalyticsRoutes(fastify: FastifyInstance): Promise<vo
       const topCouriersRaw = await fastify.prisma.order.groupBy({
         by: ['courierId'],
         where: {
-          ...whereBase,
+          ...orderWhere,
           status: 'COMPLETED',
           courierId: { not: null },
         },
@@ -107,7 +189,7 @@ export async function adminAnalyticsRoutes(fastify: FastifyInstance): Promise<vo
       const topCustomersRaw = await fastify.prisma.order.groupBy({
         by: ['customerId'],
         where: {
-          ...whereBase,
+          ...orderWhere,
           status: 'COMPLETED',
         },
         _count: { _all: true },
@@ -138,7 +220,7 @@ export async function adminAnalyticsRoutes(fastify: FastifyInstance): Promise<vo
       // 4. Risk Alerts (Xavf-xatarlar)
       const delayedOrdersCount = await fastify.prisma.order.count({
         where: {
-          ...whereBase,
+          ...scopeWhere,
           status: 'WAITING_FOR_STORE',
           createdAt: { lte: tenMinutesAgo },
         },
@@ -146,14 +228,14 @@ export async function adminAnalyticsRoutes(fastify: FastifyInstance): Promise<vo
 
       const lowBalanceStoresCount = await fastify.prisma.balance.count({
         where: {
-          store: neighborhoodId ? { neighborhoodId } : { isNot: null },
+          store: Object.keys(storeScope).length ? storeScope : { isNot: null },
           amount: { lte: 20000 },
         },
       });
 
       const lowBalanceCouriersCount = await fastify.prisma.balance.count({
         where: {
-          courier: neighborhoodId ? { neighborhoodId } : { isNot: null },
+          courier: Object.keys(courierScope).length ? courierScope : { isNot: null },
           amount: { lte: 5000 },
         },
       });
@@ -161,7 +243,7 @@ export async function adminAnalyticsRoutes(fastify: FastifyInstance): Promise<vo
       // 5. Control Room Mode stats
       const openStoresCount = await fastify.prisma.store.count({
         where: {
-          ...whereBase,
+          ...storeScope,
           status: 'ACTIVE',
           isOpen: true,
         },
@@ -169,7 +251,7 @@ export async function adminAnalyticsRoutes(fastify: FastifyInstance): Promise<vo
 
       const onlineCouriersCount = await fastify.prisma.courier.count({
         where: {
-          ...whereBase,
+          ...courierScope,
           status: 'ACTIVE',
           isOnline: true,
         },
@@ -177,13 +259,28 @@ export async function adminAnalyticsRoutes(fastify: FastifyInstance): Promise<vo
 
       const activeDeliveriesCount = await fastify.prisma.order.count({
         where: {
-          ...whereBase,
+          ...scopeWhere,
           status: { in: ['WAITING_FOR_STORE', 'STORE_ACCEPTED', 'COURIER_ASSIGNED', 'IN_PROGRESS'] },
         },
       });
 
       return reply.send({
         data: {
+          /*
+            Davr javobda QAYTARILADI, chunki panelda "hozirgi holat"
+            kartalari va "davr bo'yicha" jadvallar yonma-yon turadi.
+            Qaysi blok qaysi davrga tegishli ekani ekranda yozilmasa,
+            admin ikkalasini bir xil deb o'qiydi.
+
+            `orderCount` — davr ichidagi JAMI buyurtma (top ro'yxatlar
+            faqat bajarilganlarni sanaydi, ya'ni ulardan umumiy hajmni
+            bilib bo'lmaydi).
+          */
+          period: {
+            from: from?.toISOString() ?? null,
+            to: to?.toISOString() ?? null,
+            orderCount: periodOrders.length,
+          },
           hourlyOrders,
           topStores,
           topCouriers,

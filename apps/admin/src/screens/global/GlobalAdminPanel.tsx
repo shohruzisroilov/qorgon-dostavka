@@ -94,8 +94,14 @@ export function GlobalAdminPanel({ admin, error, loading, tab, onOpenBroadcast }
             stores={stats?.stores ?? []}
           />
 
+          {/* Analitika AYNAN shu filtrlar bilan yuklanadi — yuqoridagi
+              `StatsTab` bilan bir xil davr. */}
           <div style={{ marginTop: 24 }}>
-            <AnalyticsDashboard apiFetch={fetchApi} onOpenBroadcast={onOpenBroadcast} />
+            <AnalyticsDashboard
+              apiFetch={fetchApi}
+              filters={admin.appliedStatsFilters}
+              onOpenBroadcast={onOpenBroadcast}
+            />
           </div>
         </div>
       ),

@@ -18,6 +18,14 @@ interface Props {
   couriers: CourierStat[];
   loading: boolean;
   onApply: () => void;
+  /**
+   * SUPER_ADMIN paneli uchun.
+   *
+   * U server tomonda o'z mahallasiga qulflangan, ya'ni bu tanlov unga
+   * hech narsani o'zgartirmasdi — faqat "boshqa mahallani ham
+   * ko'rsam bo'ladi" degan yolg'on umid berardi.
+   */
+  hideNeighborhood?: boolean;
 }
 
 /**
@@ -90,22 +98,24 @@ export function StatsFilters(props: Props) {
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px', marginBottom: '16px' }}>
-        <div>
-          <label style={labelSmall}>
-            Mahalla bo'yicha
-          </label>
-          <Select
-            allowClear
-            placeholder="Barcha mahallalar"
-            value={props.neighborhoodId || undefined}
-            onChange={(v) => props.setNeighborhoodId(v || '')}
-            style={{ width: '100%' }}
-            options={props.neighborhoods.map((n) => ({
-              value: n.id,
-              label: n.name,
-            }))}
-          />
-        </div>
+        {!props.hideNeighborhood && (
+          <div>
+            <label style={labelSmall}>
+              Mahalla bo'yicha
+            </label>
+            <Select
+              allowClear
+              placeholder="Barcha mahallalar"
+              value={props.neighborhoodId || undefined}
+              onChange={(v) => props.setNeighborhoodId(v || '')}
+              style={{ width: '100%' }}
+              options={props.neighborhoods.map((n) => ({
+                value: n.id,
+                label: n.name,
+              }))}
+            />
+          </div>
+        )}
 
         <div>
           <label style={labelSmall}>

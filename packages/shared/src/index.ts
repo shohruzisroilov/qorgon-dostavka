@@ -110,6 +110,17 @@ export {
   normalizePhone,
 } from './format';
 
+// ── Hisobot va eksport ──────────────────────────────────────────────
+export {
+  formatDateTime,
+  describePeriod,
+  toCsv,
+  csvPhoneCell,
+  matchesSearch,
+} from './report';
+
+export type { ReportPeriod } from './report';
+
 // ── Telefon raqamini tekshirish ─────────────────────────────────────
 export {
   UZ_MOBILE_CODES,

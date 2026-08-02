@@ -54,6 +54,30 @@ export function describePeriod(period: ReportPeriod | null | undefined): string 
 }
 
 /**
+ * Davomiylik: `7` → `7 daqiqa`, `95` → `1 soat 35 daqiqa`.
+ *
+ * `null` — o'lchash uchun ma'lumot yetarli emas (masalan do'kon
+ * tasdiqlash vaqti yozilmagan). Bunda `0 daqiqa` KO'RSATILMAYDI: nol
+ * "juda tez" degan yolg'on taassurot qoldirardi.
+ *
+ * Bir daqiqadan kam qiymat `< 1 daqiqa` bo'lib chiqadi — `0.3 daqiqa`
+ * odam o'qiydigan o'lchov emas.
+ */
+export function formatMinutes(value: number | null | undefined): string {
+  if (value === null || value === undefined) return '—';
+  if (value < 1) return '< 1 daqiqa';
+
+  const totalMinutes = Math.round(value);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  if (hours === 0) return `${minutes} daqiqa`;
+  if (minutes === 0) return `${hours} soat`;
+
+  return `${hours} soat ${minutes} daqiqa`;
+}
+
+/**
  * Jadvalni CSV matniga o'giradi.
  *
  * ══════════════════════════════════════════════════════════════════════

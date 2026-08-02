@@ -14,6 +14,7 @@ import {
   IconOrder,
   IconUsers,
   IconStats,
+  IconInsights,
   IconNeighborhood,
   IconSuperAdmin,
   IconSettings,
@@ -96,12 +97,14 @@ export default function AdminApp() {
   const menuItems = isGlobalAdmin
     ? [
         { key: 'dashboard', icon: <IconStats />, label: 'Dashboard' },
+        { key: 'insights', icon: <IconInsights />, label: 'Tahlil' },
         { key: 'neighborhoods', icon: <IconNeighborhood />, label: 'Mahallalar' },
         { key: 'super-admins', icon: <IconSuperAdmin />, label: 'Super Adminlar' },
         { key: 'users', icon: <IconUsers />, label: 'Foydalanuvchilar' },
       ]
     : [
         { key: 'dashboard', icon: <IconDashboard />, label: 'Dashboard' },
+        { key: 'insights', icon: <IconInsights />, label: 'Tahlil' },
         { key: 'stores', icon: <IconStore />, label: "Do'konlar" },
         { key: 'couriers', icon: <IconCourier />, label: 'Kuryerlar' },
         { key: 'orders', icon: <IconOrder />, label: 'Buyurtmalar' },
@@ -231,6 +234,7 @@ export default function AdminApp() {
           ) : isGlobalAdmin ? (
             <Routes>
               <Route path="/" element={<GlobalAdminPanel tab="stats" admin={admin} error={error} loading={actionLoading} onOpenBroadcast={() => setBroadcastModalOpen(true)} />} />
+              <Route path="/insights" element={<GlobalAdminPanel tab="insights" admin={admin} error={error} loading={actionLoading} onOpenBroadcast={() => setBroadcastModalOpen(true)} />} />
               <Route path="/neighborhoods" element={<GlobalAdminPanel tab="neighborhoods" admin={admin} error={error} loading={actionLoading} onOpenBroadcast={() => setBroadcastModalOpen(true)} />} />
               <Route path="/super-admins" element={<GlobalAdminPanel tab="superAdmins" admin={admin} error={error} loading={actionLoading} onOpenBroadcast={() => setBroadcastModalOpen(true)} />} />
               <Route path="/users" element={<GlobalAdminPanel tab="users" admin={admin} error={error} loading={actionLoading} onOpenBroadcast={() => setBroadcastModalOpen(true)} />} />
@@ -241,6 +245,17 @@ export default function AdminApp() {
               <Route path="/" element={
                 <SuperAdminPanel
                   tab="dashboard"
+                  admin={admin}
+                  neighborhoodName={session?.role?.neighborhoodName}
+                  defaultNeighborhoodId={session?.role?.neighborhoodId}
+                  error={error}
+                  loading={actionLoading}
+                  onOpenBroadcast={() => setBroadcastModalOpen(true)}
+                />
+              } />
+              <Route path="/insights" element={
+                <SuperAdminPanel
+                  tab="insights"
                   admin={admin}
                   neighborhoodName={session?.role?.neighborhoodName}
                   defaultNeighborhoodId={session?.role?.neighborhoodId}

@@ -113,6 +113,7 @@ export {
 // ── Hisobot va eksport ──────────────────────────────────────────────
 export {
   formatDateTime,
+  formatMinutes,
   describePeriod,
   toCsv,
   csvPhoneCell,

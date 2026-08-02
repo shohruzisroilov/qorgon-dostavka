@@ -9,6 +9,7 @@ import { UsersTab } from './UsersTab';
 import { SettingsTab } from '../SettingsTab';
 import { StatsTab } from '../global/StatsTab';
 import { AnalyticsDashboard } from '../AnalyticsDashboard';
+import { InsightsDashboard } from '../InsightsDashboard';
 import { useAuth } from '../../AuthContext';
 import type { OverallStats } from '../admin-types';
 import type { useAdminData } from '../../useAdminData';
@@ -140,6 +141,13 @@ export function SuperAdminPanel({
           </div>
         </div>
       ),
+    },
+    {
+      // So'rov og'ir, shuning uchun faqat shu tab ochilganda
+      // yuboriladi (izohi `GlobalAdminPanel` da).
+      key: 'insights',
+      label: 'Tahlil',
+      children: <InsightsDashboard apiFetch={fetchApi} filters={admin.appliedStatsFilters} />,
     },
     {
       key: 'stores',

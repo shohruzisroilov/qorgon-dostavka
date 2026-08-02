@@ -15,7 +15,14 @@
  * ══════════════════════════════════════════════════════════════════════
  */
 import { describe, expect, it } from 'vitest';
-import { csvPhoneCell, describePeriod, formatDateTime, matchesSearch, toCsv } from './report';
+import {
+  csvPhoneCell,
+  describePeriod,
+  formatDateTime,
+  formatMinutes,
+  matchesSearch,
+  toCsv,
+} from './report';
 
 describe('formatDateTime', () => {
   it('kun.oy.yil soat:daqiqa shaklida beradi', () => {
@@ -48,6 +55,26 @@ describe('describePeriod', () => {
     const from = new Date(2026, 0, 1, 0, 0).toISOString();
     const to = new Date(2026, 0, 31, 23, 59).toISOString();
     expect(describePeriod({ from, to })).toBe('01.01.2026 00:00 — 31.01.2026 23:59');
+  });
+});
+
+describe('formatMinutes', () => {
+  it('daqiqa va soatni ajratadi', () => {
+    expect(formatMinutes(7)).toBe('7 daqiqa');
+    expect(formatMinutes(60)).toBe('1 soat');
+    expect(formatMinutes(95)).toBe('1 soat 35 daqiqa');
+  });
+
+  it('bir daqiqadan kamni yaxlitlamaydi', () => {
+    // `0 daqiqa` "juda tez" degan yolg'on taassurot qoldirardi.
+    expect(formatMinutes(0.3)).toBe('< 1 daqiqa');
+    expect(formatMinutes(0)).toBe('< 1 daqiqa');
+  });
+
+  it('o\'lchov yo\'qligini chiziqcha bilan ko\'rsatadi', () => {
+    // Ma'lumot yetishmasligi bilan "nol daqiqa" bir narsa emas.
+    expect(formatMinutes(null)).toBe('—');
+    expect(formatMinutes(undefined)).toBe('—');
   });
 });
 

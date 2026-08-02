@@ -6,6 +6,7 @@ import { NeighborhoodsTab } from './NeighborhoodsTab';
 import { SuperAdminsTab } from './SuperAdminsTab';
 import { AllUsersTab } from './AllUsersTab';
 import { AnalyticsDashboard } from '../AnalyticsDashboard';
+import { InsightsDashboard } from '../InsightsDashboard';
 import { useAuth } from '../../AuthContext';
 import type { OverallStats } from '../admin-types';
 import type { useAdminData } from '../../useAdminData';
@@ -105,6 +106,19 @@ export function GlobalAdminPanel({ admin, error, loading, tab, onOpenBroadcast }
           </div>
         </div>
       ),
+    },
+    {
+      /*
+        Chuqur tahlil ALOHIDA tabda.
+
+        So'rov og'ir (butun davr buyurtmalari, izohlar tarixi,
+        foydalanuvchi kesimlari), shuning uchun u faqat shu tab
+        ochilganda yuboriladi — Dashboard'ning tez ochilishi
+        buzilmasin.
+      */
+      key: 'insights',
+      label: 'Tahlil',
+      children: <InsightsDashboard apiFetch={fetchApi} filters={admin.appliedStatsFilters} />,
     },
     {
       key: 'neighborhoods',

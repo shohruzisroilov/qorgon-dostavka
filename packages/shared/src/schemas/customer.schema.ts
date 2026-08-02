@@ -1,32 +1,40 @@
 import { z } from 'zod';
 import { OrderStatus, RoleName, StoreStatus } from '@qorgon/types';
 import { paginationQuerySchema } from './pagination.schema';
+import { normalizePhone } from '../format';
+import { UZ_PHONE_MESSAGE, checkUzPhone } from '../phone';
 
 // ═══════════════════════════════════════════════════════════════════
 // Umumiy maydonlar
 // ═══════════════════════════════════════════════════════════════════
 
 /**
- * O'zbekiston telefon raqami: +998 va 9 ta raqam.
+ * O'zbekiston mobil telefon raqami.
  *
- * `transform` — foydalanuvchi bo'shliq, qavs yoki chiziqcha bilan
- * kiritishi mumkin ("+998 90 123-45-67"). Telegram `requestContact()`
- * ham turli formatda qaytarishi mumkin. Normallashtirmasak, to'g'ri
- * raqam ham validatsiyadan o'tmaydi.
+ * Tekshiruv qoidalari (operator kodlari, takrorlanuvchi raqamlar)
+ * `../phone.ts` da — client formalari ham AYNAN o'shani ishlatadi,
+ * shuning uchun maydon tagidagi xato matni server javobi bilan
+ * bir xil bo'ladi.
+ *
+ * `superRefine` `transform` dan OLDIN turadi: tekshiruv xom qiymat
+ * ustida bajarilsin, chunki normallashtirish chala raqamni bo'sh
+ * satrga aylantiradi va "to'liq emas" xabari yo'qolardi.
+ *
+ * Normallashtirish nega kerak: foydalanuvchi bo'shliq, qavs yoki
+ * chiziqcha bilan kiritishi mumkin ("+998 90 123-45-67"), Telegram
+ * `requestContact()` esa "+" siz qaytarishi mumkin. Bazaga har doim
+ * yagona shakl — `+998901234567` — yoziladi.
  */
 export const phoneNumberSchema = z
   .string()
   .trim()
-  .transform((v) => {
-    const digits = v.replace(/[\s()-]/g, '');
-    // Telegram ba'zan "+" siz qaytaradi.
-    return digits.startsWith('+') ? digits : `+${digits}`;
+  .superRefine((value, ctx) => {
+    const problem = checkUzPhone(value);
+    if (problem) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: UZ_PHONE_MESSAGE[problem] });
+    }
   })
-  .pipe(
-    z
-      .string()
-      .regex(/^\+998\d{9}$/, 'Telefon raqami +998 bilan boshlanib, 9 ta raqamdan iborat bo\'lishi kerak'),
-  );
+  .transform((value) => normalizePhone(value));
 
 export const firstNameSchema = z
   .string()

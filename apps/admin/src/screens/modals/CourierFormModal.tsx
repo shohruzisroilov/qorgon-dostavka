@@ -1,4 +1,5 @@
 import { Input, Button } from 'antd';
+import { optionalUzPhoneError } from '@qorgon/shared';
 import { PhoneInput } from '../inputs';
 import { Field, Modal } from '../ui';
 import type { CourierForm } from '../../form-types';
@@ -14,6 +15,15 @@ interface Props {
 
 /** Kuryer qo'shish / tahrirlash oynasi (Ant Design inputlari bilan). */
 export function CourierFormModal({ form, setForm, editing, loading, onSubmit, onClose }: Props) {
+  /*
+    Noto'g'ri raqam bilan saqlashga yo'l qo'ymaymiz.
+
+    Kuryer raqami shunchaki ma'lumot emas: `claimByPhone` aynan shu
+    raqam orqali odamni kuryer roliga bog'laydi. Soxta raqam yozilsa,
+    kuryer ilovada hech qachon o'z rolini olmaydi.
+  */
+  const phoneError = optionalUzPhoneError(form.phoneNumber);
+
   return (
     <Modal
       title={editing ? 'Kuryerni tahrirlash' : "Yangi kuryer qo'shish"}
@@ -48,6 +58,7 @@ export function CourierFormModal({ form, setForm, editing, loading, onSubmit, on
         type="primary"
         htmlType="submit"
         loading={loading}
+        disabled={Boolean(phoneError)}
         style={{ width: '100%', marginTop: 8 }}
       >
         {editing ? 'Saqlash' : "Qo'shish"}

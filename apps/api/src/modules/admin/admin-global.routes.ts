@@ -2,7 +2,8 @@ import { Prisma } from '@prisma/client';
 import {
   listAllUsersQuerySchema,
   listNeighborhoodsQuerySchema,
-  newPasswordSchema
+  newPasswordSchema,
+  phoneNumberSchema
 } from '@qorgon/shared';
 import { RoleName } from '@qorgon/types';
 import type { FastifyInstance } from 'fastify';
@@ -49,7 +50,10 @@ const addSuperAdminSchema = z.discriminatedUnion('mode', [
     password: newPasswordSchema,
     firstName: z.string().trim().min(1, 'Ismni kiriting').max(100),
     lastName: z.string().trim().max(100).optional(),
-    phoneNumber: z.string().trim().max(32).optional(),
+    // Erkin matn EMAS: super admin raqami ham `claimByPhone` orqali
+    // rol biriktirishda ishlatiladi, ya'ni bazadagi shakl bir xil
+    // bo'lishi shart.
+    phoneNumber: phoneNumberSchema.optional(),
   }),
 ]);
 
@@ -73,7 +77,7 @@ const updateSuperAdminSchema = z.object({
     .max(64)
     .regex(/^[a-z0-9._-]+$/, 'Login faqat harf, raqam, nuqta, tire va _ dan iborat')
     .optional(),
-  phoneNumber: z.string().trim().max(32).optional(),
+  phoneNumber: phoneNumberSchema.optional(),
   neighborhoodId: z.string().uuid().optional(),
   password: newPasswordSchema.optional(),
 });

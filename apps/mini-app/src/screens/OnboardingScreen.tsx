@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Field, Screen } from '@qorgon/design';
+import { isValidUzPhone, normalizePhone, optionalUzPhoneError } from '@qorgon/shared';
 import { useAuth } from '../context/AuthContext';
 import { useMainButton } from '../telegram/useTelegramButtons';
 import { haptic } from '../telegram/telegram';
@@ -43,8 +44,6 @@ function formatUzPhone(value: string): string {
   }
   return formatted;
 }
-
-const PHONE_RE = /^\+998\d{9}$/;
 
 /**
  * Mijoz onboarding'i.
@@ -96,13 +95,20 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
     };
   }, [fetchApi]);
 
-  const normalizedPhone = useMemo(() => {
-    const digits = phone.replace(/[\s()-]/g, '');
-    return digits.startsWith('+') ? digits : `+${digits}`;
-  }, [phone]);
+  const normalizedPhone = useMemo(() => normalizePhone(phone), [phone]);
+
+  /*
+    Xato faqat ODAM biror narsa yozgandan keyin ko'rinadi.
+
+    Maydon `+998` bilan ochiladi, ya'ni "bo'sh" holat. O'shanda ham
+    qizil yozuv chiqarish ekranga hali tegmagan foydalanuvchini
+    ayblagandek bo'lardi — shuning uchun `optionalUzPhoneError`.
+    Yuborishni esa to'liq tekshiruv to'sadi.
+  */
+  const phoneError = optionalUzPhoneError(phone);
 
   const valid =
-    firstName.trim().length > 0 && PHONE_RE.test(normalizedPhone) && neighborhoodId !== null;
+    firstName.trim().length > 0 && isValidUzPhone(phone) && neighborhoodId !== null;
 
   const submit = async () => {
     if (!valid || submitting) return;
@@ -155,6 +161,7 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
         inputMode="tel"
         disabled={submitting}
         hint="+998 bilan boshlanadi"
+        error={phoneError ?? undefined}
         onChange={(e) => {
           const formatted = formatUzPhone(e.currentTarget.value);
           setPhone(formatted);

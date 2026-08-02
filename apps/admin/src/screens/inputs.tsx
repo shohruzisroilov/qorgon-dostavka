@@ -1,5 +1,11 @@
 import { Input } from 'antd';
-import { CURRENCY_LABEL, formatMoneyInput, formatPhoneInput, onlyDigits } from '@qorgon/shared';
+import {
+  CURRENCY_LABEL,
+  formatMoneyInput,
+  formatPhoneInput,
+  onlyDigits,
+  optionalUzPhoneError,
+} from '@qorgon/shared';
 
 /**
  * Formatlanadigan kiritish maydonlari.
@@ -70,17 +76,33 @@ interface PhoneInputProps {
  * Mamlakat kodi o'zi qo'shiladi, foydalanuvchi faqat 9 xonani teradi.
  * Maydon to'liq tozalanganda `+998` QAYTA PAYDO BO'LMAYDI: aks holda
  * raqamni butunlay o'chirib bo'lmasdi (ixtiyoriy maydon uchun muhim).
+ *
+ * Xato TERISHNI TO'XTATMAYDI — noto'g'ri kod yoki chala raqam maydon
+ * tagida matn bo'lib chiqadi, formani yuborishni esa chaqiruvchi
+ * `optionalUzPhoneError` orqali o'zi to'sadi. Terilayotgan paytda
+ * raqamni rad etish odamni chalg'itardi: u kodni oxirida ham
+ * tuzatishi mumkin.
  */
 export function PhoneInput({ value, onChange, required, disabled }: PhoneInputProps) {
+  // Bo'sh maydon xato emas: telefon do'kon va kuryerda ixtiyoriy.
+  // `required` berilgan joyda bo'shligini brauzerning o'zi ushlaydi.
+  const error = optionalUzPhoneError(value);
+
   return (
-    <Input
-      inputMode="tel"
-      autoComplete="tel"
-      required={required}
-      disabled={disabled}
-      placeholder="+998 90 123 45 67"
-      value={formatPhoneInput(value)}
-      onChange={(e) => onChange(formatPhoneInput(e.target.value))}
-    />
+    <>
+      <Input
+        inputMode="tel"
+        autoComplete="tel"
+        required={required}
+        disabled={disabled}
+        status={error ? 'error' : undefined}
+        placeholder="+998 90 123 45 67"
+        value={formatPhoneInput(value)}
+        onChange={(e) => onChange(formatPhoneInput(e.target.value))}
+      />
+      {error && (
+        <div style={{ fontSize: 12, color: 'var(--stop, #ff4d4f)', marginTop: 6 }}>{error}</div>
+      )}
+    </>
   );
 }

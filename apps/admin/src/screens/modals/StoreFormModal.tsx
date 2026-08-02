@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { App, Input, Button } from 'antd';
+import { optionalUzPhoneError } from '@qorgon/shared';
 import { ImagePlus, X } from 'lucide-react';
 import { PhoneInput } from '../inputs';
 import { Field, Modal } from '../ui';
@@ -60,6 +61,10 @@ export function StoreFormModal({
   }, [imageFile]);
 
   const displayUrl = previewUrl ?? resolveImageUrl(existingImageUrl);
+
+  // Telefon ixtiyoriy, lekin kiritilgan bo'lsa haqiqiy bo'lishi shart:
+  // mijoz do'konga aynan shu raqam orqali qo'ng'iroq qiladi.
+  const phoneError = optionalUzPhoneError(form.phoneNumber);
 
   const handleFileSelect = (file: File | undefined) => {
     if (!file) return;
@@ -188,6 +193,7 @@ export function StoreFormModal({
         type="primary"
         htmlType="submit"
         loading={loading}
+        disabled={Boolean(phoneError)}
         style={{ width: '100%', marginTop: 8 }}
       >
         {editing ? 'Saqlash' : "Qo'shish"}

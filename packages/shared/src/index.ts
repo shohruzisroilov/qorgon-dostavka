@@ -110,6 +110,18 @@ export {
   normalizePhone,
 } from './format';
 
+// ── Telefon raqamini tekshirish ─────────────────────────────────────
+export {
+  UZ_MOBILE_CODES,
+  UZ_PHONE_MESSAGE,
+  checkUzPhone,
+  isValidUzPhone,
+  uzPhoneError,
+  optionalUzPhoneError,
+} from './phone';
+
+export type { UzPhoneProblem } from './phone';
+
 // ── Enum yorliqlari (ekranga chiqadigan nomlar) ─────────────────────
 export {
   ORDER_STATUS_LABEL,

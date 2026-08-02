@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Card, Field, Screen, Section } from '@qorgon/design';
+import { isValidUzPhone, normalizePhone, optionalUzPhoneError } from '@qorgon/shared';
 import { useAuth } from '../context/AuthContext';
 import { useMainButton, useBackButton } from '../telegram/useTelegramButtons';
 import { haptic } from '../telegram/telegram';
@@ -43,8 +44,6 @@ function formatUzPhone(value: string): string {
   }
   return formatted;
 }
-
-const PHONE_RE = /^\+998\d{9}$/;
 
 /**
  * Profilni tahrirlash — onboarding'dan keyingi o'zgartirishlar uchun.
@@ -114,14 +113,14 @@ export function EditProfileScreen({
     };
   }, [fetchApi, isCustomer]);
 
-  const normalizedPhone = useMemo(() => {
-    const digits = phone.replace(/[\s()-]/g, '');
-    return digits.startsWith('+') ? digits : `+${digits}`;
-  }, [phone]);
+  const normalizedPhone = useMemo(() => normalizePhone(phone), [phone]);
+
+  // Bo'sh maydon uchun xato ko'rsatilmaydi — izohi `OnboardingScreen` da.
+  const phoneError = optionalUzPhoneError(phone);
 
   const valid =
     firstName.trim().length > 0 &&
-    PHONE_RE.test(normalizedPhone) &&
+    isValidUzPhone(phone) &&
     (!isCustomer || neighborhoodId !== null);
 
   const submit = async () => {
@@ -191,6 +190,7 @@ export function EditProfileScreen({
         inputMode="tel"
         disabled={submitting}
         hint="+998 bilan boshlanadi"
+        error={phoneError ?? undefined}
         onChange={(e) => {
           const formatted = formatUzPhone(e.currentTarget.value);
           setPhone(formatted);

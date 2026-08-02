@@ -39,6 +39,18 @@ export class TelegramBotService {
    * Telegram Bot API metodini chaqiradi. Xato bo'lsa `false` qaytaradi —
    * webhook baribir 200 qaytarishi kerak (aks holda Telegram qayta-qayta
    * yuboradi), shuning uchun bu yerda throw qilmaymiz.
+   *
+   * ══════════════════════════════════════════════════════════════════════
+   *  XATO SABABI LOG'GA YOZILADI.
+   *
+   *  Eng ko'p uchraydigan holat: foydalanuvchi botga hech qachon
+   *  `/start` bosmagan — Telegram unga xabar yubortirmaydi va `403`
+   *  qaytaradi ("bot was blocked by the user" yoki "chat not found").
+   *
+   *  Ilgari bu jimgina `false` bo'lardi va chaqiruvchi uni ham
+   *  tekshirmasdi. Natijada "Mini App yopiq bo'lsa bildirishnoma
+   *  kelmayapti" degan muammoning sababi hech qayerda ko'rinmasdi.
+   * ══════════════════════════════════════════════════════════════════════
    */
   private async call(method: string, payload: unknown): Promise<boolean> {
     try {
@@ -47,8 +59,24 @@ export class TelegramBotService {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      return res.ok;
-    } catch {
+
+      if (!res.ok) {
+        // Sabab javob tanasida (`description`), HTTP kodida emas.
+        let description = res.statusText;
+        try {
+          const body = (await res.json()) as { description?: string };
+          description = body.description ?? description;
+        } catch {
+          // Tana JSON emas — statusText bilan cheklanamiz.
+        }
+
+        console.warn(`[TelegramBot] ${method} rad etildi: ${description}`);
+        return false;
+      }
+
+      return true;
+    } catch (error) {
+      console.warn(`[TelegramBot] ${method} yuborilmadi:`, error);
       return false;
     }
   }

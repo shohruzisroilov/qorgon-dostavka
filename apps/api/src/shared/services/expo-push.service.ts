@@ -84,6 +84,32 @@ export class ExpoPushService {
 
       if (!response.ok) {
         console.warn('[ExpoPushService] Failed to send push:', response.statusText);
+        return;
+      }
+
+      // ══════════════════════════════════════════════════════════════
+      //  200 — bu "YETKAZILDI" DEGANI EMAS.
+      //
+      //  Expo har bir xabar uchun alohida natija qaytaradi va HTTP
+      //  kodi baribir 200 bo'ladi. Ya'ni `DeviceNotRegistered` yoki
+      //  FCM sozlanmaganidagi `InvalidCredentials` shu tanada
+      //  yashiringan bo'ladi.
+      //
+      //  Ilgari javob tanasi umuman o'qilmasdi: pushlar jimgina
+      //  yo'qolar, log'da esa hech narsa ko'rinmasdi.
+      // ══════════════════════════════════════════════════════════════
+      const body = (await response.json()) as {
+        data?: Array<{ status: string; message?: string; details?: { error?: string } }>;
+      };
+
+      for (const ticket of body.data ?? []) {
+        if (ticket.status === 'error') {
+          console.warn(
+            '[ExpoPushService] Push rad etildi:',
+            ticket.details?.error ?? 'noma\'lum',
+            ticket.message ?? '',
+          );
+        }
       }
     } catch (error) {
       console.error('[ExpoPushService] Push request failed:', error);

@@ -27,7 +27,6 @@ export interface StoreDashboardProps {
   store: { name: string; isOpen: boolean; address?: string | null } | null;
   balance: { amount: string; minThreshold: string; isSufficient: boolean } | null;
   orders: OrderView[];
-  couriers: Array<{ id: string; fullName: string; isOnline: boolean }>;
   loading: boolean;
   error: string | null;
   /** Bitta amal (masalan "Ishni boshlash") muvaffaqiyatsiz bo'lsa — butun ekran emas, banner. */
@@ -40,7 +39,6 @@ export interface StoreDashboardProps {
   onConfirmOrder: (orderId: string) => void;
   onMarkOrderReady?: (orderId: string, subtotal?: string) => void;
   onRejectOrder: (orderId: string, reason: string) => void;
-  onAssignCourier: (orderId: string, courierId: string) => void;
   onOpenOrder: (orderId: string) => void;
   onOpenBalance: () => void;
 }

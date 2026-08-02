@@ -149,17 +149,21 @@ const useAppState = () => {
 
   const transactions = historyQuery.data?.pages.flatMap((p) => p.data) ?? [];
 
-  /**
-   * Kuryerlar ro'yxati — do'konchi "Kuryer qidirish" bosganda kerak.
-   */
-  const couriersQuery = useQuery({
-    queryKey: ['app', 'couriers'],
-    enabled: isStoreOwner && Boolean(session),
-    queryFn: async () => {
-      const res = await fetchApi('/couriers');
-      return res.data ?? [];
-    },
-  });
+  /*
+    ══════════════════════════════════════════════════════════════════
+     KURYERLAR RO'YXATI BU YERDA YO'Q — VA BO'LMASLIGI KERAK.
+
+     Do'konchi kuryerni QO'LDA TANLAMAYDI. U "Kuryer chaqirish" ni
+     bosadi, buyurtma mahalladagi barcha mos kuryerlarga e'lon
+     qilinadi va KIM BIRINCHI QABUL QILSA — o'sha oladi
+     (`acceptCourierAssignment` da `courierId` tekshiruvi va
+     `expectedStatus` bilan poyga hal qilinadi).
+
+     Ilgari bu yerda `/couriers` so'rovi turardi va u har safar
+     do'kon paneli ochilganda bekorga ketardi: javob faqat hech
+     qachon render qilinmaydigan `AssignSheet` ga uzatilardi.
+    ══════════════════════════════════════════════════════════════════
+  */
 
   /**
    * Daromad/savdo statistikasi — kunlik/oylik/yillik.
@@ -286,8 +290,7 @@ const useAppState = () => {
     dashboardQuery.error ??
     storesInfiniteQuery.error ??
     ordersInfiniteQuery.error ??
-    historyQuery.error ??
-    couriersQuery.error;
+    historyQuery.error;
   const loadError = queryError instanceof Error ? queryError.message : null;
   const actionError = localError;
 
@@ -315,8 +318,6 @@ const useAppState = () => {
     hasMoreTransactions: Boolean(historyQuery.hasNextPage),
     loadingMoreTransactions: historyQuery.isFetchingNextPage,
     loadMoreTransactions: () => void historyQuery.fetchNextPage(),
-
-    couriers: couriersQuery.data ?? [],
 
     analytics: analyticsQuery.data ?? null,
     analyticsLoading: analyticsQuery.isLoading,
@@ -355,14 +356,6 @@ const useAppState = () => {
         fetchApi(`/orders/${orderId}/reject`, {
           method: 'POST',
           body: JSON.stringify({ reason }),
-        }),
-      ),
-
-    assignCourierTo: (orderId: string, courierId: string) =>
-      run(() =>
-        fetchApi(`/orders/${orderId}/assign-courier`, {
-          method: 'POST',
-          body: JSON.stringify({ courierId }),
         }),
       ),
 

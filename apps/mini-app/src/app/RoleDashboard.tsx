@@ -38,7 +38,6 @@ export function RoleDashboard({
         store={app.storeData}
         balance={app.balance}
         orders={orders}
-        couriers={app.couriers ?? []}
         loading={app.initialLoading}
         error={app.loadError}
         actionError={app.actionError}
@@ -50,7 +49,6 @@ export function RoleDashboard({
         onConfirmOrder={(id) => void app.confirmOrder(id)}
         onMarkOrderReady={(id, subtotal) => void app.markOrderReady(id, subtotal)}
         onRejectOrder={(id, reason) => void app.rejectOrder(id, reason)}
-        onAssignCourier={(id, courierId) => void app.assignCourierTo(id, courierId)}
         onOpenOrder={onOpenOrder}
         onOpenBalance={onOpenBalance}
       />

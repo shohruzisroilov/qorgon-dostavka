@@ -43,7 +43,7 @@ export const UZ_MOBILE_CODES: readonly string[] = [
   '77', '95', '99', // Uzmobile
   '98', // Perfectum
   '20', '33', // Humans
-  '50', '55', // keyinroq ajratilgan kodlar
+  '50', '55', '70', '87', '92', // keyinroq ajratilgan kodlar
 ];
 
 /** Xatoning turi — xabar matnidan ajratilgan, chunki UI'da har xil ko'rsatiladi. */

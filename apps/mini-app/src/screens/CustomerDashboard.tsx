@@ -136,8 +136,8 @@ export function CustomerDashboard({
                   </Button>
                 ) : (
                   <p className="qd-muted" style={{ fontSize: 'var(--text-label)', margin: 0 }}>
-                    Do'kon buyurtma summasini kiritdi — bekor qilish uchun do'kon bilan
-                    bog'laning.
+                    Do'kon buyurtma summasini kiritdi. Bekor qilishni istasangiz do'kon
+                    bilan bog'laning.
                   </p>
                 )}
               </OrderCard>

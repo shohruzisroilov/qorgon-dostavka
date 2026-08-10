@@ -22,8 +22,10 @@ jobs:
             # 1. Loyiha papkasiga o'tish (Serverdagi yo'lni o'zingiznikiga moslab qo'ying)
             cd /var/www/qorgon-dastavka || exit 1
 
-            # 2. Eng so'nggi kodni tortib olish
-            git pull origin main
+            # 2. Serverdagi mahalliy o'zgarishlarni tozalab, GitHub origin/main bilan majburiy sinxronlash
+            git fetch origin main
+            git reset --hard origin/main
+            git clean -fd
 
             # 3. GitHub Secrets ichidagi PRODUCTION_ENV ma'lumotlarini .env.production fayliga yozish
             echo "${{ secrets.PRODUCTION_ENV }}" > .env.production

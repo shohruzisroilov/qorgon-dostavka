@@ -34,7 +34,7 @@ import {
 import { assertCanView, buildScopedWhere } from './order.scope';
 import { allocateOrderCode } from './order-code-generator';
 import type { Redis } from 'ioredis';
-import { assertTransition, canCustomerCancel } from './order-state-machine';
+import { assertTransition, canCustomerCancel, canStoreCancel, hasStoreSetAmount } from './order-state-machine';
 
 export class OrderService {
   constructor(
@@ -900,11 +900,19 @@ export class OrderService {
 
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
-      select: { id: true, storeId: true, status: true },
+      select: { id: true, storeId: true, status: true, subtotalAmount: true },
     });
 
     if (!order || order.storeId !== storeId) {
       throw AppError.notFound('Buyurtma topilmadi');
+    }
+
+    if (hasStoreSetAmount(order.subtotalAmount)) {
+      throw new AppError({
+        statusCode: 409,
+        code: ErrorCode.INVALID_ORDER_TRANSITION,
+        message: 'Mahsulot summasi kiritilgandan so\'ng do\'konchi buyurtmani bekor qila olmaydi',
+      });
     }
 
     const current = order.status as OrderStatus;

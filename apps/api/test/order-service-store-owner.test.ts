@@ -82,13 +82,7 @@ describe('OrderService — Store Owner features', () => {
         deliveryAddress: 'Test Address',
         customerNote: '2 kg apples',
       }),
-    ).rejects.toThrowError(
-      new AppError({
-        statusCode: 409,
-        code: ErrorCode.INSUFFICIENT_BALANCE,
-        message: 'Do\'kon balansi yetarli bo\'lmaganligi sababli yangi buyurtma qabul qila olmaydi',
-      }),
-    );
+    ).rejects.toThrowError("Do'kon balansi yetarli bo'lmaganligi sababli yangi buyurtma qabul qila olmaydi");
 
     expect(storeService.assertOrderable).toHaveBeenCalledWith('neighborhood-1', 'store-1');
     expect(balanceService.isSufficient).toHaveBeenCalledWith({ storeId: 'store-1' });
@@ -293,6 +287,38 @@ describe('OrderService — Store Owner features', () => {
 
     await expect(service.updateSubtotalByStore(auth, orderId, '60000')).rejects.toThrowError(
       'Kuryer mahsulotni olib bo\'lgan — endi summani o\'zgartirib bo\'lmaydi',
+    );
+  });
+
+  it('rejectByStore fails if store has already set the subtotal amount', async () => {
+    const orderId = 'order-1';
+    const storeId = 'store-1';
+
+    const existingOrder = {
+      id: orderId,
+      storeId,
+      status: OrderStatus.STORE_ACCEPTED,
+      subtotalAmount: new Prisma.Decimal('50000'),
+    };
+
+    const prisma: any = {
+      order: {
+        findUnique: vi.fn().mockResolvedValue(existingOrder),
+      },
+    };
+
+    const service = new OrderService(
+      prisma,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+    );
+    const auth = mockAuth(RoleName.STORE_OWNER, storeId);
+
+    await expect(service.rejectByStore(auth, orderId, 'Xato buyurtma')).rejects.toThrowError(
+      'Mahsulot summasi kiritilgandan so\'ng do\'konchi buyurtmani bekor qila olmaydi',
     );
   });
 });

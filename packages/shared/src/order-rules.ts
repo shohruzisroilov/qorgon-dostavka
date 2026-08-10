@@ -28,8 +28,7 @@ import { OrderStatus } from '@qorgon/types';
  *
  *  Haqiqiy chegara — do'kon MAHSULOT SUMMASINI kiritgan payt
  *  (`markReadyByStore`). Shu paytdan do'kon buyurtmani tayyorlab,
- *  narxini belgilagan bo'ladi va bekor qilish uning zarariga o'tadi.
- *  Undan keyin faqat do'kon yoki admin bekor qiladi.
+ *  narxini belgilagan bo'ladi. Undan keyin faqat admin bekor qiladi.
  * ══════════════════════════════════════════════════════════════════════
  *
  * @param subtotalAmount DTO'dagi string yoki DB'dagi Decimal — ikkalasi
@@ -52,6 +51,26 @@ export function canCustomerCancelOrder(params: {
   // COURIER_SEARCHING dan kuryer topilmay STORE_ACCEPTED ga QAYTGAN
   // buyurtmada summa allaqachon kiritilgan — u yana bekor qilinadigan
   // bo'lib qolmasligi kerak. Shuning uchun status yetarli emas.
+  return !hasStoreSetAmount(params.subtotalAmount);
+}
+
+/**
+ * Do'konchi buyurtmani rad eta / bekor qila oladimi?
+ *
+ * Do'konchi faqat MAHSULOT SUMMASINI KIRITGUNGA QADAR buyurtmani
+ * bekor/rad eta oladi. Summa kiritilgandan keyin (do'kon mahsulotni
+ * tayyorlab, kuryer chaqirgan payt) do'konchi buyurtmani bekor qila olmaydi.
+ */
+export function canStoreCancelOrder(params: {
+  status: OrderStatus;
+  subtotalAmount?: Amount;
+}): boolean {
+  const isCancelableStatus =
+    params.status === OrderStatus.WAITING_FOR_STORE ||
+    params.status === OrderStatus.STORE_ACCEPTED;
+
+  if (!isCancelableStatus) return false;
+
   return !hasStoreSetAmount(params.subtotalAmount);
 }
 

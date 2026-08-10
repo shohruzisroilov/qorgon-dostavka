@@ -143,4 +143,8 @@ export function assertTransition(params: {
  * bilan tugmani ko'rsatadi, ya'ni server va ekran hech qachon
  * ajralib ketmaydi.
  */
-export { canCustomerCancelOrder as canCustomerCancel } from '@qorgon/shared';
+export {
+  canCustomerCancelOrder as canCustomerCancel,
+  canStoreCancelOrder as canStoreCancel,
+  hasStoreSetAmount,
+} from '@qorgon/shared';

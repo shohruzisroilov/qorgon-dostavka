@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, Edit3, MapPin, RefreshCw, SearchX, Star, Wallet, X } from 'lucide-react';
 import { OrderStatus } from '@qorgon/types';
+import { hasStoreSetAmount } from '@qorgon/shared';
 import {
   Badge,
   Button,
@@ -376,14 +377,16 @@ export function StoreDashboard(props: StoreDashboardProps) {
                         Summani o'zgartirish
                       </Button>
                     )}
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      block
-                      onClick={() => setCancelling(order)}
-                    >
-                      Bekor qilish
-                    </Button>
+                    {!hasStoreSetAmount(order.subtotalAmount) && (
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        block
+                        onClick={() => setCancelling(order)}
+                      >
+                        Bekor qilish
+                      </Button>
+                    )}
                   </div>
                 </OrderCard>
               ))

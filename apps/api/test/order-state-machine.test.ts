@@ -5,6 +5,7 @@ import {
   isTerminal,
   assertTransition,
   canCustomerCancel,
+  canStoreCancel,
 } from '../src/modules/orders/order-state-machine';
 import { AppError, ErrorCode } from '../src/shared/errors/app-error';
 
@@ -232,7 +233,7 @@ describe('mijoz bekor qilish oynasi', () => {
  *  to'xtatolmay qoladi va u ro'yxatda abadiy osilib turadi.
  * ══════════════════════════════════════════════════════════════════════
  */
-describe('do\'kon jarayondagi buyurtmani bekor qiladi', () => {
+describe('do\'kon jarayondagi buyurtmani bekor qilishi (summagacha)', () => {
   const activeStages = [
     OrderStatus.STORE_ACCEPTED,
     OrderStatus.COURIER_SEARCHING,
@@ -240,10 +241,22 @@ describe('do\'kon jarayondagi buyurtmani bekor qiladi', () => {
     OrderStatus.IN_PROGRESS,
   ];
 
-  it('har qanday faol bosqichdan bekor qilish mumkin', () => {
+  it('har qanday faol bosqichdan bekor qilish status o\'tishi mumkin', () => {
     for (const from of activeStages) {
       expect(canTransition(from, OrderStatus.CANCELLED), from).toBe(true);
     }
+  });
+
+  it('do\'kon summani kiritgunga qadar bekor qila oladi', () => {
+    expect(canStoreCancel({ status: OrderStatus.WAITING_FOR_STORE, subtotalAmount: null })).toBe(true);
+    expect(canStoreCancel({ status: OrderStatus.STORE_ACCEPTED, subtotalAmount: '0' })).toBe(true);
+  });
+
+  it('do\'kon summani kiritgandan so\'ng bekor qila olmaydi', () => {
+    expect(canStoreCancel({ status: OrderStatus.STORE_ACCEPTED, subtotalAmount: '50000' })).toBe(false);
+    expect(canStoreCancel({ status: OrderStatus.COURIER_SEARCHING, subtotalAmount: '50000' })).toBe(false);
+    expect(canStoreCancel({ status: OrderStatus.COURIER_ASSIGNED, subtotalAmount: '50000' })).toBe(false);
+    expect(canStoreCancel({ status: OrderStatus.IN_PROGRESS, subtotalAmount: '50000' })).toBe(false);
   });
 
   it('do\'kon egasi bu o\'tishni bajara oladi', () => {

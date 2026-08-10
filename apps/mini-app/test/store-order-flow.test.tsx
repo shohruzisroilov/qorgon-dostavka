@@ -160,6 +160,19 @@ describe('StoreDashboard — jarayondagi buyurtmani bekor qilish', () => {
 
     expect(props.onRejectOrder).not.toHaveBeenCalled();
   });
+
+  it('summa kiritilgandan so\'ng bekor qilish tugmasi KO\'RINMAYDI', () => {
+    setup({
+      orders: [
+        {
+          ...activeOrder,
+          subtotalAmount: '50000.00',
+        },
+      ] as never,
+    });
+
+    expect(screen.queryByRole('button', { name: /Bekor qilish/i })).toBeNull();
+  });
 });
 
 /**

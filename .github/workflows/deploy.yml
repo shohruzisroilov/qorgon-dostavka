@@ -18,6 +18,13 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: 22
+          # Busiz skript `set -e` SIZ ishlaydi: oradagi buyruq (masalan
+          # `docker compose ... --build`) yiqilsa ham keyingilari davom
+          # etadi va job'ning natijasi OXIRGI buyruqdan olinadi. Oxirgi
+          # buyruq — `docker image prune -f` — deyarli doim muvaffaqiyatli,
+          # shuning uchun deploy butunlay yiqilsa ham Actions YASHIL
+          # ko'rsatardi va eski konteynerlar ishlab turaverardi.
+          script_stop: true
           script: |
             # 1. Loyiha papkasiga o'tish (Serverdagi yo'lni o'zingiznikiga moslab qo'ying)
             cd /var/www/qorgon-dastavka || exit 1

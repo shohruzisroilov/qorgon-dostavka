@@ -129,38 +129,6 @@ export function ProfileScreen({
         </div>
       </Card>
 
-      <Section title="Rolingiz">
-        {loading ? (
-          <>
-            <LoadingAnnouncer />
-            <Card>
-              <ListSkeleton rows={1} />
-            </Card>
-          </>
-        ) : !activeRole ? (
-          <EmptyState
-            icon={<Glyph.Key />}
-            title="Sizda faol rol yo'q"
-            description="Do'kon egasi yoki kuryer bo'lish uchun administratordan olgan taklif kodini kiriting."
-            action={
-              onOpenInvite
-                ? { label: 'Taklif kodini kiritish', onClick: onOpenInvite }
-                : undefined
-            }
-          />
-        ) : (
-          // Rolni foydalanuvchi o'zi tanlamaydi va almashtira olmaydi —
-          // shuning uchun bu ro'yxat emas, oddiy ko'rsatkich.
-          <Card>
-            <div className="qd-spread">
-              <span style={{ fontWeight: 600 }}>{roleLabel(activeRole)}</span>
-              <Badge tone="go" dot>
-                Faol
-              </Badge>
-            </div>
-          </Card>
-        )}
-      </Section>
 
       <Section>
         {onOpenInvite && (

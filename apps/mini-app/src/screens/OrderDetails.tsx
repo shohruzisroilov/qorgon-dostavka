@@ -13,7 +13,7 @@ import {
   StatusBadge,
   statusLabel,
 } from '@qorgon/design';
-import { Bike, ShoppingBasket, Wallet } from 'lucide-react';
+import { Bike, ShoppingBasket, Star, Wallet } from 'lucide-react';
 import { OrderLiveTracker, PhoneLink, moneyRowLabel, type OrderView } from './shared';
 import { useBackButton } from '../telegram/useTelegramButtons';
 
@@ -90,11 +90,11 @@ export function OrderDetails({
     <Screen>
       <div className="qd-spread">
         <OrderCode code={order.orderCode} />
-        <StatusBadge status={order.status} />
+        <StatusBadge status={order.status} pickedUpAt={order.pickedUpAt} />
       </div>
 
       <Card>
-        <OrderLiveTracker status={order.status} expiresAt={order.expiresAt} />
+        <OrderLiveTracker status={order.status} pickedUpAt={order.pickedUpAt} expiresAt={order.expiresAt} />
       </Card>
 
       {order.customerNote && (
@@ -151,6 +151,31 @@ export function OrderDetails({
             <p style={{ fontSize: 'var(--text-body)', color: 'var(--stop)', margin: 0, fontWeight: 500 }}>
               {order.cancelReason || order.history?.find(h => h.toStatus === OrderStatus.CANCELLED)?.note}
             </p>
+          </Card>
+        </Section>
+      )}
+
+      {order.status === OrderStatus.COMPLETED && order.review && (
+        <Section title="Mijoz bahosi va fikri">
+          <Card>
+            <div className="qd-stack" style={{ gap: 6 }}>
+              <div className="qd-inline" style={{ gap: 4, alignItems: 'center' }}>
+                {[1, 2, 3, 4, 5].map((s) => (
+                  <Star
+                    key={s}
+                    size={18}
+                    fill={s <= (order.review?.rating ?? 0) ? '#F59E0B' : 'transparent'}
+                    color={s <= (order.review?.rating ?? 0) ? '#F59E0B' : 'var(--ink-muted)'}
+                  />
+                ))}
+                <strong style={{ marginLeft: 6, fontSize: '15px' }}>{order.review.rating} / 5</strong>
+              </div>
+              {order.review.comment && (
+                <p style={{ fontSize: 'var(--text-body)', margin: '4px 0 0', color: 'var(--ink)' }}>
+                  {order.review.comment}
+                </p>
+              )}
+            </div>
           </Card>
         </Section>
       )}

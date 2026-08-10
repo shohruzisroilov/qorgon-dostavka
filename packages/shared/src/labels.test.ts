@@ -92,8 +92,12 @@ describe('yorliqlar xom kalitni ekranga chiqarmaydi', () => {
   });
 
   it('ma\'lum qiymat jadvaldan keladi', () => {
-    expect(orderStatusLabel('WAITING_FOR_STORE')).toBe(
-      "Do'kon javobi kutilmoqda",
-    );
+    expect(orderStatusLabel('WAITING_FOR_STORE')).toBe('Javob kutilmoqda');
+  });
+
+  it('IN_PROGRESS pickedUpAt ga qarab farqlanadi', () => {
+    expect(orderStatusLabel('IN_PROGRESS')).toBe("Do'konga ketyapti");
+    expect(orderStatusLabel('IN_PROGRESS', null)).toBe("Do'konga ketyapti");
+    expect(orderStatusLabel('IN_PROGRESS', new Date())).toBe("Yo'lda");
   });
 });

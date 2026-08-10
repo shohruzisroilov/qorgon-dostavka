@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { OrderStatus, RoleName, UserRoleStatus } from '@qorgon/types';
+import { Prisma } from '@qorgon/database';
 import { OrderService } from '../src/modules/orders/order.service';
 import { AppError, ErrorCode } from '../src/shared/errors/app-error';
 
@@ -182,5 +183,116 @@ describe('OrderService — Store Owner features', () => {
     });
     expect(result.status).toBe(OrderStatus.COURIER_ASSIGNED);
     expect(result.courierId).toBe(courierId);
+  });
+
+  it('updateSubtotalByStore successfully updates subtotal and total amount before pickup', async () => {
+    const orderId = 'order-1';
+    const storeId = 'store-1';
+
+    const existingOrder = {
+      id: orderId,
+      storeId,
+      status: OrderStatus.COURIER_SEARCHING,
+      neighborhoodId: 'neighborhood-1',
+      subtotalAmount: new Prisma.Decimal('500000'),
+      deliveryFee: new Prisma.Decimal('5000'),
+      pickedUpAt: null,
+      courierId: null,
+    };
+
+    const updatedOrder = {
+      ...existingOrder,
+      subtotalAmount: { toString: () => '50000' },
+      totalAmount: { toString: () => '55000' },
+      orderCode: '123456',
+      deliveryAddress: 'Test Address',
+      customerNote: null,
+      createdAt: new Date(),
+      expiresAt: null,
+      confirmedAt: null,
+      completedAt: null,
+      cancelledAt: null,
+      store: { name: 'Test Store', phoneNumber: '1234' },
+      courier: null,
+      customer: { firstName: 'John', lastName: 'Doe', phoneNumber: '9999' },
+    };
+
+    const prisma: any = {
+      order: {
+        findUnique: vi.fn().mockResolvedValue(existingOrder),
+        update: vi.fn().mockResolvedValue({}),
+        findUniqueOrThrow: vi.fn().mockResolvedValue(updatedOrder),
+      },
+      orderStatusHistory: {
+        create: vi.fn().mockResolvedValue({}),
+      },
+      $transaction: vi.fn().mockImplementation((cb) => cb(prisma)),
+    };
+
+    const settingsService: any = {
+      getInt: vi.fn().mockResolvedValue(1000000),
+    };
+
+    const realtime: any = {
+      statusChanged: vi.fn(),
+    };
+
+    const service = new OrderService(
+      prisma,
+      {} as any,
+      {} as any,
+      settingsService,
+      {} as any,
+      realtime,
+    );
+    const auth = mockAuth(RoleName.STORE_OWNER, storeId);
+
+    const result = await service.updateSubtotalByStore(auth, orderId, '50000');
+
+    expect(prisma.order.update).toHaveBeenCalledWith({
+      where: { id: orderId },
+      data: expect.objectContaining({
+        subtotalAmount: expect.anything(),
+        totalAmount: expect.anything(),
+      }),
+    });
+    expect(realtime.statusChanged).toHaveBeenCalled();
+    expect(result.subtotalAmount).toBe('50000');
+  });
+
+  it('updateSubtotalByStore fails if order is already picked up', async () => {
+    const orderId = 'order-1';
+    const storeId = 'store-1';
+
+    const existingOrder = {
+      id: orderId,
+      storeId,
+      status: OrderStatus.IN_PROGRESS,
+      neighborhoodId: 'neighborhood-1',
+      subtotalAmount: { toString: () => '50000' },
+      deliveryFee: { toString: () => '5000' },
+      pickedUpAt: new Date(),
+      courierId: 'courier-1',
+    };
+
+    const prisma: any = {
+      order: {
+        findUnique: vi.fn().mockResolvedValue(existingOrder),
+      },
+    };
+
+    const service = new OrderService(
+      prisma,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+      {} as any,
+    );
+    const auth = mockAuth(RoleName.STORE_OWNER, storeId);
+
+    await expect(service.updateSubtotalByStore(auth, orderId, '60000')).rejects.toThrowError(
+      'Kuryer mahsulotni olib bo\'lgan — endi summani o\'zgartirib bo\'lmaydi',
+    );
   });
 });

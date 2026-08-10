@@ -26,6 +26,7 @@ export const ORDER_INCLUDE = {
   store: { select: { id: true, name: true, phoneNumber: true } },
   courier: { select: { id: true, fullName: true, phoneNumber: true } },
   customer: { select: { id: true, firstName: true, lastName: true, phoneNumber: true } },
+  review: { select: { rating: true, comment: true, createdAt: true } },
   statusHistory: {
     orderBy: { createdAt: 'asc' },
     select: { id: true, fromStatus: true, toStatus: true, note: true, createdAt: true },
@@ -87,6 +88,14 @@ export function toOrderDto(order: OrderWithRelations, auth?: AuthContext): Order
     : null;
   const cancelReason = cancelEntry?.note ?? null;
 
+  const review = (order as any).review
+    ? {
+        rating: (order as any).review.rating,
+        comment: (order as any).review.comment ?? null,
+        createdAt: (order as any).review.createdAt.toISOString(),
+      }
+    : null;
+
   return {
     id: order.id,
     orderCode: order.orderCode,
@@ -114,6 +123,7 @@ export function toOrderDto(order: OrderWithRelations, auth?: AuthContext): Order
     cancelledAt: order.cancelledAt?.toISOString() ?? null,
     cancelReason,
     courierSearchFailedAt: order.courierSearchFailedAt?.toISOString() ?? null,
+    review,
   };
 }
 

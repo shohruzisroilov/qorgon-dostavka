@@ -122,8 +122,11 @@ export function humanizeKey(key: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** Buyurtma bosqichining nomi. */
-export function orderStatusLabel(status: string): string {
+/** Buyurtma bosqichining nomi. `pickedUpAt` berilsa `IN_PROGRESS` bosqichini do'konga ketyapti/mahsulot olindi deb ajratadi. */
+export function orderStatusLabel(status: string, pickedUpAt?: string | Date | null): string {
+  if (status === OrderStatus.IN_PROGRESS) {
+    return pickedUpAt ? "Yo'lda" : "Do'konga ketyapti";
+  }
   return ORDER_STATUS_LABEL[status as OrderStatus] ?? humanizeKey(status);
 }
 

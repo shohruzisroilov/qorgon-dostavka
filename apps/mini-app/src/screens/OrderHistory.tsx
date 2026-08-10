@@ -147,7 +147,7 @@ export function OrderHistory({
                         </span>
                       </div>
                       <div style={{ flexShrink: 0 }}>
-                        <StatusBadge status={order.status} />
+                        <StatusBadge status={order.status} pickedUpAt={order.pickedUpAt} />
                       </div>
                     </div>
 

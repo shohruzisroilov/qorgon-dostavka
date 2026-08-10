@@ -264,6 +264,30 @@ export async function adminAnalyticsRoutes(fastify: FastifyInstance): Promise<vo
         },
       });
 
+      // 6. Platform Baholari va Mijozlar Fikrlari
+      const reviews = await fastify.prisma.orderReview.findMany({
+        where: {
+          order: orderWhere,
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 30,
+        select: {
+          id: true,
+          rating: true,
+          comment: true,
+          createdAt: true,
+          customer: {
+            select: { firstName: true, lastName: true },
+          },
+          store: {
+            select: { name: true },
+          },
+        },
+      });
+
+      const totalRatingSum = reviews.reduce((acc, r) => acc + r.rating, 0);
+      const averageRating = reviews.length > 0 ? (totalRatingSum / reviews.length).toFixed(1) : '0.0';
+
       return reply.send({
         data: {
           /*
@@ -285,6 +309,18 @@ export async function adminAnalyticsRoutes(fastify: FastifyInstance): Promise<vo
           topStores,
           topCouriers,
           topCustomers,
+          reviewsOverview: {
+            averageRating,
+            totalCount: reviews.length,
+            items: reviews.map((r) => ({
+              id: r.id,
+              rating: r.rating,
+              comment: r.comment,
+              createdAt: r.createdAt.toISOString(),
+              customerName: [r.customer.firstName, r.customer.lastName].filter(Boolean).join(' ') || 'Mijoz',
+              storeName: r.store.name,
+            })),
+          },
           risks: {
             delayedOrdersCount,
             lowBalanceStoresCount,

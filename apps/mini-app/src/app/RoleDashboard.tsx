@@ -8,6 +8,7 @@ import { StoreDashboard } from '../screens/store/StoreDashboard';
 import { CourierDashboard } from '../screens/courier/CourierDashboard';
 import { OrderDetails } from '../screens/OrderDetails';
 import { CustomerCancelSheet } from '../screens/CustomerCancelSheet';
+import { ReviewSheet } from '../screens/ReviewSheet';
 import type { OrderView } from '../screens/shared';
 import type { AppState } from './app-state';
 
@@ -48,6 +49,7 @@ export function RoleDashboard({
         onToggleShift={() => void app.handleToggleSmena()}
         onConfirmOrder={(id) => void app.confirmOrder(id)}
         onMarkOrderReady={(id, subtotal) => void app.markOrderReady(id, subtotal)}
+        onUpdateSubtotal={(id, subtotal) => void app.updateOrderSubtotal(id, subtotal)}
         onRejectOrder={(id, reason) => void app.rejectOrder(id, reason)}
         onOpenOrder={onOpenOrder}
         onOpenBalance={onOpenBalance}
@@ -146,7 +148,10 @@ export function OrderDetailsRoute({
       viewerIsCustomer={app.isCustomer}
       actions={
         app.isCustomer && fullOrder ? (
-          <CustomerCancelAction app={app} order={fullOrder} />
+          <div className="qd-stack" style={{ gap: 8, width: '100%' }}>
+            <CustomerCancelAction app={app} order={fullOrder} />
+            <CustomerReviewAction app={app} order={fullOrder} />
+          </div>
         ) : undefined
       }
     />
@@ -183,6 +188,35 @@ function CustomerCancelAction({ app, order }: { app: AppState; order: OrderView 
         onClose={() => setSheetOpen(false)}
         onSubmit={(reason) => {
           void app.cancelOrder(order.id, reason);
+          setSheetOpen(false);
+        }}
+      />
+    </>
+  );
+}
+
+function CustomerReviewAction({ app, order }: { app: AppState; order: OrderView }) {
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  if (order.status !== 'COMPLETED' || order.review) return null;
+
+  return (
+    <>
+      <Button
+        variant="primary"
+        block
+        loading={app.actionLoading}
+        onClick={() => setSheetOpen(true)}
+      >
+        ⭐ Xizmat va platformani baholash
+      </Button>
+
+      <ReviewSheet
+        order={sheetOpen ? order : null}
+        loading={app.actionLoading}
+        onClose={() => setSheetOpen(false)}
+        onSubmit={(rating, comment) => {
+          void app.submitOrderReview(order.id, rating, comment);
           setSheetOpen(false);
         }}
       />

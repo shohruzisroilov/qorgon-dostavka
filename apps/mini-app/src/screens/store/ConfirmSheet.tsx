@@ -13,31 +13,46 @@ import type { OrderView } from '../shared';
  */
 export function ConfirmSheet({
   order,
+  mode = 'confirm',
   loading,
   onClose,
   onSubmit,
 }: {
   order: OrderView | null;
+  mode?: 'confirm' | 'edit';
   loading: boolean;
   onClose: () => void;
   onSubmit: (subtotal: string) => void;
 }) {
+  const isEdit = mode === 'edit';
   const [subtotal, setSubtotal] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [prevOrderId, setPrevOrderId] = useState<string | null>(null);
+
+  if (order && order.id !== prevOrderId) {
+    setPrevOrderId(order.id);
+    setSubtotal(order.subtotalAmount ? formatMoneyInput(order.subtotalAmount) : '');
+    setError(null);
+  }
 
   const subNum = Number(subtotal.replace(/\D/g, '')) || 0;
 
   const close = () => {
     setSubtotal('');
     setError(null);
+    setPrevOrderId(null);
     onClose();
   };
 
   return (
     <Sheet
       open={!!order}
-      title="Mahsulot summasini kiritish"
-      description="Mijoz bilan kelishilgan summani kiriting. Kuryer haqi avtomatik qo'shiladi."
+      title={isEdit ? "Mahsulot summasini o'zgartirish" : 'Mahsulot summasini kiritish'}
+      description={
+        isEdit
+          ? "Xato kiritilgan summani to'g'rilang. Kuryer mahsulotni olgunga qadar o'zgartirishingiz mumkin."
+          : "Mijoz bilan kelishilgan summani kiriting. Kuryer haqi avtomatik qo'shiladi."
+      }
       onClose={close}
       footer={
         <>
@@ -58,7 +73,7 @@ export function ConfirmSheet({
               close();
             }}
           >
-            Kuryer chaqirish
+            {isEdit ? 'Saqlash' : 'Kuryer chaqirish'}
           </Button>
         </>
       }

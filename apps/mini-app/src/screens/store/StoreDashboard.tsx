@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, MapPin, RefreshCw, SearchX, Wallet, X } from 'lucide-react';
+import { Check, Edit3, MapPin, RefreshCw, SearchX, Star, Wallet, X } from 'lucide-react';
 import { OrderStatus } from '@qorgon/types';
 import {
   Badge,
@@ -26,6 +26,22 @@ import { ConfirmSheet } from './ConfirmSheet';
 export interface StoreDashboardProps {
   store: { name: string; isOpen: boolean; address?: string | null } | null;
   balance: { amount: string; minThreshold: string; isSufficient: boolean } | null;
+  analytics?: {
+    today?: { count: number; amount: string };
+    month?: { count: number; amount: string };
+    year?: { count: number; amount: string };
+    reviews?: {
+      averageRating: string;
+      totalCount: number;
+      items: Array<{
+        id: string;
+        rating: number;
+        comment?: string | null;
+        createdAt: string;
+        customerName: string;
+      }>;
+    };
+  } | null;
   orders: OrderView[];
   loading: boolean;
   error: string | null;
@@ -38,6 +54,7 @@ export interface StoreDashboardProps {
   onToggleShift: () => void;
   onConfirmOrder: (orderId: string) => void;
   onMarkOrderReady?: (orderId: string, subtotal?: string) => void;
+  onUpdateSubtotal?: (orderId: string, subtotal: string) => void;
   onRejectOrder: (orderId: string, reason: string) => void;
   onOpenOrder: (orderId: string) => void;
   onOpenBalance: () => void;
@@ -58,6 +75,7 @@ export function StoreDashboard(props: StoreDashboardProps) {
   } = props;
 
   const [confirming, setConfirming] = useState<OrderView | null>(null);
+  const [editingSubtotal, setEditingSubtotal] = useState<OrderView | null>(null);
   const [rejecting, setRejecting] = useState<OrderView | null>(null);
   const [cancelling, setCancelling] = useState<OrderView | null>(null);
 
@@ -347,6 +365,17 @@ export function StoreDashboard(props: StoreDashboardProps) {
                         )}
                       </div>
                     )}
+                    {!order.pickedUpAt && (order.status !== OrderStatus.STORE_ACCEPTED || order.courierSearchFailedAt) && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        block
+                        onClick={() => setEditingSubtotal(order)}
+                      >
+                        <Edit3 size={15} strokeWidth={2} aria-hidden />
+                        Summani o'zgartirish
+                      </Button>
+                    )}
                     <Button
                       variant="danger"
                       size="sm"
@@ -360,6 +389,31 @@ export function StoreDashboard(props: StoreDashboardProps) {
               ))
             )}
           </Section>
+
+          {props.analytics?.reviews && props.analytics.reviews.items.length > 0 && (
+            <Section title={`Mijozlar fikri va baholari (⭐ ${props.analytics.reviews.averageRating})`}>
+              <Card>
+                <div className="qd-stack" style={{ gap: 'var(--sp-3)' }}>
+                  {props.analytics.reviews.items.map((rev) => (
+                    <div key={rev.id} style={{ borderBottom: '1px solid var(--border)', paddingBottom: 'var(--sp-2)' }}>
+                      <div className="qd-spread" style={{ alignItems: 'center' }}>
+                        <strong style={{ fontSize: '14px' }}>{rev.customerName}</strong>
+                        <div className="qd-inline" style={{ gap: 2, alignItems: 'center' }}>
+                          <Star size={14} fill="#F59E0B" color="#F59E0B" />
+                          <span style={{ fontWeight: 700, fontSize: '13px' }}>{rev.rating}</span>
+                        </div>
+                      </div>
+                      {rev.comment && (
+                        <p style={{ fontSize: 'var(--text-label)', margin: '4px 0 0', color: 'var(--ink)' }}>
+                          "{rev.comment}"
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            </Section>
+          )}
         </>
       )}
 
@@ -396,6 +450,19 @@ export function StoreDashboard(props: StoreDashboardProps) {
           haptic.success();
           props.onMarkOrderReady?.(confirming.id, subtotal);
           setConfirming(null);
+        }}
+      />
+
+      <ConfirmSheet
+        order={editingSubtotal}
+        mode="edit"
+        loading={actionLoading}
+        onClose={() => setEditingSubtotal(null)}
+        onSubmit={(subtotal) => {
+          if (!editingSubtotal) return;
+          haptic.success();
+          props.onUpdateSubtotal?.(editingSubtotal.id, subtotal);
+          setEditingSubtotal(null);
         }}
       />
     </Screen>

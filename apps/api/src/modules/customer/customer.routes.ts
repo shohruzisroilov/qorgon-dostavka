@@ -8,6 +8,8 @@ import {
   listOrdersQuerySchema,
   listStoresQuerySchema,
   markReadyOrderSchema,
+  updateSubtotalOrderSchema,
+  createOrderReviewSchema,
   rejectOrderSchema,
   updateMyProfileSchema,
 } from '@qorgon/shared';
@@ -192,6 +194,20 @@ export async function customerRoutes(fastify: FastifyInstance): Promise<void> {
     },
   );
 
+  fastify.post(
+    '/orders/:id/review',
+    {
+      preHandler: [fastify.requireAuth],
+    },
+    async (request, reply) => {
+      const auth = getAuth(request);
+      const { id } = idParamSchema.parse(request.params);
+      const input = createOrderReviewSchema.parse(request.body);
+      const data = await fastify.orderService.createOrderReview(auth, id, input);
+      return reply.send({ data });
+    },
+  );
+
   // ── Do'konchi amallari ──────────────────────────────────────────
 
   // Do'kon buyurtmani DARHOL qabul qiladi — summa kiritilmaydi, taymer
@@ -219,6 +235,20 @@ export async function customerRoutes(fastify: FastifyInstance): Promise<void> {
       const { id } = idParamSchema.parse(request.params);
       const { subtotalAmount } = markReadyOrderSchema.parse(request.body ?? {});
       const data = await fastify.orderService.markReadyByStore(auth, id, subtotalAmount);
+      return reply.send({ data });
+    },
+  );
+
+  fastify.post(
+    '/orders/:id/subtotal',
+    {
+      preHandler: [fastify.requireAuth, fastify.requirePermission(Permission.ORDER_CONFIRM)],
+    },
+    async (request, reply) => {
+      const auth = getAuth(request);
+      const { id } = idParamSchema.parse(request.params);
+      const { subtotalAmount } = updateSubtotalOrderSchema.parse(request.body);
+      const data = await fastify.orderService.updateSubtotalByStore(auth, id, subtotalAmount);
       return reply.send({ data });
     },
   );

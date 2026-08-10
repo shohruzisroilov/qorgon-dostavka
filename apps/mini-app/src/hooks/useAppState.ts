@@ -351,6 +351,14 @@ const useAppState = () => {
         }),
       ),
 
+    updateOrderSubtotal: (orderId: string, subtotalAmount: string) =>
+      run(() =>
+        fetchApi(`/orders/${orderId}/subtotal`, {
+          method: 'POST',
+          body: JSON.stringify({ subtotalAmount }),
+        }),
+      ),
+
     rejectOrder: (orderId: string, reason: string) =>
       run(() =>
         fetchApi(`/orders/${orderId}/reject`, {
@@ -372,6 +380,14 @@ const useAppState = () => {
         fetchApi(`/orders/${orderId}/cancel`, {
           method: 'POST',
           body: JSON.stringify({ reason }),
+        }),
+      ),
+
+    submitOrderReview: (orderId: string, rating: number, comment?: string) =>
+      run(() =>
+        fetchApi(`/orders/${orderId}/review`, {
+          method: 'POST',
+          body: JSON.stringify({ rating, comment }),
         }),
       ),
 

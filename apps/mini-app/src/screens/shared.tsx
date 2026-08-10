@@ -73,6 +73,8 @@ export interface OrderView {
   cancelReason?: string | null;
   /** Oxirgi kuryer qidiruvi hech kim javob bermay tugagan payt. */
   courierSearchFailedAt?: string | null;
+  /** Mijoz qoldirgan baho va izoh (`null` — hali baholanmagan). */
+  review?: { rating: number; comment?: string | null; createdAt: string } | null;
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -332,9 +334,11 @@ export function PhoneLink({ phone }: { phone: string }) {
 
 export function OrderLiveTracker({
   status,
+  pickedUpAt,
   expiresAt,
 }: {
   status: OrderStatus;
+  pickedUpAt?: string | null;
   expiresAt?: string | null;
 }) {
   /**
@@ -354,7 +358,7 @@ export function OrderLiveTracker({
     { key: 'COMPLETED', title: 'Yetkazildi', Icon: PackageCheck },
   ];
 
-  const getStepIndex = (s: OrderStatus) => {
+  const getStepIndex = (s: OrderStatus, pAt?: string | null) => {
     switch (s) {
       case OrderStatus.NEW:
       case OrderStatus.WAITING_FOR_STORE:
@@ -369,7 +373,7 @@ export function OrderLiveTracker({
       case OrderStatus.COURIER_ASSIGNED:
         return 2;
       case OrderStatus.IN_PROGRESS:
-        return 3;
+        return pAt ? 3 : 2;
       case OrderStatus.COMPLETED:
         return 4;
       default:
@@ -377,7 +381,7 @@ export function OrderLiveTracker({
     }
   };
 
-  const currentIdx = getStepIndex(status);
+  const currentIdx = getStepIndex(status, pickedUpAt);
 
   return (
     <div style={{ padding: '8px 0', marginTop: '6px', marginBottom: '8px' }}>
@@ -513,10 +517,10 @@ export function OrderCard({
         >
           <OrderCode code={order.orderCode} />
         </button>
-        <StatusBadge status={order.status} />
+        <StatusBadge status={order.status} pickedUpAt={order.pickedUpAt} />
       </div>
 
-      {isActive && <OrderLiveTracker status={order.status} expiresAt={order.expiresAt} />}
+      {isActive && <OrderLiveTracker status={order.status} pickedUpAt={order.pickedUpAt} expiresAt={order.expiresAt} />}
 
       <div className="qd-stack" style={{ marginTop: 'var(--sp-3)' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>

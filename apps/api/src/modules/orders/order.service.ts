@@ -772,6 +772,122 @@ export class OrderService {
     return toOrderDto(updated, auth);
   }
 
+  /**
+   * Do'kon buyurtma summasini o'zgartiradi (kuryer olingunga qadar `pickedUpAt === null`).
+   *
+   * Agar do'kon buyurtma summasini xato kiritgan bo'lsa (masalan 50.000 o'rniga 500.000),
+   * kuryer mahsulotni olgunga qadar (`pickedUpAt === null`) do'kon egasi summani to'g'rilashi mumkin.
+   */
+  async updateSubtotalByStore(
+    auth: AuthContext,
+    orderId: string,
+    subtotalAmount: string,
+  ): Promise<OrderDto> {
+    const storeId = auth.activeRole.storeId;
+    if (!storeId) {
+      throw AppError.forbidden(ErrorCode.OUT_OF_SCOPE, 'Rolingiz do\'konga bog\'lanmagan');
+    }
+
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: {
+        id: true,
+        storeId: true,
+        status: true,
+        neighborhoodId: true,
+        subtotalAmount: true,
+        deliveryFee: true,
+        pickedUpAt: true,
+        courierId: true,
+      },
+    });
+
+    if (!order || order.storeId !== storeId) {
+      throw AppError.notFound('Buyurtma topilmadi');
+    }
+
+    const current = order.status as OrderStatus;
+
+    if (current === OrderStatus.COMPLETED || current === OrderStatus.CANCELLED) {
+      throw new AppError({
+        statusCode: 409,
+        code: ErrorCode.INVALID_ORDER_TRANSITION,
+        message: 'Yakunlangan yoki bekor qilingan buyurtma summasini o\'zgartirib bo\'lmaydi',
+      });
+    }
+
+    if (order.pickedUpAt) {
+      throw new AppError({
+        statusCode: 409,
+        code: ErrorCode.INVALID_ORDER_TRANSITION,
+        message: 'Kuryer mahsulotni olib bo\'lgan — endi summani o\'zgartirib bo\'lmaydi',
+      });
+    }
+
+    const subtotal = new Prisma.Decimal(subtotalAmount);
+    if (subtotal.lessThanOrEqualTo(0)) {
+      throw AppError.validation('Mahsulot summasi kiritilishi shart (masalan: 60 000)');
+    }
+
+    const maxSubtotal = await this.settingsService.getInt(
+      SettingKey.ORDER_MAX_SUBTOTAL,
+      order.neighborhoodId,
+    );
+    if (subtotal.greaterThan(maxSubtotal)) {
+      throw AppError.validation(`Buyurtma summasi juda katta (maksimal ${maxSubtotal})`);
+    }
+
+    const deliveryFee = order.deliveryFee ?? new Prisma.Decimal(0);
+    const totalAmount = subtotal.plus(deliveryFee);
+    const oldSubtotalStr = order.subtotalAmount ? order.subtotalAmount.toString() : '0';
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.order.update({
+        where: { id: orderId },
+        data: {
+          subtotalAmount: subtotal,
+          totalAmount,
+        },
+      });
+
+      await tx.orderStatusHistory.create({
+        data: {
+          orderId,
+          fromStatus: current,
+          toStatus: current,
+          changedByUserId: auth.userId,
+          note: `Do'kon buyurtma summasini o'zgartirdi: ${oldSubtotalStr} so'm -> ${subtotal.toString()} so'm`,
+        },
+      });
+
+      return tx.order.findUniqueOrThrow({
+        where: { id: orderId },
+        include: ORDER_INCLUDE,
+      });
+    });
+
+    const snapshot = toOrderSnapshot(updated);
+    this.realtime.statusChanged({
+      order: snapshot,
+      fromStatus: current,
+      reason: `Do'kon buyurtma summasini o'zgartirdi: ${subtotal.toString()} so'm`,
+    });
+
+    void this.pushNotify(
+      { userId: snapshot.customerId },
+      `✏️ «${snapshot.storeName}» buyurtma summasini ${subtotal.toString()} so'm deb yangiladi. Jami: ${totalAmount.toString()} so'm.`,
+    );
+
+    if (snapshot.courierId) {
+      void this.pushNotify(
+        { courierId: snapshot.courierId },
+        `✏️ «${snapshot.storeName}» buyurtma summasini ${subtotal.toString()} so'm deb yangiladi. Jami: ${totalAmount.toString()} so'm.`,
+      );
+    }
+
+    return toOrderDto(updated, auth);
+  }
+
   async rejectByStore(
     auth: AuthContext,
     orderId: string,
@@ -1346,7 +1462,62 @@ export class OrderService {
   }
 
   /**
-   * Do'kon egasi uchun daromad statistikasi (Bugun, Oy, Yil) va Mijozlar ro'yxati.
+   * Mijoz yakunlangan buyurtmani baholaydi (1-5 yulduz) va izoh qoldiradi.
+   */
+  async createOrderReview(
+    auth: AuthContext,
+    orderId: string,
+    input: { rating: number; comment?: string },
+  ): Promise<OrderDto> {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: {
+        id: true,
+        customerId: true,
+        storeId: true,
+        courierId: true,
+        status: true,
+      },
+    });
+
+    if (!order || order.customerId !== auth.userId) {
+      throw AppError.notFound('Buyurtma topilmadi');
+    }
+
+    if ((order.status as OrderStatus) !== OrderStatus.COMPLETED) {
+      throw new AppError({
+        statusCode: 409,
+        code: ErrorCode.INVALID_ORDER_TRANSITION,
+        message: 'Faqat yetkazib berilgan (yakunlangan) buyurtmalarni baholash mumkin',
+      });
+    }
+
+    await this.prisma.orderReview.upsert({
+      where: { orderId },
+      create: {
+        orderId,
+        customerId: auth.userId,
+        storeId: order.storeId,
+        courierId: order.courierId,
+        rating: input.rating,
+        comment: input.comment ?? null,
+      },
+      update: {
+        rating: input.rating,
+        comment: input.comment ?? null,
+      },
+    });
+
+    const updatedOrder = await this.prisma.order.findUniqueOrThrow({
+      where: { id: orderId },
+      include: ORDER_INCLUDE,
+    });
+
+    return toOrderDto(updatedOrder, auth);
+  }
+
+  /**
+   * Do'kon egasi uchun daromad statistikasi (Bugun, Oy, Yil), Mijozlar ro'yxati va Mijozlar fikri (Baholar, izohlar).
    */
   async getStoreAnalytics(auth: AuthContext) {
     const storeId = auth.activeRole.storeId;
@@ -1432,11 +1603,40 @@ export class OrderService {
       }
     }
 
+    const reviews = await this.prisma.orderReview.findMany({
+      where: { storeId },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+      select: {
+        id: true,
+        rating: true,
+        comment: true,
+        createdAt: true,
+        customer: {
+          select: { firstName: true, lastName: true },
+        },
+      },
+    });
+
+    const totalRatingSum = reviews.reduce((acc, r) => acc + r.rating, 0);
+    const averageRating = reviews.length > 0 ? (totalRatingSum / reviews.length).toFixed(1) : '0.0';
+
     return {
       today: { count: todayCount, revenue: todayRevenue.toString() },
       month: { count: monthCount, revenue: monthRevenue.toString() },
       year: { count: yearCount, revenue: yearRevenue.toString() },
       customers: Array.from(customerMap.values()),
+      reviews: {
+        averageRating,
+        totalCount: reviews.length,
+        items: reviews.map((r) => ({
+          id: r.id,
+          rating: r.rating,
+          comment: r.comment,
+          createdAt: r.createdAt.toISOString(),
+          customerName: [r.customer.firstName, r.customer.lastName].filter(Boolean).join(' ') || 'Mijoz',
+        })),
+      },
     };
   }
 

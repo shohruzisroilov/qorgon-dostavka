@@ -111,6 +111,12 @@ export const TERMINAL_ORDER_STATUSES: readonly OrderStatus[] = [
  */
 export const MAX_CONCURRENT_ORDERS = 1;
 
+export interface OrderReviewDto {
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+}
+
 export interface OrderDto {
   id: string;
   /** 6 xonali, mijozga ko'rsatiladi. */
@@ -155,6 +161,8 @@ export interface OrderDto {
   cancelReason: string | null;
   /** Oxirgi kuryer qidiruvi hech kim javob bermay tugagan payt. */
   courierSearchFailedAt: string | null;
+  /** Mijoz qoldirgan baho va izoh (`null` — hali baholanmagan). */
+  review?: OrderReviewDto | null;
 }
 
 export interface OrderStatusHistoryDto {

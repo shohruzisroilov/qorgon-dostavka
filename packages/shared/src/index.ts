@@ -74,11 +74,13 @@ export {
   cancelOrderSchema,
   confirmOrderSchema,
   markReadyOrderSchema,
+  updateSubtotalOrderSchema,
   rejectOrderSchema,
   listOrdersQuerySchema,
   ORDER_SORT_FIELDS,
   orderCodeParamSchema,
   assignCourierSchema,
+  createOrderReviewSchema,
 } from './schemas/customer.schema';
 
 export type {
@@ -89,9 +91,11 @@ export type {
   CancelOrderInput,
   ConfirmOrderInput,
   MarkReadyOrderInput,
+  UpdateSubtotalOrderInput,
   RejectOrderInput,
   ListOrdersQuery,
   AssignCourierInput,
+  CreateOrderReviewInput,
 } from './schemas/customer.schema';
 
 // ── Buyurtma qoidalari (server va client uchun bir xil) ─────────────

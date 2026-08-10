@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { OrderStatus } from '@qorgon/types';
-import { CURRENCY_LABEL, ORDER_STATUS_LABEL, formatMoney } from '@qorgon/shared';
+import { CURRENCY_LABEL, ORDER_STATUS_LABEL, orderStatusLabel, formatMoney } from '@qorgon/shared';
 import { Badge, type BadgeTone } from './primitives';
 
 /**
@@ -34,16 +34,17 @@ const STATUS_TONE: Record<OrderStatus, BadgeTone> = {
   [OrderStatus.CANCELLED]: 'stop',
 };
 
-export function StatusBadge({ status }: { status: OrderStatus }) {
+export function StatusBadge({ status, pickedUpAt }: { status: OrderStatus; pickedUpAt?: string | Date | null }) {
+  const tone = (status === OrderStatus.IN_PROGRESS && !pickedUpAt) ? 'wait' : STATUS_TONE[status];
   return (
-    <Badge tone={STATUS_TONE[status]} dot>
-      {ORDER_STATUS_LABEL[status]}
+    <Badge tone={tone} dot>
+      {orderStatusLabel(status, pickedUpAt)}
     </Badge>
   );
 }
 
-export function statusLabel(status: OrderStatus): string {
-  return ORDER_STATUS_LABEL[status];
+export function statusLabel(status: OrderStatus, pickedUpAt?: string | Date | null): string {
+  return orderStatusLabel(status, pickedUpAt);
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -58,7 +59,7 @@ const RELAY_LABELS = ['Mijoz', "Do'kon", 'Kuryer', "Yo'lda", 'Yetkazildi'] as co
  * Qaytadigan son — HOZIR KIMNING NAVBATI (0..4), yoki 5 = hammasi
  * tugadi. Undan kichik indekslar "o'tilgan" deb chiziladi.
  */
-function activeSegment(status: OrderStatus): number {
+function activeSegment(status: OrderStatus, pickedUpAt?: string | Date | null): number {
   switch (status) {
     case OrderStatus.NEW:
     case OrderStatus.WAITING_FOR_STORE:
@@ -68,7 +69,7 @@ function activeSegment(status: OrderStatus): number {
     case OrderStatus.COURIER_ASSIGNED:
       return 2; // kuryer kerak / kuryer javob berishi kerak
     case OrderStatus.IN_PROGRESS:
-      return 3; // yo'lda
+      return pickedUpAt ? 3 : 2; // pickedUpAt bo'lsa yo'lda (3), bo'lmasa kuryer do'konga ketyapti (2)
     case OrderStatus.COMPLETED:
       return 5; // hammasi tugadi
     case OrderStatus.CANCELLED:
@@ -78,6 +79,7 @@ function activeSegment(status: OrderStatus): number {
 
 export interface RelayStripProps {
   status: OrderStatus;
+  pickedUpAt?: string | Date | null;
   /** Taymer ketayotgan bo'lsa — faol bo'lim ostida ko'rsatiladi. */
   expiresAt?: string | null;
   /** Bekor qilingan buyurtma qaysi bosqichda to'xtaganini ko'rsatish. */
@@ -100,14 +102,14 @@ export interface RelayStripProps {
  *  qarashda o'qiladi.
  * ══════════════════════════════════════════════════════════════════
  */
-export function RelayStrip({ status, expiresAt, stoppedAt }: RelayStripProps) {
+export function RelayStrip({ status, pickedUpAt, expiresAt, stoppedAt }: RelayStripProps) {
   const cancelled = status === OrderStatus.CANCELLED;
   // Bekor qilingan buyurtma qayerda to'xtaganini bilsak, o'sha yergacha
   // chiziladi; bilmasak — boshidan.
-  const active = cancelled ? activeSegment(stoppedAt ?? OrderStatus.WAITING_FOR_STORE) : activeSegment(status);
+  const active = cancelled ? activeSegment(stoppedAt ?? OrderStatus.WAITING_FOR_STORE, pickedUpAt) : activeSegment(status, pickedUpAt);
 
   return (
-    <div className="qd-relay" aria-label={`Buyurtma bosqichi: ${statusLabel(status)}`}>
+    <div className="qd-relay" aria-label={`Buyurtma bosqichi: ${statusLabel(status, pickedUpAt)}`}>
       {RELAY_LABELS.map((label, i) => {
         const isDone = i < active;
         const isActive = i === active && !cancelled;

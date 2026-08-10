@@ -265,6 +265,14 @@ export const markReadyOrderSchema = z.object({
 
 export type MarkReadyOrderInput = z.infer<typeof markReadyOrderSchema>;
 
+export const updateSubtotalOrderSchema = z.object({
+  subtotalAmount: z
+    .string()
+    .regex(/^\d+(\.\d{1,2})?$/, 'Summa musbat son bo\'lishi kerak'),
+});
+
+export type UpdateSubtotalOrderInput = z.infer<typeof updateSubtotalOrderSchema>;
+
 export const rejectOrderSchema = z.object({
   reason: z.string().trim().min(1, 'Sababni ko\'rsating').max(500),
 });
@@ -308,3 +316,19 @@ export const assignCourierSchema = z.object({
 });
 
 export type AssignCourierInput = z.infer<typeof assignCourierSchema>;
+
+export const createOrderReviewSchema = z.object({
+  rating: z
+    .number({ required_error: 'Baho qo\'yilishi shart' })
+    .int('Baho butun son bo\'lishi kerak')
+    .min(1, 'Minimal baho 1')
+    .max(5, 'Maksimal baho 5'),
+  comment: z
+    .string()
+    .trim()
+    .max(1000, 'Izoh juda uzun')
+    .transform((v) => v || undefined)
+    .optional(),
+});
+
+export type CreateOrderReviewInput = z.infer<typeof createOrderReviewSchema>;

@@ -1,14 +1,4 @@
-import {
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  ErrorState,
-  ListSkeleton,
-  LoadingAnnouncer,
-  Screen,
-  Section,
-} from '@qorgon/design';
+import { Button, Card, ErrorState, Screen, Section } from '@qorgon/design';
 import { formatPhone } from '@qorgon/shared';
 import { Glyph } from './shared';
 
@@ -39,7 +29,6 @@ export interface ProfileScreenProps {
    * o'zgartira olmaydi (uni SUPER_ADMIN boshqaradi).
    */
   canEdit: boolean;
-  loading: boolean;
   error: string | null;
   onRetry: () => void;
   onEdit: () => void;
@@ -63,7 +52,6 @@ export function ProfileScreen({
   neighborhoodName,
   activeRole,
   canEdit,
-  loading,
   error,
   onRetry,
   onEdit,
@@ -128,7 +116,6 @@ export function ProfileScreen({
           )}
         </div>
       </Card>
-
 
       <Section>
         {onOpenInvite && (

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { OrderStatus } from '@qorgon/types';
-import { CURRENCY_LABEL, ORDER_STATUS_LABEL, orderStatusLabel, formatMoney } from '@qorgon/shared';
+import { CURRENCY_LABEL, orderStatusLabel, formatMoney } from '@qorgon/shared';
 import { Badge, type BadgeTone } from './primitives';
 
 /**

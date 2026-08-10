@@ -180,7 +180,6 @@ export function MiniAppRoutes() {
               activeRole={activeRole}
               // Faqat mijoz o'z profilini tahrirlaydi.
               canEdit={app.isCustomer}
-              loading={app.initialLoading}
               error={app.loadError}
               onRetry={() => window.location.reload()}
               onEdit={() => navigate(Routes.editProfile)}

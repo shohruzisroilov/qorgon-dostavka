@@ -115,7 +115,6 @@
   --radius-md: 14px;
   --radius-lg: 20px;
   --shadow-sheet: 0 -12px 40px rgba(0, 0, 0, 0.85);
-  --shadow-raised: 0 4px 16px rgba(0, 0, 0, 0.45);
 
   --surface-glass: rgba(18, 21, 30, 0.78);
   --border-glass: rgba(35, 40, 56, 0.65);
@@ -124,7 +123,100 @@
   --shadow-glow-danger: 0 0 20px rgba(239, 68, 68, 0.22);
   --shadow-glow-wait: 0 0 20px rgba(251, 191, 36, 0.22);
 
+  /* ── Chuqurlik (elevation) shkalasi ─────────────────────────────────
+     Ilgari bitta `--shadow-raised` (0 4px 16px) bor edi va u karta,
+     tugma, sheet va segmented'da bir xil ishlatilardi. Natijada ekranda
+     hamma narsa bir balandlikda turardi — ya'ni hech narsa ajralib
+     turmasdi. U olib tashlandi; o'rniga quyidagi uch pog'ona.
+
+     Endi uch pog'ona bor va har biri ikki qatlamdan iborat: tor va to'q
+     "kontakt" soyasi (element yer bilan qayerda tutashishini bildiradi)
+     + keng va yumshoq "ambient" soyasi. Bitta katta blur bilan bu effekt
+     chiqmaydi — u shunchaki kir dog' bo'lib ko'rinadi. */
+  --shadow-1:
+    0 1px 2px rgba(0, 0, 0, 0.4),
+    0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-2:
+    0 2px 4px rgba(0, 0, 0, 0.45),
+    0 8px 24px rgba(0, 0, 0, 0.38);
+  --shadow-3:
+    0 4px 8px rgba(0, 0, 0, 0.5),
+    0 16px 48px rgba(0, 0, 0, 0.5);
+
+  /**
+   * Yuqori chekkadagi soch-chiziq yorug'ligi.
+   *
+   * Qorong'i interfeysda sirtni fondan ajratadigan narsa soya EMAS —
+   * qora ustidagi qora ko'rinmaydi. Ajratadigan narsa yuqori chekkadagi
+   * ingichka yorug' chiziq: u yuzaning qirrasiga yorug'lik tushgandek
+   * o'qiladi. Material va iOS ham qorong'i mavzuda aynan shuni qiladi.
+   */
+  --edge-light: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --edge-light-strong: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+
+  /**
+   * Sirt gradienti — tepasi bir oz yorug'.
+   *
+   * Farq atayin juda kichik (~3%). Maqsad "gradientli karta" emas:
+   * tekis to'ldirish qorong'i ekranda kartonday yassi ko'rinadi, ozgina
+   * vertikal o'zgarish esa unga hajm beradi. Sezilishi shart emas —
+   * ta'siri sezilsa yetarli.
+   */
+  --surface-tint: linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0) 60%);
+
+  /**
+   * Tugma ustidagi yaltirash.
+   *
+   * Primary tugma ilovadagi eng muhim element — u shunchaki ko'k
+   * to'rtburchak emas, bosiladigan JISM bo'lib ko'rinishi kerak.
+   */
+  --brand-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 52%);
+
+  /**
+   * Ambient yorug'lik — sahifa fonidagi ko'k nur.
+   *
+   * Bitta juda katta va juda so'niq radial gradient. Foydalanuvchi uni
+   * "gradient" deb payqamaydi; u faqat ekran yuqorisi pastidan
+   * jonliroq ekanini his qiladi. Kirish ekranidagi `login-glow` shu
+   * g'oyaning kuchliroq varianti — endi ikkala ilova ham shu tilda
+   * gapiradi.
+   */
+  --ambient-brand: radial-gradient(
+    ellipse 120% 60% at 50% -10%,
+    rgba(30, 136, 229, 0.14) 0%,
+    rgba(30, 136, 229, 0.04) 40%,
+    transparent 72%
+  );
+
+  /* ── Harakat ────────────────────────────────────────────────────────
+     Bitta `--transition` hamma joyda ishlatilardi: 180ms ham rang
+     o'zgarishiga, ham paneldan chiqishga. Qisqa masofa uchun u sekin,
+     uzun masofa uchun shoshqaloq edi.
+
+     `--ease-exit` ataylab tezroq: ekrandan ketayotgan element kutishga
+     majburlamasligi kerak, kelayotgani esa joyini egallashi kerak. */
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Eski nom — hali bir necha joyda ishlatiladi, shuning uchun qoladi. */
   --transition: 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ── Tipografika: qo'shimcha pog'onalar ───────────────────────────
+     `--text-display-lg` (30px) ekranning eng katta o'lchami edi. Balans
+     ekranidagi summa va kuryer daromadi — mahsulotning "qahramon"
+     raqamlari, va ular sarlavhadan kattaroq bo'lishi kerak. */
+  --text-hero: 40px;
+  --text-display-xl: 34px;
+
+  /* Katta o'lchamda harflar orasi torayadi, kichikda kengayadi —
+     optik jihatdan bir xil zichlik shunday saqlanadi. */
+  --track-hero: -0.03em;
+  --track-tight: -0.02em;
+  --track-wide: 0.06em;
 
   /* Telegram safe-area (mini-app'da JS to'ldiradi, brauzerda 0). */
   --tg-top: 0px;
@@ -270,4 +362,67 @@ button, input, textarea, select {
 @keyframes qd-pulse-glow {
   0%, 100% { box-shadow: 0 0 8px rgba(30, 136, 229, 0.1); }
   50% { box-shadow: 0 0 20px rgba(30, 136, 229, 0.35); }
+}
+
+/**
+ * Ro'yxat elementining kirishi.
+ *
+ * `qd-fade-in` dan farqi — masofa (4px emas, 10px) va ease. Karta
+ * ro'yxatda paydo bo'lganda 4px siljish sezilmaydi, ya'ni animatsiya
+ * bor-yo'qligi bilinmaydi; 10px esa "keldi" degan his beradi.
+ */
+@keyframes qd-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/**
+ * Sirt bo'ylab o'tadigan yorug'lik.
+ *
+ * Ikki joyda ishlatiladi va ikkalasi ham DAVOM ETAYOTGAN ishni
+ * bildiradi: estafeta chizig'ining faol bo'limi va skeleton. Ya'ni
+ * harakat "bu hozir ketyapti" deganini so'zsiz aytadi.
+ *
+ * Tugagan yoki kutayotgan elementga qo'yilmaydi — u yerda harakatning
+ * aytadigan gapi yo'q va u shunchaki bezakka aylanadi.
+ */
+@keyframes qd-shine {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(220%); }
+}
+
+/** Ambient nurning juda sekin "nafas olishi". */
+@keyframes qd-breathe {
+  0%, 100% { opacity: 0.75; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   AMBIENT FON
+
+   Sahifa ortidagi ko'k nur — ekran yuqorisidan tushadigan juda so'niq
+   yorug'lik. Foydalanuvchi uni "gradient" deb payqamaydi; u faqat fon
+   tekis qora emasligini his qiladi.
+
+   Nega `body::before`, `body { background }` emas:
+
+   1. Fonni to'g'ridan-to'g'ri `body` ga qo'ysak, u scroll bilan birga
+      suriladi va uzun ro'yxatda nur pastga "ergashib" keladi.
+      `position: fixed` qatlam esa joyida turadi.
+
+   2. Markup umuman o'zgarmaydi — ikkala ilova ham buni tokenlarni
+      import qilgani uchun oladi.
+
+   `z-index: -1` kontentdan ortga tushiradi, lekin sahifa fonidan
+   OLDINDA qoladi: `body` ning foni `html` ga (canvas'ga) o'tib ketgan,
+   ya'ni bu qatlam bilan raqobatlashmaydi.
+   ═══════════════════════════════════════════════════════════════════ */
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--ambient-brand);
 }

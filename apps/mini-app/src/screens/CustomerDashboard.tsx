@@ -166,38 +166,12 @@ export function CustomerDashboard({
                   return (
                     <div
                       key={store.id}
-                      style={{
-                        padding: 'var(--sp-3)',
-                        borderRadius: 'var(--radius-md)',
-                        background: 'var(--surface-raised)',
-                        border: '1px solid var(--border)',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 'var(--sp-3)',
-                        opacity: store.isOpen ? 1 : 0.7,
-                      }}
+                      className={store.isOpen ? 'store-row' : 'store-row store-row--closed'}
                     >
                       <div className="qd-inline" style={{ gap: 'var(--sp-3)', alignItems: 'center' }}>
-                        <div
-                          style={{
-                            width: 48,
-                            height: 48,
-                            borderRadius: 'var(--radius-sm)',
-                            overflow: 'hidden',
-                            background: 'var(--surface-sunken)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            flexShrink: 0,
-                          }}
-                        >
+                        <div className="store-row__avatar">
                           {imageUrl ? (
-                            <img
-                              src={imageUrl}
-                              alt={store.name}
-                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                              loading="lazy"
-                            />
+                            <img src={imageUrl} alt={store.name} loading="lazy" />
                           ) : (
                             <Glyph.Store />
                           )}
@@ -205,14 +179,14 @@ export function CustomerDashboard({
 
                         <div className="qd-stack" style={{ gap: 2, flex: 1 }}>
                           <div className="qd-spread" style={{ alignItems: 'center' }}>
-                            <span style={{ fontWeight: 700, fontSize: '15px' }}>{store.name}</span>
+                            <span className="store-row__name">{store.name}</span>
                             {store.isOpen ? (
                               <Badge tone="done" dot>Ochiq</Badge>
                             ) : (
                               <Badge tone="idle" dot>Yopiq</Badge>
                             )}
                           </div>
-                          <span className="qd-muted" style={{ fontSize: 'var(--text-label)' }}>
+                          <span className="store-row__meta">
                             {store.category ?? store.address ?? 'Qishloq do\'koni'}
                           </span>
                         </div>

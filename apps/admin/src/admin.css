@@ -43,11 +43,17 @@ h1, h2, h3, h4 {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--border);
+  background: var(--border-strong);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--border-strong);
+  background: var(--border-control);
+}
+
+/* Firefox `::-webkit-*` ni tushunmaydi — u uchun standart xossa. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 /* ── Ant Design moslashtirishlari ────────────────────────────────── */
@@ -55,12 +61,24 @@ h1, h2, h3, h4 {
   background: var(--surface-sunken) !important;
 }
 
+/**
+ * Yon menyu.
+ *
+ * Fon kontent maydoni bilan BIR XIL edi (`--surface-sunken`) va ularni
+ * ajratadigan yagona narsa antd ning ingichka chegarasi edi. Natijada
+ * menyu alohida panel emas, sahifaning chap chekkasi bo'lib ko'rinardi.
+ *
+ * Endi u bir pog'ona yorug'roq va o'ng chekkasida chegara bor — ya'ni
+ * u chinakam qatlam.
+ */
 .ant-layout-sider {
-  background: var(--surface-sunken) !important;
+  background: var(--surface) !important;
+  border-right: 1px solid var(--border);
 }
 
 .ant-menu {
   font-family: inherit;
+  background: transparent !important;
 }
 
 .ant-menu-item .ant-menu-item-icon,
@@ -68,11 +86,88 @@ h1, h2, h3, h4 {
   margin-right: var(--sp-3) !important;
 }
 
-.ant-card {
-  background: var(--surface) !important;
-  border: 1px solid var(--border) !important;
+/* Menyu bandi — dumaloq va bo'shroq. antd ning o'z o'lchami bu yerda
+   juda zich va tez o'qilmaydi. */
+.ant-menu-item {
   border-radius: var(--radius-sm) !important;
-  box-shadow: none !important;
+  font-family: var(--font-display) !important;
+  font-weight: 600 !important;
+  height: 44px !important;
+  line-height: 44px !important;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out) !important;
+}
+
+/**
+ * Tanlangan band.
+ *
+ * antd odatda uni faqat fon rangi bilan belgilaydi. Chap chekkadagi
+ * chiziq esa "siz shu yerdasiz" degan ma'lumotni rangdan mustaqil
+ * beradi — ya'ni rang yolg'iz ishlamaydi.
+ */
+.ant-menu-item-selected {
+  background: var(--brand-weak) !important;
+  color: var(--brand) !important;
+  position: relative;
+}
+
+/**
+ * Ajratuvchi chiziqning ogirligi ATAYLAB oshirilgan.
+ *
+ * antd v5 uslublarni CSS-in-JS orqali, React chizilish paytida
+ * `<head>` ga qo'yadi — ya'ni bu fayldan KEYIN. Bir xil ogirlikdagi
+ * qoidada manba tartibi hal qiladi va antd g'olib chiqardi.
+ *
+ * Shuning uchun `.ant-menu` ajdodi (0,3,0 ga ko'taradi) va `!important`
+ * — bu faylda allaqachon qabul qilingan usul.
+ */
+.ant-menu .ant-menu-item-selected::before {
+  content: '' !important;
+  position: absolute !important;
+  left: 0 !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 3px !important;
+  height: 20px !important;
+  border-radius: 0 999px 999px 0 !important;
+  background: var(--brand) !important;
+  box-shadow: 0 0 8px var(--brand) !important;
+  opacity: 1 !important;
+  inset-inline-end: auto !important;
+}
+
+.ant-menu-item:not(.ant-menu-item-selected):hover {
+  background: var(--surface-raised) !important;
+  color: var(--ink) !important;
+}
+
+/**
+ * Karta.
+ *
+ * `box-shadow: none` edi — ya'ni kartani fondan ajratadigan yagona
+ * narsa 1px chegara. Qorong'i interfeysda bu yetmaydi: ekran bir tekis
+ * yassi qatlamga aylanadi.
+ *
+ * Mini-app dagi `.qd-card` bilan bir xil retsept: sirt gradienti +
+ * qirradagi yorug'lik + ikki qatlamli soya.
+ */
+.ant-card {
+  background-color: var(--surface) !important;
+  background-image: var(--surface-tint) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--shadow-1), var(--edge-light) !important;
+  transition:
+    border-color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out) !important;
+}
+
+/* Faqat bosiladigan karta ko'tariladi — statik kartaning hover'da
+   qimirlashi "bossa bo'ladi" degan yolg'on va'da beradi. */
+.ant-card-hoverable:hover {
+  border-color: var(--brand) !important;
+  box-shadow: var(--shadow-2), var(--shadow-glow), var(--edge-light-strong) !important;
 }
 
 .ant-card-head {
@@ -88,52 +183,142 @@ h1, h2, h3, h4 {
   font-weight: 600 !important;
 }
 
+/**
+ * Statistika.
+ *
+ * Yorliq va raqam ilgari deyarli bir xil "og'irlik"da edi. Admin
+ * panelida SON — asosiy ma'lumot, yorliq esa faqat uning nomi.
+ * Ierarxiya shuni aks ettirishi kerak.
+ */
 .ant-statistic-title {
-  color: var(--ink-muted) !important;
+  color: var(--ink-faint) !important;
   font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: var(--track-wide) !important;
+  text-transform: uppercase !important;
+  margin-bottom: 6px !important;
 }
 
 .ant-statistic-content {
   color: var(--ink) !important;
   font-family: var(--font-display) !important;
-  font-weight: 700 !important;
+  font-weight: 800 !important;
+  letter-spacing: var(--track-tight) !important;
+  /* Raqamlar ustma-ust tekislansin — jadvalda va kartalar qatorida
+     bu sezilarli farq qiladi. */
+  font-variant-numeric: tabular-nums !important;
 }
 
 .ant-table {
   background: transparent !important;
 }
 
+/**
+ * Jadval sarlavhasi.
+ *
+ * Fon `--surface` edi — ya'ni katakchalar bilan bir xil, va sarlavha
+ * qatori birinchi ma'lumot qatoridan faqat qalinligi bilan farq
+ * qilardi. Uzun ro'yxatda ko'z ustunlar qayerda boshlanishini
+ * yo'qotardi.
+ *
+ * Endi u bir pog'ona pastroq (`--surface-sunken`) va bosh harflarda —
+ * "bu ma'lumot emas, ustun nomi" degani bir qarashda ko'rinadi.
+ */
 .ant-table-thead > tr > th {
-  background: var(--surface) !important;
-  color: var(--ink-muted) !important;
-  border-bottom: 1px solid var(--border) !important;
-  font-weight: 600 !important;
-  font-size: var(--text-caption) !important;
+  background: var(--surface-sunken) !important;
+  color: var(--ink-faint) !important;
+  border-bottom: 1px solid var(--border-strong) !important;
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
+  font-size: 11px !important;
+  letter-spacing: var(--track-wide) !important;
+  text-transform: uppercase !important;
+  white-space: nowrap;
+}
+
+/* antd ustunlar orasiga vertikal ajratgich qo'yadi — zich jadvalda u
+   faqat shovqin qo'shadi. */
+.ant-table-thead > tr > th::before {
+  display: none !important;
 }
 
 .ant-table-tbody > tr > td {
   border-bottom: 1px solid var(--border) !important;
   font-size: var(--text-caption) !important;
+  transition: background var(--dur-fast) var(--ease-out) !important;
 }
 
+/**
+ * Qator ustiga kelish.
+ *
+ * 0.05 shaffoflik qorong'i fonda deyarli sezilmasdi — ya'ni kursor
+ * qaysi qatorda ekani bilinmasdi, holbuki jadval qatori bosiladigan
+ * element. 0.09 + chap chekkadagi chiziq buni aniq qiladi.
+ */
 .ant-table-tbody > tr:hover > td {
-  background: rgba(30, 136, 229, 0.05) !important;
+  background: rgba(30, 136, 229, 0.09) !important;
+}
+
+/**
+ * `:not(...-fix-...)` shart: antd yopishib turadigan ustunlarga
+ * (`fixed: 'left' | 'right'`) o'z `box-shadow` ini beradi va aynan
+ * o'sha soya ustunning "suzib turgani"ni ko'rsatadi. Bu jadvallarda
+ * amallar ustuni `fixed: 'right'` da, ya'ni hozircha to'qnashuv yo'q —
+ * lekin kimdir chapga yopishtirilgan ustun qo'shsa, bu qoida uning
+ * soyasini jimgina o'chirib qo'yardi.
+ */
+.ant-table-tbody > tr > td:first-child:not(.ant-table-cell-fix-left):not(.ant-table-cell-fix-right) {
+  box-shadow: inset 2px 0 0 transparent;
+  transition: box-shadow var(--dur-fast) var(--ease-out) !important;
+}
+
+.ant-table-tbody > tr:hover > td:first-child:not(.ant-table-cell-fix-left):not(.ant-table-cell-fix-right) {
+  box-shadow: inset 2px 0 0 var(--brand);
+}
+
+/* Raqamli ustunlar ustma-ust tekislansin. */
+.ant-table-tbody > tr > td,
+.ant-table-tbody > tr > td * {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Primary tugma `--brand-solid` da, `--brand` da emas: oq matn #1e88e5
    ustida 3.68:1 beradi va WCAG dan o'tmaydi. #1565c0 → 5.75:1. */
 .ant-btn-primary {
   background-color: var(--brand-solid) !important;
+  /* Yaltirash + gradient — mini-app dagi `.qd-btn--primary` bilan bir
+     xil retsept. Ikkala ilovaning asosiy tugmasi bir xil jism bo'lib
+     ko'rinishi kerak. */
+  background-image: var(--brand-sheen), var(--brand-gradient) !important;
   color: var(--brand-contrast) !important;
-  font-weight: 600 !important;
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
   border: none !important;
-  box-shadow: 0 0 12px rgba(21, 101, 192, 0.3) !important;
+  /* Soya tekis "nur" edi (0 0 12px) — tugma yerdan ko'tarilgandek emas,
+     porlayotgandek ko'rinardi. Kontakt + ambient qatlamlar unga o'rin
+     beradi. */
+  box-shadow:
+    0 2px 6px rgba(13, 71, 161, 0.45),
+    0 8px 24px -6px rgba(30, 136, 229, 0.5),
+    var(--edge-light-strong) !important;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out) !important;
 }
 
 .ant-btn-primary:hover {
   background-color: var(--brand-solid-hover) !important;
   color: var(--brand-contrast) !important;
-  box-shadow: 0 0 16px rgba(25, 118, 210, 0.45) !important;
+  box-shadow:
+    0 3px 8px rgba(13, 71, 161, 0.5),
+    0 12px 32px -8px rgba(30, 136, 229, 0.7),
+    var(--edge-light-strong) !important;
+  transform: translateY(-1px);
+}
+
+.ant-btn-primary:active {
+  transform: translateY(0) scale(0.98);
 }
 
 /* ── Responsive Sider Zero-Width Trigger ─────────────────────────── */
@@ -160,7 +345,7 @@ h1, h2, h3, h4 {
   width: 100%;
   box-sizing: border-box;
   outline: none;
-  transition: border-color var(--transition), box-shadow var(--transition);
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
   font-family: inherit;
 }
 
@@ -203,7 +388,7 @@ select.input-glass option {
 
 /* Modallardagi asosiy tugmalar uchun mikr-animatsiyalar va soya */
 .btn-primary {
-  background: var(--brand-solid);
+  background: var(--brand-sheen), var(--brand-gradient);
   color: var(--brand-contrast);
   border: none;
   border-radius: var(--radius-sm);
@@ -213,18 +398,28 @@ select.input-glass option {
   font-size: var(--text-label);
   font-weight: 700;
   cursor: pointer;
-  transition: background var(--transition), box-shadow var(--transition), transform var(--transition);
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
   width: 100%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 8px rgba(21, 101, 192, 0.3);
+  box-shadow:
+    0 2px 6px rgba(13, 71, 161, 0.45),
+    0 8px 24px -6px rgba(30, 136, 229, 0.45),
+    var(--edge-light-strong);
 }
 
 .btn-primary:hover {
-  background: var(--brand-solid-hover);
+  background: var(--brand-sheen), linear-gradient(135deg, var(--brand-solid-hover) 0%, var(--brand-solid) 100%);
   color: var(--brand-contrast);
-  box-shadow: 0 4px 14px rgba(25, 118, 210, 0.45);
+  box-shadow:
+    0 3px 8px rgba(13, 71, 161, 0.5),
+    0 12px 32px -8px rgba(30, 136, 229, 0.65),
+    var(--edge-light-strong);
+  transform: translateY(-1px);
 }
 
 .btn-primary:active {
@@ -347,14 +542,25 @@ select.input-glass option {
 /* Matn rangi `--*-ink`: badge foni rangli va yarim-shaffof, ya'ni
    `--surface` dan yorug'roq — oddiy `--go`/`--stop` u yerda 4.5:1 dan
    pastga tushadi. */
+/**
+ * Badge.
+ *
+ * `border-radius` 4px → 999px va og'irlik 500 → 600. Mini-app dagi
+ * `.qd-badge` dumaloq va qalinroq edi — bir xil ma'lumot (buyurtma
+ * holati) ikki ekranda ikki xil shaklda ko'rinardi, ya'ni xodim
+ * ekranlar orasida o'tganda uni qayta o'qishga majbur bo'lardi.
+ */
 .badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 2px var(--sp-2);
-  border-radius: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-family: var(--font-display);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: var(--edge-light);
 }
 
 .badge-pending {

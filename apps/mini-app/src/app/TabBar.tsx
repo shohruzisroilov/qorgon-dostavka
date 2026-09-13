@@ -52,26 +52,7 @@ export function TabBar() {
   ];
 
   return (
-    <nav
-      style={{
-        position: 'fixed',
-        bottom: 0,
-        left: '50%',
-        transform: 'translateX(-50%)',
-        width: '100%',
-        maxWidth: 480,
-        display: 'flex',
-        alignItems: 'stretch',
-        justifyContent: 'space-around',
-        padding: 'var(--sp-2) var(--sp-3) calc(var(--tg-bottom) + var(--sp-2))',
-        // Yarim shaffof + blur — zamonaviy, ostidagi kontent biroz ko'rinadi.
-        background: 'color-mix(in srgb, var(--surface) 88%, transparent)',
-        backdropFilter: 'blur(16px)',
-        WebkitBackdropFilter: 'blur(16px)',
-        borderTop: '1px solid var(--border)',
-        zIndex: 90,
-      }}
-    >
+    <nav className="tabbar">
       {tabs.map((tab) => {
         const active = location.pathname === tab.path;
         return (
@@ -84,49 +65,12 @@ export function TabBar() {
               navigate(tab.path);
             }}
             aria-current={active ? 'page' : undefined}
-            style={{
-              flex: 1,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: 4,
-              background: 'none',
-              border: 'none',
-              padding: '4px 0',
-              color: active ? 'var(--brand)' : 'var(--ink-muted)',
-              cursor: 'pointer',
-              transition: 'color 160ms ease',
-            }}
+            className={active ? 'tabbar__item tabbar__item--active' : 'tabbar__item'}
           >
-            <span
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: 56,
-                height: 32,
-                borderRadius: 999,
-                background: active
-                  ? 'rgba(30, 136, 229, 0.18)'
-                  : 'transparent',
-                boxShadow: active ? '0 0 12px rgba(30, 136, 229, 0.25)' : 'none',
-                transition: 'background 180ms ease, box-shadow 180ms ease, transform 180ms ease',
-                transform: active ? 'scale(1.04)' : 'scale(1)',
-              }}
-            >
+            <span className="tabbar__icon">
               <tab.Icon />
             </span>
-            <span
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: 'var(--text-caption, 11px)',
-                fontWeight: active ? 700 : 500,
-                letterSpacing: '0.01em',
-                color: active ? 'var(--brand)' : 'var(--ink-muted)',
-              }}
-            >
-              {tab.label}
-            </span>
+            <span className="tabbar__label">{tab.label}</span>
           </button>
         );
       })}

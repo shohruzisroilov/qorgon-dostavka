@@ -89,7 +89,18 @@
   }
 }
 
-/* Naqsh ortidagi "chiroq". */
+/**
+ * Naqsh ortidagi "chiroq".
+ *
+ * Juda sekin "nafas oladi" (12s). Statik nur fon rasmiga o'xshaydi;
+ * sezilar-sezilmas harakat esa uni tirik yorug'lik qiladi — panjara
+ * ortidagi chiroq aynan shunday ko'rinadi.
+ *
+ * Markazlash `transform` da turgani uchun animatsiya uni ZO'RLAB
+ * qayta yozmasligi kerak: `qd-breathe` ichidagi `scale()` translate'ni
+ * o'chirib, nurni burchakka surib yuborardi. Shuning uchun masshtab
+ * ichki qatlamga (`::after`) berilgan.
+ */
 .login-glow {
   position: absolute;
   left: 50%;
@@ -98,12 +109,20 @@
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   pointer-events: none;
+}
+
+.login-glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
   background: radial-gradient(
     circle,
     rgba(30, 136, 229, 0.25) 0%,
     rgba(21, 101, 192, 0.08) 40%,
     transparent 66%
   );
+  animation: qd-breathe 12s ease-in-out infinite;
 }
 
 /* ── Brend ─────────────────────────────────────────────────────────── */
@@ -334,7 +353,8 @@
 
 /* Harakatni kamaytirish so'ralgan bo'lsa — naqsh qimirlamaydi. */
 @media (prefers-reduced-motion: reduce) {
-  .login-lattice {
+  .login-lattice,
+  .login-glow::after {
     animation: none;
   }
 

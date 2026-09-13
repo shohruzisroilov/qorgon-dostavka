@@ -111,13 +111,22 @@ export function StatsTab({ overall, balances, couriers, stores }: Props) {
           <Col xs={24} sm={12} md={6}>
             <StatCard label="TUSHUM (REVENUE)" value={uzs(overall.revenue)} small />
           </Col>
-          <Col xs={24} sm={12} md={12}>
+          {/*
+            Ikkinchi qator — uchta TENG ustun (8+8+8), ilgari 12+6+6 edi.
+
+            Eski nisbatda komissiya kartasi qo'shnilaridan ikki barobar
+            keng edi, lekin ichida xuddi shuncha ma'lumot turardi: bitta
+            yorliq va bitta son. Ya'ni kenglik ahamiyatni bildirmasdi,
+            shunchaki qatorni notekis qilardi — yuqoridagi to'rtta teng
+            karta bilan yonma-yon bu darrov ko'zga tashlanadi.
+          */}
+          <Col xs={24} sm={12} md={8}>
             <StatCard label="TIZIM KOMISSIYASI (FEES)" value={uzs(overall.feesCollected)} color={palette.brand} small />
           </Col>
-          <Col xs={24} sm={12} md={6}>
+          <Col xs={24} sm={12} md={8}>
             <StatCard label="DO'KONLAR JAMI BALANSI" value={uzs(balances.totalStoreBalance)} small />
           </Col>
-          <Col xs={24} sm={12} md={6}>
+          <Col xs={24} sm={12} md={8}>
             <StatCard label="KURYERLAR JAMI BALANSI" value={uzs(balances.totalCourierBalance)} small />
           </Col>
         </Row>
